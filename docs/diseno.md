@@ -1,0 +1,232 @@
+# Reglas visuales de Hueco
+
+_Agente: diseñador · Fecha: 2026-12-19 · Base: el rediseño de la landing, el acceso y el panel que aprobó Javier el 2026-12-19._
+_Tokens en `src/app/globals.css`. Si una regla y el código no coinciden, manda esta guía: se corrige el código._
+
+## 1. La idea
+
+**Una agenda que se llena sola.** Hueco enseña citas llegando: bloques de color que aparecen en una semana, un aviso que entra, un número que sube. El color sirve para ordenar (cada tipo de cosa tiene el suyo) y el movimiento cuenta lo que hace el producto.
+
+Tres principios:
+
+1. **Colorido con orden.** Muchos colores, pero cada uno con un significado fijo (sección 3.3). Nunca un color "porque queda bonito".
+2. **Sobre fondo tranquilo.** El color va en piezas pequeñas (iconos, chips, bloques de cita) sobre fondo claro y tarjetas blancas. Las superficies grandes son neutras o azul noche.
+3. **La marca del negocio manda en sus páginas.** En la página pública de cada negocio desaparecen los colores de Hueco y solo queda el color del negocio (sección 9).
+
+## 2. Dos territorios
+
+| Territorio  | Pantallas                                                                                         | Carácter                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Hueco**   | Landing (`/`), registro, entrada, onboarding, panel (`/panel/*`)                                  | Colorido, con la escena animada y los acentos de categoría                                        |
+| **Negocio** | Página pública (`/[tenant]`), reserva (`/[tenant]/[event]`), gestión de la cita (`/reserva/[id]`) | Sobrio: neutros de Hueco + `--tenant`. Sin acentos de categoría, sin manchas de color, sin escena |
+
+Dentro de Hueco, la intensidad baja según se trabaja: **la landing es la más viva, el acceso la sigue y el panel es el más calmado** (color en iconos y cifras, sin manchas difuminadas ni animaciones en bucle).
+
+## 3. Color
+
+### 3.1 Base (marca Expancube)
+
+| Token                | Hex                   | Uso                                                                                                        |
+| -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `canvas`             | `#F7F8FC`             | Fondo de toda la app                                                                                       |
+| blanco               | `#FFFFFF`             | Tarjetas, campos, cabeceras fijas                                                                          |
+| `line`               | `#E3E7F3`             | Bordes de tarjetas, campos y separadores                                                                   |
+| `ink` (`brand-900`)  | `#17224F`             | Texto principal, titulares, logotipo, fondos oscuros                                                       |
+| `ink-soft`           | `#3D4770`             | Texto secundario, ayudas, metadatos                                                                        |
+| `brand-700`          | `#3450B0`             | Botón principal, enlaces, pestaña activa, bloque destacado                                                 |
+| `brand-50…500`       |                       | Fondos de chips, hover de bordes (`brand-300`), texto claro sobre oscuro (`brand-100/200`)                 |
+| `peach-300/400`      | `#FFBB97` / `#FFA078` | Énfasis: subrayado de la palabra clave del titular, palabra destacada sobre oscuro, botón del bloque final |
+| `focus`              | `#C2592B`             | Anillo de foco (único uso)                                                                                 |
+| `danger` / `success` | `#B42318` / `#127A4B` | Errores y confirmaciones                                                                                   |
+
+### 3.2 Acentos
+
+Cinco familias, cada una con tres tonos y una regla de uso fija:
+
+| Familia | 100 (fondo) | 400/500 (relleno) | 700 (texto)     |
+| ------- | ----------- | ----------------- | --------------- |
+| mint    | `#D5F5EE`   | `#14B8A6`         | `#0F766E`       |
+| sun     | `#FFF1C7`   | `#F7C948`         | `#8A5F00`       |
+| grape   | `#ECE7FF`   | `#7C5CFF`         | `#5B3FD6`       |
+| rose    | `#FFE1E7`   | `#F0607A`         | `#B42A45`       |
+| peach   | `#FFE8DB`   | `#FFA078`         | `#8C3D18` (800) |
+
+- **Par de texto:** siempre `bg-X-100 text-X-700`. Todos cumplen 4,5:1 (el más justo, mint, 4,7:1).
+- **Los tonos 400/500 nunca llevan texto blanco ni van como texto sobre claro.** Son para rellenos: puntos de estado, borde izquierdo de un bloque de cita, números de paso, burbujas. Si llevan texto, que sea `brand-900`.
+- Los acentos no se mezclan entre sí en una misma pieza (nada de degradados de acento a acento).
+
+### 3.3 Qué significa cada color
+
+Es fijo en toda la app; el mismo icono lleva siempre el mismo color, en la landing, el menú y las cifras.
+
+| Color | Significa                                         | Dónde aparece                                                        |
+| ----- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| brand | Citas y calendario                                | Menú "Citas", página de reservas, enlaces                            |
+| sun   | Servicios / hoy                                   | Menú "Servicios", cifra "Hoy"                                        |
+| mint  | Horario, disponibilidad, "en directo", confirmado | Menú "Horario", punto que late, marcas de ✓, cifra "Próximos 7 días" |
+| grape | Clientes                                          | Menú "Clientes", cifra "Clientes"                                    |
+| rose  | Marca y personalización                           | Menú "Marca y ajustes"                                               |
+| peach | Datos, privacidad, énfasis                        | Tarjeta "Datos en Europa", subrayados                                |
+
+Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo en la escena) alternan los colores en el orden mint, rose, grape, sun, brand, peach, sin repetir dos seguidos.
+
+### 3.4 Superficies y proporción
+
+- Por pantalla, aproximadamente: **70 % canvas y blanco, 15 % azul noche, 10 % acentos, 5 % melocotón.** En el panel, el azul noche baja a casi cero.
+- **Bloques oscuros** (`bg-brand-900`, texto blanco, secundario `brand-200`, énfasis `peach-300`): uno por pantalla como mucho. Sirven para "cómo funciona" y el panel lateral del acceso. Dentro, las tarjetas son `bg-white/5` con `ring-1 ring-white/10`.
+- **Bloque de llamada a la acción** (`bg-brand-700`, `rounded-[2rem]`): solo al final de la landing.
+- **Manchas difuminadas** (círculos `blur-2xl/3xl` de peach, mint, grape o brand al 25-40 %): solo detrás de la escena, en bloques oscuros y en la llamada final. Nunca detrás de texto que haya que leer ni en el panel.
+
+## 4. Tipografía
+
+- **Funnel Display 700** para titulares (h1-h3), cifras grandes y números de paso. Interlineado 1,05, espaciado −0,015 em, `text-wrap: balance`.
+- **Funnel Sans** para todo lo demás: 17 px, interlineado 1,55. Negrita 600 en etiquetas, botones y nombres; 500 en el menú.
+- Cifras que cambian (contadores, horas): `tabular-nums`.
+- Se cargan con `next/font` desde nuestro dominio (sin peticiones a Google).
+
+| Uso                          | Clase                                                  |
+| ---------------------------- | ------------------------------------------------------ |
+| Titular de la landing        | `text-5xl md:text-6xl`                                 |
+| Titular de sección (landing) | `text-4xl md:text-5xl`                                 |
+| Titular de página (panel)    | `text-3xl` (`PageHeader`)                              |
+| Página pública del negocio   | `text-4xl`                                             |
+| Título de tarjeta            | `text-xl` (landing) · `text-lg font-semibold` (listas) |
+| Entradilla                   | `text-lg text-ink-soft`, máximo `max-w-xl`             |
+| Metadatos, ayudas, chips     | `text-sm` · en ilustraciones `text-xs`                 |
+
+Titulares en minúscula de frase. Una palabra clave por titular como mucho lleva énfasis: subrayado melocotón inclinado (`-rotate-1`, `h-[0.38em]`) sobre claro, o `text-peach-300` sobre oscuro.
+
+## 5. Forma y profundidad
+
+### 5.1 Radios
+
+| Pieza                                       | Radio                       |
+| ------------------------------------------- | --------------------------- |
+| Campo de formulario                         | `0.6rem`                    |
+| Botón                                       | `0.7rem`                    |
+| Elemento del menú, casilla de icono pequeña | `rounded-lg` / `rounded-xl` |
+| Tarjeta (`.card`)                           | `1rem` (`rounded-2xl`)      |
+| Tarjeta grande, paso, escena                | `rounded-3xl`               |
+| Bloque de llamada final                     | `rounded-[2rem]`            |
+| Chips, insignias, puntos                    | `rounded-full`              |
+
+### 5.2 Sombras
+
+- Las tarjetas de la app son **planas**: fondo blanco y borde `line`. Sin sombra.
+- La sombra es para lo que **flota**: la escena (`0 30px 60px -25px rgb(23 34 79 / .45)`), los avisos y tarjetas flotantes (`0 12px 30px -12px rgb(23 34 79 / .35)`), las muestras de marca (`shadow-xl`). Siempre teñida de azul noche, nunca negra.
+- Elemento activo del menú y píldora del héroe: `shadow-sm ring-1 ring-line`.
+
+### 5.3 Casilla de icono
+
+El recurso más repetido: un cuadrado redondeado `bg-X-100 text-X-700` con un icono de trazo de 1,75 a 2 px (`src/components/icons.tsx`).
+
+| Tamaño  | Casilla               | Icono           | Dónde                         |
+| ------- | --------------------- | --------------- | ----------------------------- |
+| Pequeña | `size-8 rounded-lg`   | `size-[1.1rem]` | Menú del panel                |
+| Media   | `size-11 rounded-xl`  | `size-5`        | Cifras del panel              |
+| Grande  | `size-12 rounded-2xl` | `size-6`        | Tarjetas de la landing, pasos |
+
+## 6. Composición
+
+- Anchos: landing `max-w-6xl`, panel `max-w-7xl` con menú lateral `w-56`, páginas del negocio `max-w-2xl`, formularios de acceso `max-w-md`.
+- Margen lateral `px-6` (panel `px-4 md:px-6`). Secciones de la landing `py-24`.
+- Rejillas de tarjetas `gap-4` (pasos `gap-6`), de 1 a 2 y a 3 columnas (`sm:` y `lg:`).
+- Acceso: formulario a la izquierda, bloque azul noche con la escena a la derecha (`AuthShell`); en móvil, solo el formulario.
+- Cabecera de la landing fija, translúcida (`bg-canvas/85 backdrop-blur`) con borde inferior.
+
+## 7. Componentes
+
+Las clases base están en `globals.css`; no se reinventan con utilidades sueltas.
+
+- **Botones** (`.btn`, alto mínimo 44 px; `.btn-sm` 36 px solo en barras y filtros):
+  - `.btn-primary`: una acción principal por vista. Toma `--tenant` en las páginas del negocio.
+  - `.btn-secondary`: blanco con borde `line`; al pasar, borde `brand-300`.
+  - `.btn-danger`: blanco con texto rojo, para cancelar o borrar.
+  - Con flecha: `ArrowRightIcon` que se desplaza 2 px al pasar (`group-hover:translate-x-0.5`).
+- **Tarjeta** (`.card`): contenedor por defecto de listas, formularios y cifras. En la landing puede subir 4 px al pasar (`hover:-translate-y-1`); en el panel, solo cambia el borde.
+- **Campo** (`Field` + `.input`, `.label`, `.hint`, `.field-error`): etiqueta encima, ayuda debajo, error en rojo con `aria-invalid`. Nunca el texto de ejemplo en lugar de la etiqueta.
+- **Mensaje de formulario** (`FormMessage`): caja `rounded-lg` con fondo rojo o verde muy claro.
+- **Insignia** (`.badge`): por defecto `brand-50 / brand-700`; para estados se usa el par de acento (confirmada mint, cancelada rose, pasada neutra).
+- **Pestañas de filtro**: fila de `.btn-sm`; la activa es `btn-primary` con `aria-current="page"`.
+- **Cifra del panel**: `.card` con casilla media, número en Funnel Display `text-3xl tabular-nums` y etiqueta `text-sm text-ink-soft`.
+- **Bloque destacado del panel**: el enlace "Tu página de reservas" en `bg-brand-700` blanco, uno por pantalla.
+- **Estado vacío**: tarjeta centrada con una frase que diga qué falta y, si se puede, el botón para hacerlo.
+- **Píldora de estado** (héroe): blanca, `ring-1 ring-line`, con punto mint que late (`scene-pulse`).
+
+## 8. Movimiento
+
+### 8.1 Tokens
+
+| Token                                         | Uso                                                            |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| `animate-enter` (0,7 s, sube 14 px y aparece) | Entrada del héroe, escalonada de 0,08 s en 0,08 s              |
+| `animate-float` / `float-slow` (6-8 s)        | Tarjetas de ejemplo flotando, con retrasos negativos distintos |
+| `animate-marquee` (40 s)                      | Cinta de tipos de negocio; se para al pasar el ratón           |
+| `.scene-*` (bucle de 9 s)                     | Escena de la agenda: cursor, clic, cita, aviso, contador       |
+| `scene-pulse` (2 s)                           | Punto "en directo"                                             |
+
+### 8.2 Reglas
+
+- **Microinteracciones en hover**, 150-200 ms: tarjeta sube 4 px, casilla de icono gira 6° (landing) o crece 10 % (menú), flecha avanza 2 px, borde cambia de color. Nada más grande.
+- **Bucles solo en la landing y el acceso.** En el panel y en las páginas del negocio no hay nada que se mueva solo, salvo el punto "en directo" si hace falta.
+- Una sola escena animada por pantalla.
+- Se anima `transform` y `opacity`; nunca tamaño o posición de maquetación.
+- Las curvas de entrada usan `cubic-bezier(0.2, 0.7, 0.2, 1)`; los "saltos" de la escena pueden pasarse un poco (`…, 1.3)`).
+- **Movimiento reducido es obligatorio:** con `prefers-reduced-motion` todo se para y la escena muestra su estado final (cita reservada y aviso visibles). Cualquier animación nueva añade su caso en el bloque `@media (prefers-reduced-motion: reduce)`.
+- Todo lo decorativo que se mueve lleva `aria-hidden="true"`.
+
+## 9. Páginas del negocio
+
+- El negocio elige su color (`brand_color`). `TenantTheme` lo pone en `--tenant` y calcula `--tenant-text` (blanco o casi negro) con `textOnBrand()`, para que el botón siempre se lea.
+- `--tenant` solo va en: la franja superior de 8 px, el botón principal, el hueco elegido, el borde al pasar por un servicio y la flecha. El resto, neutros de Hueco (`canvas`, blanco, `ink`, `line`).
+- **Nunca texto en `--tenant` sobre blanco**: no sabemos si su color tiene contraste. Para texto de color, `--tenant` como fondo con `--tenant-text` encima.
+- Logo del negocio o inicial en una casilla con su color (`TenantMark`). Firma discreta "Reservas con Hueco" al pie (`PoweredBy`).
+
+## 10. Accesibilidad (mínimos)
+
+- Texto normal 4,5:1 y texto grande o elementos de interfaz 3:1 (WCAG 2.1 AA; la Ley Europea de Accesibilidad aplica a este tipo de servicio). Pares comprobados:
+
+| Par                                                            | Contraste                         |
+| -------------------------------------------------------------- | --------------------------------- |
+| `ink` sobre blanco / canvas                                    | 15,2 / 14,4                       |
+| `ink-soft` sobre blanco / canvas                               | 9,0 / 8,5                         |
+| blanco sobre `brand-700`                                       | 7,2                               |
+| `brand-200` sobre `brand-900`                                  | 10,6                              |
+| `peach-300` sobre `brand-900`                                  | 9,3                               |
+| `brand-900` sobre `peach-400` / `sun-400` / `mint-500`         | 7,7 / 9,7 / 6,1                   |
+| acento 700 sobre su 100 (mint, sun, grape, rose, peach, brand) | 4,7 · 5,0 · 5,6 · 5,1 · 6,4 · 6,0 |
+| `focus` sobre canvas / `brand-900`                             | 4,2 / 3,5                         |
+
+_Calculado con la fórmula de luminancia relativa de WCAG 2.1 el 2026-12-19._
+
+- Foco visible siempre: anillo de 3 px `focus` con separación de 3 px. No se quita nunca.
+- Objetivos táctiles de 44 px como mínimo (salvo `.btn-sm` en barras de escritorio).
+- El color nunca es la única pista: los estados llevan texto ("Confirmada", "Cancelada") y los errores, mensaje.
+- Idioma `es`, jerarquía de titulares sin saltos, `aria-current` en navegación y filtros.
+
+## 11. Qué no hacemos
+
+- Degradados de color en superficies, texto con degradado o brillos.
+- Sombras negras o en tarjetas normales del panel.
+- Fotos de stock e ilustraciones de personas. La ilustración de Hueco es la propia interfaz (agenda, avisos, tarjetas de servicio).
+- Emojis como iconos. Los iconos salen de `icons.tsx`.
+- Colores fuera de los tokens. Si hace falta uno nuevo, se añade a `@theme` y a esta guía.
+
+## 12. Lista para una pantalla nueva
+
+1. ¿Territorio Hueco o Negocio? Aplica su paleta.
+2. Usa `PageHeader`, `.card`, `.btn`, `Field`; no estilos sueltos que repitan lo que ya existe.
+3. Si la pantalla tiene sección propia, usa el color de la tabla 3.3 en su icono.
+4. Una acción principal y, como mucho, un bloque oscuro o destacado.
+5. Comprueba contraste, foco con teclado, móvil a 375 px y movimiento reducido.
+
+## Cambios hechos al escribir la guía (2026-12-19)
+
+- `sun-700` de `#9A6B00` a `#8A5F00` y `rose-700` de `#C4314D` a `#B42A45`: sobre su fondo claro daban 4,2 y 4,4:1 y no llegaban al 4,5:1 de texto pequeño (chips de la landing).
+- Nuevo token `focus` (`#C2592B`): el anillo usaba `peach-600`, que sobre canvas da 2,9:1 y no llega al 3:1 de los elementos de interfaz.
+- Número del paso 2 de la landing: texto `brand-900` en lugar de blanco sobre `mint-500` (2,5:1 → 6,1:1).
+
+## Pendiente
+
+- Repasar con esta guía las pantallas del panel que no tocó el rediseño (servicios, horario, clientes, ajustes) y las páginas del negocio.
+- `FormMessage` usa `red-50` y `emerald-50` de Tailwind: pasar a tokens propios cuando se revise.

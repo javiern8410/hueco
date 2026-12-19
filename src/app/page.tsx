@@ -74,7 +74,7 @@ const steps = [
   },
   {
     n: "2",
-    tone: "bg-mint-500 text-white",
+    tone: "bg-mint-500 text-brand-900",
     title: "Define servicios y horario",
     text: "Cuánto dura cada cita, dónde es y cuándo atiendes.",
   },

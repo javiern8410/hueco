@@ -26,18 +26,19 @@
   --color-mint-700: #0f766e;
   --color-sun-100: #fff1c7;
   --color-sun-400: #f7c948;
-  --color-sun-700: #9a6b00;
+  --color-sun-700: #8a5f00;
   --color-grape-100: #ece7ff;
   --color-grape-500: #7c5cff;
   --color-grape-700: #5b3fd6;
   --color-rose-100: #ffe1e7;
   --color-rose-500: #f0607a;
-  --color-rose-700: #c4314d;
+  --color-rose-700: #b42a45;
 
   --color-ink: var(--color-brand-900);
   --color-ink-soft: #3d4770;
   --color-canvas: #f7f8fc;
   --color-line: #e3e7f3;
+  --color-focus: #c2592b;
   --color-danger: #b42318;
   --color-success: #127a4b;
 
@@ -92,7 +93,7 @@
     text-wrap: pretty;
   }
   :focus-visible {
-    outline: 3px solid var(--color-peach-600);
+    outline: 3px solid var(--color-focus);
     outline-offset: 3px;
     border-radius: 6px;
   }

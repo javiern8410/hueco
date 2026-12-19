@@ -19,6 +19,7 @@ Plan, alcance y fases: `cubecompany/docs/productos/hueco/`.
 ## Reglas
 
 - Código, nombres y commits en inglés; textos de la interfaz y documentación en español de España.
+- **Diseño:** reglas visuales en `docs/diseno.md` (color con significado fijo, componentes, movimiento, páginas del negocio). Toda pantalla nueva o cambio de estilo las sigue.
 - Arquitectura en `docs/arquitectura.md`. Módulos: `tenancy` y `scheduling`. Fuera de un módulo, importa solo `@/modules/<nombre>`.
 - **Multiempresa:** toda tabla nueva de negocio lleva `tenant_id`, y todo método de repositorio recibe `tenantId` y filtra por él. Añade el caso de aislamiento al contrato del repositorio.
 - **La BD es intercambiable:** solo `src/db/`, `src/auth/`, `infrastructure/` y `*.repository.ts` importan Drizzle o `@/db`.
