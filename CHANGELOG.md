@@ -15,6 +15,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 - **CRM · Resumen en la ficha:** citas realizadas, próximas y canceladas, cliente desde, próxima cita o última visita.
 - **CRM · Exportar clientes a CSV** (botón "Exportar CSV", solo propietarios y administradores). Se abre bien en Excel en español: separado por punto y coma, con tildes y sin fórmulas peligrosas.
 - La búsqueda de clientes también encuentra por teléfono.
+- **Desarrollo · Base de datos local sin Docker** (`pnpm db:local`, PGlite; los datos se guardan en `.local-db/`).
+- **Desarrollo · Usuario de pruebas** (`pnpm db:seed`): negocio "Fisio Turia (demo)" con 3 servicios, 7 clientes con etiquetas y notas, citas próximas, pasadas y una cancelada. Solo se ejecuta contra una base de datos local.
 
 ### Cambiado
 
@@ -24,6 +26,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 ### Corregido
 
 - Buscar `%` o `_` en clientes ya no devuelve resultados de más (se buscaban como comodines).
+- En la lista de clientes, "Última" mostraba la próxima cita cuando el cliente tenía una futura. Ahora es la última visita que ya ha pasado.
 
 ## 2026-12-19 · Diseño y responsive
 

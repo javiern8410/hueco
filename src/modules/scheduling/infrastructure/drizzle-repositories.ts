@@ -366,7 +366,10 @@ export const drizzleContactRepository: ContactRepository = {
       .select({
         contact: contacts,
         bookingsCount: count(bookings.id),
-        lastBookingAt: max(bookings.startsAt),
+        // Last visit already started; next one still ahead.
+        lastBookingAt: max(
+          sql<Date>`case when ${bookings.startsAt} <= ${now} then ${bookings.startsAt} end`,
+        ),
         nextBookingAt: min(
           sql<Date>`case when ${bookings.startsAt} > ${now} then ${bookings.startsAt} end`,
         ),

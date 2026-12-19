@@ -166,19 +166,21 @@ export function createInMemoryRepositories() {
           );
           const starts = own.map((b) => b.startsAt.getTime());
           const future = starts.filter((t) => t > now.getTime());
-          return {
+          const past = starts.filter((t) => t <= now.getTime());
+          const summary = {
             ...c,
             bookingsCount: own.length,
-            lastBookingAt: starts.length ? new Date(Math.max(...starts)) : null,
+            lastBookingAt: past.length ? new Date(Math.max(...past)) : null,
             nextBookingAt: future.length ? new Date(Math.min(...future)) : null,
           };
+          // Sorted like the SQL adapter: latest booking (past or future) first.
+          return { summary, latest: starts.length ? Math.max(...starts) : -1 };
         })
         .sort(
           (a, b) =>
-            (b.lastBookingAt?.getTime() ?? -1) -
-              (a.lastBookingAt?.getTime() ?? -1) ||
-            a.name.localeCompare(b.name),
+            b.latest - a.latest || a.summary.name.localeCompare(b.summary.name),
         )
+        .map(({ summary }) => summary)
         .slice(0, limit),
     findById: async (tenantId, id) => {
       const found = contactRows.get(id);

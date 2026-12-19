@@ -7,6 +7,14 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-19
 
+### Base de datos local con PGlite y usuario de demo
+
+- **Decisión:** `pnpm db:local` arranca Postgres en local con PGlite (Postgres compilado a WebAssembly, como dependencia de desarrollo), con los datos en `.local-db/`. `pnpm db:seed` crea un usuario de demo usando los propios casos de uso de la app; se niega a ejecutarse si `DATABASE_URL` no es local.
+- **Motivo:** Javier pidió un usuario para probar cada novedad y en su PC no hay Docker ni Postgres. PGlite es Postgres de verdad (incluida la restricción anti-solapes con `btree_gist`), así que lo que funciona en local funciona en Neon.
+- **Descartado:** instalar Postgres en Windows (más pasos y un servicio siempre encendido); usar Neon para desarrollo (mezcla datos de prueba con un servicio externo).
+- **Credenciales de demo:** de prueba y solo locales; viven en `scripts/seed-demo.ts`, no en el chat ni en `.env`.
+- **Quién:** desarrollo, a petición de Javier.
+
 ### CRM: la libreta ordenada, no un CRM de ventas
 
 - **Decisión:** el CRM de Hueco gestiona clientes de negocios de barrio (ficha, historial, notas, etiquetas, exportar). Nada de embudos, oportunidades ni previsiones.

@@ -9,7 +9,7 @@ Plan, alcance y fases: `cubecompany/docs/productos/hueco/`.
 ## Stack
 
 - Next.js 16 (App Router, Cache Components, Server Actions, `proxy.ts`), React 19, TypeScript strict. Node 26 LTS, pnpm.
-- PostgreSQL: Neon (región `aws-eu-central-1`, Frankfurt) en producción; `docker compose up -d` en local.
+- PostgreSQL: Neon (región `aws-eu-central-1`, Frankfurt) en producción; en local `pnpm db:local` (PGlite, sin Docker) o `docker compose up -d`. Usuario de demo: `pnpm db:seed` (credenciales en `scripts/seed-demo.ts`).
 - Drizzle ORM con `node-postgres`. Esquema en `src/db/schema.ts`, migraciones en `drizzle/` (se versionan).
 - Better Auth (correo y contraseña) en `src/auth/`. Sesión en servidor con `requireUser()` / `requireMembership()`.
 - Tailwind CSS 4 con los tokens de Expancube en `src/app/globals.css`. La marca de cada negocio entra por `--tenant` y `--tenant-text` (`TenantTheme`).

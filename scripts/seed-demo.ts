@@ -1,0 +1,205 @@
+// Demo data for trying Hueco locally: a test user who owns a business with
+// services, opening hours, clients (with tags and notes) and bookings.
+//
+//   pnpm db:seed
+//
+// Runs the app's own use cases, so the data is what the app would create.
+// Safe to run twice: if the demo user exists, it does nothing.
+// Local only: refuses to run against anything but localhost.
+//
+// TEST CREDENTIALS (local only, not a real account): see DEMO below.
+import { config } from "dotenv";
+
+config({ path: [".env.local", ".env"], quiet: true });
+
+const DEMO = {
+  name: "Javier Demo",
+  email: "demo@hueco.test",
+  password: "hueco-demo-2026",
+  business: "Fisio Turia (demo)",
+  slug: "fisio-turia",
+};
+
+async function main() {
+  const url = new URL(process.env.DATABASE_URL ?? "postgres://invalid");
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    throw new Error(
+      `db:seed only runs against a local database, not ${url.hostname}.`,
+    );
+  }
+
+  // Imported after the env is loaded: these modules read it on first use.
+  const { auth } = await import("@/auth/server");
+  const { tenantContext } = await import("@/lib/tenant-context");
+  const { tenants } = await import("@/modules/tenancy");
+  const { booking, contacts, eventTypes } = await import(
+    "@/modules/scheduling"
+  );
+  const { db } = await import("@/db");
+  const { bookings, user } = await import("@/db/schema");
+  const { eq } = await import("drizzle-orm");
+
+  const [existing] = await db()
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, DEMO.email))
+    .limit(1);
+  if (existing) {
+    console.log(`Demo user already exists (${DEMO.email}). Nothing to do.`);
+    return;
+  }
+
+  const { user: owner } = await auth().api.signUpEmail({
+    body: { name: DEMO.name, email: DEMO.email, password: DEMO.password },
+  });
+  const tenant = await tenants.create(owner.id, {
+    name: DEMO.business,
+    slug: DEMO.slug,
+    timeZone: "Europe/Madrid",
+  });
+  const context = await tenantContext(tenant);
+
+  const service = (
+    title: string,
+    durationMinutes: number,
+    locationType: "in_person" | "video" | "phone",
+    locationValue = "",
+  ) =>
+    eventTypes.create(tenant.id, {
+      title,
+      slug: "",
+      description: "",
+      durationMinutes: String(durationMinutes),
+      locationType,
+      locationValue,
+      bufferBeforeMinutes: "0",
+      bufferAfterMinutes: "10",
+      minNoticeMinutes: "0",
+      maxDaysAhead: "60",
+      slotIntervalMinutes: "",
+      active: true,
+    });
+  const firstVisit = await service(
+    "Primera visita",
+    45,
+    "in_person",
+    "Calle de Colón 10, Valencia",
+  );
+  const session = await service(
+    "Sesión de fisioterapia",
+    60,
+    "in_person",
+    "Calle de Colón 10, Valencia",
+  );
+  await service("Consulta por videollamada", 30, "video");
+
+  // Clients added by hand (they phoned), with tags and notes.
+  const manual = [
+    {
+      name: "Carmen Ruiz López",
+      email: null,
+      phone: "611 22 33 44",
+      tags: ["VIP", "Bono 10"],
+      notes: "Prefiere primera hora. Pagó el bono de 10 sesiones en noviembre.",
+    },
+    {
+      name: "Andrés Molina",
+      email: "andres.molina@example.com",
+      phone: "622 33 44 55",
+      tags: ["Deportista"],
+      notes: "Corre maratones. Revisar plan de ejercicios cada mes.",
+    },
+    {
+      name: "Lucía Fernández",
+      email: "lucia.fernandez@example.com",
+      phone: null,
+      tags: ["Bono 10"],
+      notes: null,
+    },
+  ];
+  for (const { notes, ...details } of manual) {
+    await contacts.create(tenant.id, details, notes);
+  }
+
+  // Online bookings in the coming days, through the real booking flow.
+  const from = new Date();
+  const to = new Date(from.getTime() + 21 * 24 * 60 * 60 * 1000);
+  const bookers = [
+    ["Luis García", "luis.garcia@example.com", "600 000 001", firstVisit],
+    ["Marta Ruiz Fernández", "marta.ruiz@example.com", "", session],
+    ["Pablo Sánchez", "pablo.sanchez@example.com", "600 000 003", session],
+    ["Andrés Molina", "andres.molina@example.com", "", session],
+    ["Elena Navarro", "elena.navarro@example.com", "600 000 005", firstVisit],
+  ] as const;
+  const created = [];
+  for (const [i, [name, email, phone, type]] of bookers.entries()) {
+    const slots = await booking().slots(context, type, from, to);
+    const start = slots[Math.min(slots.length - 1, 3 + i * 9)];
+    if (!start) continue;
+    created.push(
+      await booking().book(context, type.slug, {
+        name,
+        email,
+        phone,
+        notes: i === 1 ? "Me duele la espalda al estar sentada." : "",
+        start: start.toISOString(),
+        timeZone: "Europe/Madrid",
+      }),
+    );
+  }
+  // One cancelled by the business, so the "Canceladas" tab has something.
+  const toCancel = created.at(-1);
+  if (toCancel) {
+    await booking().cancelByTenant(
+      context,
+      toCancel.id,
+      "Cambio de horario del centro",
+    );
+  }
+
+  // Past visits: the booking flow only accepts future times, so these go
+  // straight to the table (local demo data only).
+  const pastFor = async (email: string, daysAgo: number[]) => {
+    const list = await contacts.list(tenant.id, { search: email });
+    const contact = list.find((c) => c.email === email);
+    if (!contact) return;
+    for (const days of daysAgo) {
+      const start = new Date();
+      start.setUTCDate(start.getUTCDate() - days);
+      start.setUTCHours(9, 0, 0, 0);
+      await db()
+        .insert(bookings)
+        .values({
+          id: crypto.randomUUID(),
+          tenantId: tenant.id,
+          eventTypeId: session.id,
+          contactId: contact.id,
+          startsAt: start,
+          endsAt: new Date(start.getTime() + 60 * 60 * 1000),
+          status: "confirmed",
+          attendeeName: contact.name,
+          attendeeEmail: email,
+          attendeePhone: contact.phone,
+          attendeeTimeZone: "Europe/Madrid",
+          notes: null,
+          manageToken: crypto.randomUUID(),
+          createdAt: start,
+        });
+    }
+  };
+  await pastFor("andres.molina@example.com", [35, 21, 7]);
+  await pastFor("luis.garcia@example.com", [14]);
+
+  console.log("Demo data ready.");
+  console.log(`  Business page: /${DEMO.slug}`);
+  console.log(
+    `  Sign in at /entrar with ${DEMO.email} (password in scripts/seed-demo.ts)`,
+  );
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });

@@ -29,17 +29,28 @@ Plan de producto y fases: `cubecompany/docs/productos/hueco/`.
 
 ## Arrancar en local
 
-Requisitos: Node 22 o superior (recomendado 26 LTS), pnpm y Docker.
+Requisitos: Node 22 o superior (recomendado 26 LTS) y pnpm. Docker es opcional.
 
 ```bash
 pnpm install
-docker compose up -d            # Postgres local en el puerto 5432
+pnpm db:local                   # Postgres local sin Docker (PGlite) en el puerto 5432; déjalo abierto
 cp .env.example .env.local      # y rellena BETTER_AUTH_SECRET (openssl rand -hex 32)
 pnpm db:migrate
+pnpm db:seed                    # usuario y negocio de demo con servicios, clientes y citas
 pnpm dev                        # http://localhost:3000
 ```
 
-Recorrido: `/registro` → alta del negocio → crear un servicio → abrir `/{tu-negocio}` en otra ventana y reservar.
+Con Docker, en lugar de `pnpm db:local`: `docker compose up -d`.
+
+### Usuario de pruebas
+
+`pnpm db:seed` crea (solo contra una base de datos local) un usuario de demo que es propietario de "Fisio Turia (demo)", con página pública en `/fisio-turia`. El correo y la contraseña están en `scripts/seed-demo.ts` (constante `DEMO`). Si el usuario ya existe, no hace nada.
+
+Los datos se guardan en `.local-db/` entre reinicios. Para empezar de cero: para `pnpm db:local`, arráncalo con `pnpm db:local --reset` y vuelve a ejecutar `pnpm db:migrate` y `pnpm db:seed`.
+
+`pnpm test:int` crea negocios de prueba en la base de datos a la que apunte `DATABASE_URL`: para no mezclarlos con la demo, apúntalo a otra (por ejemplo `LOCAL_DB_PORT=5433 pnpm db:local` en otra terminal y `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres pnpm test:int`).
+
+Recorrido: entra con el usuario de demo, o `/registro` → alta del negocio → crear un servicio → abrir `/{tu-negocio}` en otra ventana y reservar.
 
 ## Entrar con Google
 
@@ -71,6 +82,8 @@ Quien entra con Google por primera vez pasa al alta del negocio. Si ya tenía cu
 | `pnpm e2e`                         | Recorrido completo con Playwright (necesita la app arrancada)   |
 | `pnpm db:generate --name <cambio>` | Genera una migración desde `src/db/schema.ts`                   |
 | `pnpm db:migrate`                  | Aplica las migraciones pendientes                               |
+| `pnpm db:local`                    | Postgres local sin Docker (PGlite), datos en `.local-db/`       |
+| `pnpm db:seed`                     | Usuario y negocio de demo (solo en base de datos local)         |
 
 Para usar el Chrome instalado en lugar del de Playwright: `CHROME_PATH=/ruta/a/chrome pnpm e2e`.
 

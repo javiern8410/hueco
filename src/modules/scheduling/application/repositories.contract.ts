@@ -357,8 +357,9 @@ export function schedulingRepositoriesContract(
       });
       expect(summary.id).toBe(first.id);
       expect(summary.bookingsCount).toBe(2);
+      // Last = the latest visit that already happened; next = the first ahead.
       expect(summary.lastBookingAt?.toISOString()).toBe(
-        "2027-01-05T09:00:00.000Z",
+        "2026-11-02T09:00:00.000Z",
       );
       expect(summary.nextBookingAt?.toISOString()).toBe(
         "2027-01-05T09:00:00.000Z",
