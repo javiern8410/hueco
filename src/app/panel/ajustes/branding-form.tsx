@@ -1,0 +1,167 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Field } from "@/components/ui/field";
+import { FormMessage } from "@/components/ui/form-message";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { COMMON_TIME_ZONES } from "@/lib/time-zones";
+import { type BrandingState, saveBrandingAction } from "./actions";
+
+const initial: BrandingState = { status: "idle" };
+
+export interface BrandingValues {
+  name: string;
+  brandColor: string;
+  logoUrl: string;
+  timeZone: string;
+  welcomeMessage: string;
+  notifyEmail: string;
+}
+
+/** Same rule as the server (textOnBrand): white or near-black, whichever reads better. */
+function textOn(hex: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "#FFFFFF";
+  const lum = (i: number) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const l = 0.2126 * lum(1) + 0.7152 * lum(3) + 0.0722 * lum(5);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / (0.0092 + 0.05)
+    ? "#FFFFFF"
+    : "#111827";
+}
+
+export function BrandingForm({
+  defaults,
+  ownerEmail,
+}: {
+  defaults: BrandingValues;
+  ownerEmail: string;
+}) {
+  const [state, action] = useActionState(saveBrandingAction, initial);
+  const v = { ...defaults, ...(state.values ?? {}) } as Record<string, string>;
+  const [color, setColor] = useState(v.brandColor);
+  const [name, setName] = useState(v.name);
+  const [logo, setLogo] = useState(v.logoUrl);
+  const errors = state.fields ?? {};
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <form action={action} className="card space-y-4 p-5" noValidate>
+        <FormMessage status={state.status} message={state.message} />
+        <Field
+          label="Nombre del negocio"
+          name="name"
+          value={name}
+          onChange={(e) => setName(e.currentTarget.value)}
+          error={errors.name}
+          required
+        />
+        <div>
+          <label htmlFor="field-brandColor" className="label">
+            Color de marca
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              type="color"
+              aria-label="Elegir color"
+              value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#3450B0"}
+              onChange={(e) => setColor(e.currentTarget.value.toUpperCase())}
+              className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-white p-1"
+            />
+            <input
+              id="field-brandColor"
+              name="brandColor"
+              value={color}
+              onChange={(e) => setColor(e.currentTarget.value)}
+              className="input w-36 font-mono"
+              aria-invalid={errors.brandColor ? true : undefined}
+            />
+          </div>
+          {errors.brandColor ? (
+            <p className="field-error">{errors.brandColor}</p>
+          ) : null}
+        </div>
+        <Field
+          label="Logo (enlace a la imagen)"
+          name="logoUrl"
+          value={logo}
+          onChange={(e) => setLogo(e.currentTarget.value)}
+          placeholder="https://…/logo.png"
+          hint="De momento, un enlace https. Pronto podrás subirlo desde aquí."
+          error={errors.logoUrl}
+        />
+        <Field
+          as="textarea"
+          label="Mensaje de bienvenida (opcional)"
+          name="welcomeMessage"
+          defaultValue={v.welcomeMessage}
+          error={errors.welcomeMessage}
+          hint="Aparece en tu página de reservas."
+        />
+        <Field
+          as="select"
+          label="Zona horaria"
+          name="timeZone"
+          defaultValue={v.timeZone}
+          error={errors.timeZone}
+        >
+          {(COMMON_TIME_ZONES.some((z) => z.value === v.timeZone)
+            ? COMMON_TIME_ZONES
+            : [{ value: v.timeZone, label: v.timeZone }, ...COMMON_TIME_ZONES]
+          ).map((zone) => (
+            <option key={zone.value} value={zone.value}>
+              {zone.label}
+            </option>
+          ))}
+        </Field>
+        <Field
+          label="Correo para avisos de citas"
+          name="notifyEmail"
+          type="email"
+          defaultValue={v.notifyEmail}
+          placeholder={ownerEmail}
+          hint="Vacío: los avisos van a tu correo de acceso."
+          error={errors.notifyEmail}
+        />
+        <SubmitButton>Guardar</SubmitButton>
+      </form>
+
+      <aside aria-label="Vista previa" className="space-y-2">
+        <p className="text-sm font-semibold text-ink-soft">Vista previa</p>
+        <div className="card overflow-hidden">
+          <div className="h-2" style={{ background: color }} />
+          <div className="space-y-3 p-5">
+            <div className="flex items-center gap-3">
+              {logo.startsWith("https://") ? (
+                // biome-ignore lint/performance/noImgElement: arbitrary tenant URL, no next/image domain config
+                <img
+                  src={logo}
+                  alt=""
+                  className="size-10 rounded-lg object-contain"
+                />
+              ) : (
+                <span
+                  className="grid size-10 place-items-center rounded-lg font-bold"
+                  style={{ background: color, color: textOn(color) }}
+                >
+                  {name.trim().charAt(0).toUpperCase() || "?"}
+                </span>
+              )}
+              <span className="font-display text-lg font-bold">
+                {name || "Tu negocio"}
+              </span>
+            </div>
+            <p className="text-sm text-ink-soft">Primera visita · 30 min</p>
+            <span
+              className="btn btn-sm"
+              style={{ background: color, color: textOn(color) }}
+            >
+              10:30
+            </span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}

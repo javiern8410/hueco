@@ -1,0 +1,174 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { FormMessage } from "@/components/ui/form-message";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { COMMON_TIME_ZONES } from "@/lib/time-zones";
+import { type ScheduleState, saveScheduleAction } from "./actions";
+
+type Range = { start: string; end: string };
+type KeyedRange = Range & { key: number };
+let nextKey = 0;
+const keyed = (range: Range): KeyedRange => ({ ...range, key: nextKey++ });
+export type DayValue = { weekday: number; label: string; ranges: Range[] };
+
+const initial: ScheduleState = { status: "idle" };
+
+export function ScheduleForm({
+  timeZone: initialZone,
+  days: initialDays,
+}: {
+  timeZone: string;
+  days: DayValue[];
+}) {
+  const [state, action] = useActionState(saveScheduleAction, initial);
+  const [timeZone, setTimeZone] = useState(initialZone);
+  const [days, setDays] = useState(() =>
+    initialDays.map((d) => ({ ...d, ranges: d.ranges.map(keyed) })),
+  );
+  const zones = COMMON_TIME_ZONES.some((z) => z.value === initialZone)
+    ? COMMON_TIME_ZONES
+    : [{ value: initialZone, label: initialZone }, ...COMMON_TIME_ZONES];
+
+  const update = (weekday: number, ranges: KeyedRange[]) =>
+    setDays((current) =>
+      current.map((day) =>
+        day.weekday === weekday ? { ...day, ranges } : day,
+      ),
+    );
+
+  const payload = JSON.stringify({
+    timeZone,
+    days: days.map(({ weekday, ranges }) => ({ weekday, ranges })),
+  });
+
+  return (
+    <form action={action} className="space-y-5">
+      <input type="hidden" name="schedule" value={payload} />
+      <FormMessage status={state.status} message={state.message} />
+      <div className="card max-w-sm p-5">
+        <label htmlFor="timeZone" className="label">
+          Zona horaria del negocio
+        </label>
+        <select
+          id="timeZone"
+          className="input"
+          value={timeZone}
+          onChange={(e) => setTimeZone(e.currentTarget.value)}
+        >
+          {zones.map((zone) => (
+            <option key={zone.value} value={zone.value}>
+              {zone.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <ul className="card divide-y divide-line">
+        {days.map((day) => {
+          const open = day.ranges.length > 0;
+          return (
+            <li
+              key={day.weekday}
+              className="flex flex-wrap items-start gap-4 p-4"
+            >
+              <label className="flex w-36 items-center gap-2 pt-2 font-semibold">
+                <input
+                  type="checkbox"
+                  className="size-5"
+                  checked={open}
+                  onChange={(e) =>
+                    update(
+                      day.weekday,
+                      e.currentTarget.checked
+                        ? [keyed({ start: "09:00", end: "14:00" })]
+                        : [],
+                    )
+                  }
+                />
+                {day.label}
+              </label>
+              <div className="flex flex-1 flex-col gap-2">
+                {open ? (
+                  day.ranges.map((range, index) => (
+                    <div
+                      key={range.key}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input
+                        type="time"
+                        aria-label={`${day.label}, tramo ${index + 1}, desde`}
+                        className="input w-32"
+                        value={range.start}
+                        step={300}
+                        onChange={(e) => {
+                          const value = e.currentTarget.value;
+                          update(
+                            day.weekday,
+                            day.ranges.map((r, i) =>
+                              i === index ? { ...r, start: value } : r,
+                            ),
+                          );
+                        }}
+                      />
+                      <span aria-hidden="true">–</span>
+                      <input
+                        type="time"
+                        aria-label={`${day.label}, tramo ${index + 1}, hasta`}
+                        className="input w-32"
+                        value={range.end}
+                        step={300}
+                        onChange={(e) => {
+                          const value = e.currentTarget.value;
+                          update(
+                            day.weekday,
+                            day.ranges.map((r, i) =>
+                              i === index ? { ...r, end: value } : r,
+                            ),
+                          );
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        aria-label={`Quitar tramo ${index + 1} del ${day.label}`}
+                        onClick={() =>
+                          update(
+                            day.weekday,
+                            day.ranges.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="pt-2 text-ink-soft">Cerrado</p>
+                )}
+                {open ? (
+                  <button
+                    type="button"
+                    className="self-start text-sm font-semibold text-brand-700 hover:underline"
+                    onClick={() => {
+                      const last = day.ranges.at(-1);
+                      update(day.weekday, [
+                        ...day.ranges,
+                        keyed({
+                          start: last ? "16:00" : "09:00",
+                          end: last ? "19:00" : "14:00",
+                        }),
+                      ]);
+                    }}
+                  >
+                    + Añadir tramo
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <SubmitButton>Guardar horario</SubmitButton>
+    </form>
+  );
+}

@@ -1,0 +1,106 @@
+import type { WeeklySchedule } from "../domain/availability";
+import type { Booking } from "../domain/booking";
+import type { Contact, ContactSummary } from "../domain/contact";
+import type { EventType } from "../domain/event-type";
+import type { BusyInterval } from "../domain/slots";
+
+// Driven ports: implemented in infrastructure/, injected in index.ts.
+// Every method is scoped by tenantId: a tenant never reads another's data.
+
+export interface EventTypeRepository {
+  listByTenant(tenantId: string): Promise<EventType[]>;
+  findById(tenantId: string, id: string): Promise<EventType | null>;
+  findBySlug(tenantId: string, slug: string): Promise<EventType | null>;
+  /** Insert or update. */
+  save(eventType: EventType): Promise<void>;
+  slugTaken(
+    tenantId: string,
+    slug: string,
+    exceptId?: string,
+  ): Promise<boolean>;
+  delete(tenantId: string, id: string): Promise<void>;
+}
+
+export interface ScheduleRepository {
+  find(tenantId: string): Promise<WeeklySchedule | null>;
+  save(tenantId: string, schedule: WeeklySchedule): Promise<void>;
+}
+
+export type BookingScope = "upcoming" | "past" | "cancelled";
+
+export interface BookingListItem extends Booking {
+  readonly eventTitle: string;
+}
+
+export interface BookingRepository {
+  /**
+   * Stores a confirmed booking atomically. Throws SlotUnavailableError if it
+   * overlaps another confirmed booking of the tenant (two people, one slot).
+   */
+  create(booking: Booking): Promise<void>;
+  /** Saves a status change (cancellation). */
+  update(booking: Booking): Promise<void>;
+  /** Unscoped on purpose: the public manage link only knows the id + token. */
+  findById(id: string): Promise<Booking | null>;
+  findInTenant(tenantId: string, id: string): Promise<Booking | null>;
+  /** Confirmed bookings that overlap the window. */
+  listBusy(tenantId: string, from: Date, to: Date): Promise<BusyInterval[]>;
+  list(
+    tenantId: string,
+    options: { scope: BookingScope; now: Date; limit: number },
+  ): Promise<BookingListItem[]>;
+  listByContact(
+    tenantId: string,
+    contactId: string,
+  ): Promise<BookingListItem[]>;
+}
+
+export interface ContactRepository {
+  /** Finds the contact by email in the tenant, creating or refreshing it. */
+  upsertByEmail(contact: Contact): Promise<Contact>;
+  list(
+    tenantId: string,
+    options: { search?: string; now: Date; limit: number },
+  ): Promise<ContactSummary[]>;
+  findById(tenantId: string, id: string): Promise<Contact | null>;
+  updateNotes(
+    tenantId: string,
+    id: string,
+    notes: string | null,
+  ): Promise<void>;
+}
+
+export interface BookingDetails {
+  readonly booking: Booking;
+  readonly eventType: EventType;
+  readonly tenant: TenantContext;
+}
+
+/** Emails to the attendee and the business. Best effort. */
+export interface BookingNotifier {
+  bookingCreated(details: BookingDetails): Promise<void>;
+  bookingCancelled(details: BookingDetails): Promise<void>;
+}
+
+/** What scheduling needs to know about the tenant (owned by the tenancy module). */
+export interface TenantContext {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly timeZone: string;
+  /** Where the business gets its notices. */
+  readonly notifyEmail: string | null;
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface IdGenerator {
+  next(): string;
+}
+
+/** Unguessable secret for links sent by email. */
+export interface TokenGenerator {
+  next(): string;
+}

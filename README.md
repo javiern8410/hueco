@@ -1,0 +1,106 @@
+# Hueco
+
+Agenda y reservas online para pequeños negocios, multiempresa y con la marca de cada negocio.
+Producto de Expancube. Se publicará en `hueco.expancube.es` cuando tengamos el dominio.
+
+Mismo stack que `expancube-web`: Next.js 16 (Cache Components), React 19, TypeScript, PostgreSQL con Drizzle,
+Better Auth, Zod, Tailwind 4, Biome, Vitest y Playwright.
+
+Plan de producto y fases: `cubecompany/docs/productos/hueco/`.
+
+## Qué hace ya (v0.1)
+
+- **Cuentas:** registro e inicio de sesión con correo y contraseña o con Google (Better Auth).
+- **Multiempresa:** cada usuario da de alta su negocio con una dirección pública propia (`/{negocio}`).
+  Todas las tablas llevan `tenant_id` y cada consulta filtra por él.
+- **Marca por negocio:** nombre, color, logo (enlace), mensaje de bienvenida, zona horaria y correo de avisos.
+  El color del texto sobre la marca se elige solo para cumplir el contraste WCAG.
+- **Servicios** (los "event types" de Cal.com): duración, lugar (en persona, teléfono, videollamada u otro),
+  antelación mínima, días hacia delante, intervalo entre huecos y márgenes antes y después.
+- **Horario semanal** con varios tramos por día (jornada partida) y zona horaria.
+- **Página pública de reservas** con calendario mensual, huecos calculados en la zona horaria del visitante
+  y formulario sin registro.
+- **Gestión de la cita por el cliente:** enlace secreto para verla, añadirla al calendario (.ics) o cancelarla.
+- **Panel:** citas próximas, pasadas y canceladas; cancelar con motivo.
+- **Clientes (CRM):** cada reserva crea o actualiza la ficha; historial y notas internas.
+- **Correos** de confirmación y cancelación (Resend), al cliente y al negocio. Sin clave, solo se registran en el log.
+- **Sin dobles reservas:** además de la comprobación en la aplicación, una restricción de exclusión en Postgres
+  impide que dos citas confirmadas del mismo negocio se solapen aunque lleguen a la vez.
+
+## Arrancar en local
+
+Requisitos: Node 22 o superior (recomendado 26 LTS), pnpm y Docker.
+
+```bash
+pnpm install
+docker compose up -d            # Postgres local en el puerto 5432
+cp .env.example .env.local      # y rellena BETTER_AUTH_SECRET (openssl rand -hex 32)
+pnpm db:migrate
+pnpm dev                        # http://localhost:3000
+```
+
+Recorrido: `/registro` → alta del negocio → crear un servicio → abrir `/{tu-negocio}` en otra ventana y reservar.
+
+## Entrar con Google
+
+El botón "Continuar con Google" aparece solo si están `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Para conseguirlas:
+
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto (por ejemplo, "Hueco").
+2. **APIs y servicios > Pantalla de consentimiento de OAuth** (Google Auth Platform): tipo **Externo**, nombre "Hueco",
+   correo de soporte y dominio autorizado (`expancube.es` cuando lo tengamos). Permisos: `openid`, `email` y `profile`
+   (no hace falta verificación de Google para estos). Mientras esté en modo **Prueba**, solo entran los correos que añadas
+   como usuarios de prueba; para abrirlo a todos, pásala a **En producción**.
+3. **Credenciales > Crear credenciales > ID de cliente de OAuth**, tipo **Aplicación web**:
+   - Orígenes autorizados: `http://localhost:3000` y `https://hueco.expancube.es`.
+   - URI de redirección autorizados: `http://localhost:3000/api/auth/callback/google` y
+     `https://hueco.expancube.es/api/auth/callback/google`.
+4. Copia el ID y el secreto en `.env.local` (y en Vercel al publicar) y reinicia la app.
+
+Quien entra con Google por primera vez pasa al alta del negocio. Si ya tenía cuenta con el mismo correo, se une a esa cuenta.
+
+## Scripts
+
+| Script                             | Qué hace                                                        |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `pnpm dev`                         | Servidor de desarrollo                                          |
+| `pnpm build` / `pnpm start`        | Build y servidor de producción                                  |
+| `pnpm lint` / `pnpm format`        | Biome: comprobar / arreglar lint y formato                      |
+| `pnpm typecheck`                   | Genera los tipos de rutas y ejecuta `tsc`                       |
+| `pnpm test`                        | Tests unitarios (dominio, casos de uso, adaptadores en memoria) |
+| `pnpm test:int`                    | Contratos de los repositorios contra Postgres real              |
+| `pnpm e2e`                         | Recorrido completo con Playwright (necesita la app arrancada)   |
+| `pnpm db:generate --name <cambio>` | Genera una migración desde `src/db/schema.ts`                   |
+| `pnpm db:migrate`                  | Aplica las migraciones pendientes                               |
+
+Para usar el Chrome instalado en lugar del de Playwright: `CHROME_PATH=/ruta/a/chrome pnpm e2e`.
+
+## Estructura
+
+```
+src/
+├── app/
+│   ├── (auth)/            registro, entrar, cerrar sesión
+│   ├── onboarding/        alta del negocio
+│   ├── panel/             zona privada: citas, servicios, horario, clientes, marca
+│   ├── [tenant]/          página pública del negocio y reserva de cada servicio
+│   ├── reserva/[id]/      gestión de la cita por el cliente (+ .ics)
+│   └── api/auth/          endpoints de Better Auth
+├── auth/                  adaptador de Better Auth y helpers de sesión
+├── modules/
+│   ├── tenancy/           negocios, miembros y marca (hexagonal)
+│   └── scheduling/        servicios, horario, motor de huecos, citas y clientes (hexagonal)
+├── db/                    esquema Drizzle y cliente
+└── lib/                   env, formato de fechas, utilidades de formularios
+drizzle/                   migraciones (0001 añade la restricción anti-solapes a mano)
+```
+
+## Desplegar (pendiente de aprobación de Javier)
+
+No está publicado. Cuando se decida:
+
+1. Repositorio privado en GitHub y proyecto en Vercel (región `fra1`, ver `vercel.json`).
+2. Base de datos en Neon (Frankfurt). Las migraciones se aplican solas en el build de producción.
+3. Variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL=https://hueco.expancube.es`,
+   `RESEND_API_KEY` y `EMAIL_FROM` con el dominio verificado.
+4. Dominio: comprar `expancube.es` y añadir `hueco.expancube.es` como dominio del proyecto en Vercel (registro CNAME).
+5. Ojo: el plan Hobby de Vercel es solo para uso no comercial. Para cobrar a clientes hace falta Vercel Pro.

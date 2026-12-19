@@ -1,0 +1,381 @@
+@import "tailwindcss";
+
+/* Expancube brand tokens, shared with expancube-web. Tenants override the accent
+   on their public pages with --tenant and --tenant-text (see src/components/tenant-theme.tsx). */
+@theme {
+  --color-brand-50: #f3f6ff;
+  --color-brand-100: #e4ebff;
+  --color-brand-200: #cad7ff;
+  --color-brand-300: #a8bdf7;
+  --color-brand-400: #86a0ec;
+  --color-brand-500: #6681db;
+  --color-brand-700: #3450b0;
+  --color-brand-900: #17224f;
+
+  --color-peach-50: #fff6f0;
+  --color-peach-100: #ffe8db;
+  --color-peach-200: #ffd3bc;
+  --color-peach-300: #ffbb97;
+  --color-peach-400: #ffa078;
+  --color-peach-600: #e07445;
+  --color-peach-800: #8c3d18;
+
+  /* Accents for categories, icons and illustrations (never body text on white). */
+  --color-mint-100: #d5f5ee;
+  --color-mint-500: #14b8a6;
+  --color-mint-700: #0f766e;
+  --color-sun-100: #fff1c7;
+  --color-sun-400: #f7c948;
+  --color-sun-700: #9a6b00;
+  --color-grape-100: #ece7ff;
+  --color-grape-500: #7c5cff;
+  --color-grape-700: #5b3fd6;
+  --color-rose-100: #ffe1e7;
+  --color-rose-500: #f0607a;
+  --color-rose-700: #c4314d;
+
+  --color-ink: var(--color-brand-900);
+  --color-ink-soft: #3d4770;
+  --color-canvas: #f7f8fc;
+  --color-line: #e3e7f3;
+  --color-danger: #b42318;
+  --color-success: #127a4b;
+
+  --font-sans: var(--font-funnel-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-funnel-display), var(--font-sans);
+
+  --animate-enter: enter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 8s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-peach-600);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-peach-200);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.15rem;
+    border-radius: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .btn-primary {
+    background: var(--tenant, var(--color-brand-700));
+    color: var(--tenant-text, #fff);
+  }
+  .btn-primary:hover {
+    filter: brightness(0.94);
+  }
+  .btn-secondary {
+    background: #fff;
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-line);
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-brand-300);
+  }
+  .btn-danger {
+    background: #fff;
+    color: var(--color-danger);
+    border: 1.5px solid #f4c7c3;
+  }
+  .btn-danger:hover {
+    background: #fef3f2;
+  }
+  .btn-sm {
+    min-height: 2.25rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+  }
+
+  .label {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+  }
+  .hint {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+  .input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    border: 1.5px solid var(--color-line);
+    border-radius: 0.6rem;
+    background: #fff;
+    color: var(--color-ink);
+  }
+  .input:hover {
+    border-color: var(--color-brand-300);
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .field-error {
+    margin-top: 0.3rem;
+    font-size: 0.875rem;
+    color: var(--color-danger);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+  }
+
+  .link {
+    color: var(--color-brand-700);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ─── Booking scene: the animated calendar on the home and auth pages ─────────
+   One 9 s loop: the cursor moves to a free slot, clicks, the booking appears,
+   a confirmation toast slides in, then everything resets. Static (final state)
+   for people who ask the system for reduced motion. */
+@layer components {
+  .scene-cursor {
+    animation: scene-cursor 9s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+  .scene-ripple {
+    animation: scene-ripple 9s ease-out infinite;
+  }
+  .scene-booking {
+    animation: scene-booking 9s cubic-bezier(0.2, 0.9, 0.3, 1.3) infinite;
+    transform-origin: center;
+  }
+  .scene-slot {
+    animation: scene-slot 9s ease infinite;
+  }
+  .scene-toast {
+    animation: scene-toast 9s cubic-bezier(0.2, 0.9, 0.3, 1.2) infinite;
+  }
+  .scene-count::after {
+    content: "3";
+    animation: scene-count 9s steps(1) infinite;
+  }
+  .scene-bar {
+    animation: scene-bar 1.1s ease-in-out infinite alternate;
+    transform-origin: bottom;
+  }
+  .scene-pulse {
+    animation: scene-pulse 2s ease-out infinite;
+  }
+
+  @keyframes scene-cursor {
+    0%,
+    8% {
+      transform: translate(170%, 260%);
+      opacity: 0;
+    }
+    14% {
+      opacity: 1;
+    }
+    34%,
+    44% {
+      transform: translate(0, 0);
+      opacity: 1;
+    }
+    38% {
+      transform: translate(0, 0) scale(0.85);
+    }
+    60%,
+    100% {
+      transform: translate(-60%, 120%);
+      opacity: 0;
+    }
+  }
+  @keyframes scene-ripple {
+    0%,
+    37% {
+      transform: scale(0.2);
+      opacity: 0;
+    }
+    38% {
+      opacity: 0.6;
+    }
+    48%,
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  @keyframes scene-slot {
+    0%,
+    10%,
+    40%,
+    100% {
+      opacity: 0;
+    }
+    18%,
+    36% {
+      opacity: 1;
+    }
+  }
+  @keyframes scene-booking {
+    0%,
+    38% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    46% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    90% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    97%,
+    100% {
+      transform: scale(0.9);
+      opacity: 0;
+    }
+  }
+  @keyframes scene-toast {
+    0%,
+    48% {
+      transform: translateY(16px) scale(0.96);
+      opacity: 0;
+    }
+    54%,
+    88% {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    96%,
+    100% {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+  @keyframes scene-count {
+    0%,
+    45% {
+      content: "3";
+    }
+    46%,
+    96% {
+      content: "4";
+    }
+  }
+  @keyframes scene-bar {
+    from {
+      transform: scaleY(0.3);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes scene-pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgb(20 184 166 / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 10px rgb(20 184 166 / 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .scene-booking,
+  .scene-toast {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .scene-cursor,
+  .scene-ripple,
+  .scene-slot {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .scene-count::after {
+    animation: none !important;
+    content: "4";
+  }
+}

@@ -1,0 +1,109 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ actionTimeout: 8000 });
+
+// Full happy path against a running app with a migrated database:
+// sign up -> create business -> service -> branding -> public booking -> CRM -> cancel.
+test("a business signs up and a client books and cancels an appointment", async ({
+  page,
+  browser,
+}) => {
+  const id = Date.now().toString(36);
+  const email = `owner-${id}@example.com`;
+  const slug = `clinica-${id}`;
+
+  await page.goto("/registro");
+  await page.getByLabel("Tu nombre").fill("Ana Pérez");
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill("una-clave-larga-123");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+
+  await expect(page).toHaveURL(/\/onboarding/);
+  await page.getByLabel("Nombre del negocio").fill("Clínica Sol");
+  await page.getByLabel("Dirección de tu página de reservas").fill(slug);
+  await page.getByRole("button", { name: "Crear mi agenda" }).click();
+
+  await expect(page).toHaveURL(/\/panel\/servicios/);
+  await expect(page.getByText("Tu agenda está creada.")).toBeVisible();
+  await page.getByRole("link", { name: "Nuevo servicio" }).click();
+  await page.getByLabel("Nombre", { exact: true }).fill("Primera visita");
+  await page.getByLabel("Antelación mínima (horas)").fill("0");
+  await page.getByRole("button", { name: "Crear servicio" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Primera visita" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Marca y ajustes" }).click();
+  await page.getByLabel("Color de marca").fill("#0F766E");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+
+  // A client in the Canary Islands (one hour behind) books on the public page;
+  // the page switches to their time zone.
+  const client = await (
+    await browser.newContext({ timezoneId: "Atlantic/Canary" })
+  ).newPage();
+  await client.goto(`/${slug}`);
+  await expect(
+    client.getByRole("heading", { name: "Clínica Sol" }),
+  ).toBeVisible();
+  await client.getByRole("link", { name: /Primera visita/ }).click();
+  await expect(client).toHaveURL(/tz=Atlantic%2FCanary/);
+  // If this month has no slots left, move to the next one.
+  if (await client.getByText("No quedan huecos este mes.").isVisible()) {
+    await client.getByRole("link", { name: "Mes siguiente" }).click();
+  }
+  const firstSlot = client.getByRole("link", { name: /^\d{2}:\d{2}$/ }).first();
+  const time = (await firstSlot.textContent())?.trim();
+  await firstSlot.click();
+  await client.getByLabel("Nombre y apellidos").fill("Luis García");
+  await client.getByLabel("Correo electrónico").fill(`luis-${id}@example.com`);
+  await client.getByLabel("Teléfono (opcional)").fill("600 000 000");
+  await client.getByRole("button", { name: "Confirmar cita" }).click();
+
+  await expect(client.getByText("Reserva confirmada")).toBeVisible();
+  await expect(
+    client.getByText(`de ${time} a`, { exact: false }),
+  ).toBeVisible();
+  const manageUrl = client.url();
+
+  // "Add to calendar" downloads an .ics file.
+  const ics = await client.request.get(manageUrl.replace(/\?/, "/ics?"));
+  expect(ics.headers()["content-type"]).toContain("text/calendar");
+
+  // The business sees the booking and the new contact.
+  await page.getByRole("link", { name: "Citas" }).click();
+  await expect(page.getByRole("link", { name: "Luis García" })).toBeVisible();
+  await page.getByRole("link", { name: "Clientes" }).click();
+  await page
+    .getByRole("table")
+    .getByRole("link", { name: "Luis García" })
+    .click();
+  await page.getByLabel("Notas internas").fill("Prefiere tardes");
+  await page.getByRole("button", { name: "Guardar notas" }).click();
+  await expect(page.getByText("Notas guardadas.")).toBeVisible();
+
+  // The client cancels from the manage link.
+  await client.goto(manageUrl);
+  await client.getByText("No puedo ir: cancelar la cita").click();
+  await client.getByLabel("Motivo (opcional)").fill("Me surge un viaje");
+  await client.getByRole("button", { name: "Cancelar la cita" }).click();
+  await expect(
+    client.getByRole("link", { name: "Reservar otra cita" }),
+  ).toBeVisible();
+
+  await page.goto("/panel?ver=cancelled");
+  await expect(page.getByText("Motivo: Me surge un viaje")).toBeVisible();
+});
+
+test("unknown business pages show not found and the panel needs login", async ({
+  page,
+}) => {
+  // The status is 200 because the page streams; the not-found UI is what counts.
+  await page.goto("/no-existe-este-negocio-123");
+  await expect(
+    page.getByRole("heading", { name: "No encontramos esta página" }),
+  ).toBeVisible();
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/entrar\?next=%2Fpanel/);
+});

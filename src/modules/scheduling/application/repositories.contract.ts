@@ -1,0 +1,387 @@
+import { describe, expect, it } from "vitest";
+import { defaultSchedule } from "../domain/availability";
+import { type Booking, SlotUnavailableError } from "../domain/booking";
+import type { EventType } from "../domain/event-type";
+import type {
+  BookingRepository,
+  ContactRepository,
+  EventTypeRepository,
+  ScheduleRepository,
+} from "./ports";
+
+export interface SchedulingRepositories {
+  eventTypes: EventTypeRepository;
+  schedules: ScheduleRepository;
+  bookings: BookingRepository;
+  contacts: ContactRepository;
+  /** Creates a tenant the adapters accept and returns its id. */
+  createTenant(): Promise<string>;
+}
+
+/**
+ * Behaviour every scheduling adapter must honour, tenant isolation included.
+ * A new database engine is accepted when its adapters pass this contract.
+ */
+export function schedulingRepositoriesContract(
+  name: string,
+  setup: () => Promise<SchedulingRepositories>,
+) {
+  const id = () => crypto.randomUUID();
+  const at = (iso: string) => new Date(iso);
+
+  const eventType = (
+    tenantId: string,
+    overrides: Partial<EventType> = {},
+  ): EventType => ({
+    id: id(),
+    tenantId,
+    title: "Primera visita",
+    slug: `visita-${id().slice(0, 8)}`,
+    description: null,
+    durationMinutes: 30,
+    locationType: "in_person",
+    locationValue: "Calle Mayor 1",
+    bufferBeforeMinutes: 0,
+    bufferAfterMinutes: 0,
+    minNoticeMinutes: 60,
+    maxDaysAhead: 30,
+    slotIntervalMinutes: null,
+    active: true,
+    createdAt: at("2026-12-01T10:00:00Z"),
+    ...overrides,
+  });
+
+  const booking = (
+    tenantId: string,
+    eventTypeId: string,
+    contactId: string | null,
+    startsAt: string,
+    endsAt: string,
+    overrides: Partial<Booking> = {},
+  ): Booking => ({
+    id: id(),
+    tenantId,
+    eventTypeId,
+    contactId,
+    startsAt: at(startsAt),
+    endsAt: at(endsAt),
+    status: "confirmed",
+    attendee: { name: "Ana", email: "ana@example.com", phone: null },
+    notes: null,
+    attendeeTimeZone: "Europe/Madrid",
+    manageToken: id(),
+    cancelledAt: null,
+    cancelReason: null,
+    createdAt: at("2026-12-01T10:00:00Z"),
+    ...overrides,
+  });
+
+  describe(`Scheduling repositories contract: ${name}`, () => {
+    it("saves, finds and updates event types inside their tenant only", async () => {
+      const repos = await setup();
+      const tenantA = await repos.createTenant();
+      const tenantB = await repos.createTenant();
+      const value = eventType(tenantA);
+      await repos.eventTypes.save(value);
+
+      expect(await repos.eventTypes.findById(tenantA, value.id)).toEqual(value);
+      expect(await repos.eventTypes.findBySlug(tenantA, value.slug)).toEqual(
+        value,
+      );
+      expect(await repos.eventTypes.findById(tenantB, value.id)).toBeNull();
+      expect(await repos.eventTypes.listByTenant(tenantB)).toEqual([]);
+      expect(await repos.eventTypes.slugTaken(tenantA, value.slug)).toBe(true);
+      expect(
+        await repos.eventTypes.slugTaken(tenantA, value.slug, value.id),
+      ).toBe(false);
+      expect(await repos.eventTypes.slugTaken(tenantB, value.slug)).toBe(false);
+
+      const updated = { ...value, title: "Revisión", durationMinutes: 45 };
+      await repos.eventTypes.save(updated);
+      expect(await repos.eventTypes.listByTenant(tenantA)).toEqual([updated]);
+    });
+
+    it("deletes unused event types and archives used ones", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const unused = eventType(tenant);
+      const used = eventType(tenant);
+      await repos.eventTypes.save(unused);
+      await repos.eventTypes.save(used);
+      await repos.bookings.create(
+        booking(
+          tenant,
+          used.id,
+          null,
+          "2027-01-04T09:00:00Z",
+          "2027-01-04T09:30:00Z",
+        ),
+      );
+
+      await repos.eventTypes.delete(tenant, unused.id);
+      await repos.eventTypes.delete(tenant, used.id);
+      expect(await repos.eventTypes.findById(tenant, unused.id)).toBeNull();
+      expect((await repos.eventTypes.findById(tenant, used.id))?.active).toBe(
+        false,
+      );
+    });
+
+    it("stores one schedule per tenant", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      expect(await repos.schedules.find(tenant)).toBeNull();
+      const schedule = defaultSchedule("Europe/Madrid");
+      await repos.schedules.save(tenant, schedule);
+      expect(await repos.schedules.find(tenant)).toEqual(schedule);
+      const changed = { ...schedule, timeZone: "Atlantic/Canary" };
+      await repos.schedules.save(tenant, changed);
+      expect(await repos.schedules.find(tenant)).toEqual(changed);
+    });
+
+    it("rejects overlapping confirmed bookings but allows them across tenants", async () => {
+      const repos = await setup();
+      const tenantA = await repos.createTenant();
+      const tenantB = await repos.createTenant();
+      const typeA = eventType(tenantA);
+      const typeB = eventType(tenantB);
+      await repos.eventTypes.save(typeA);
+      await repos.eventTypes.save(typeB);
+
+      const first = booking(
+        tenantA,
+        typeA.id,
+        null,
+        "2027-01-04T09:00:00Z",
+        "2027-01-04T09:30:00Z",
+      );
+      await repos.bookings.create(first);
+      await expect(
+        repos.bookings.create(
+          booking(
+            tenantA,
+            typeA.id,
+            null,
+            "2027-01-04T09:15:00Z",
+            "2027-01-04T09:45:00Z",
+          ),
+        ),
+      ).rejects.toBeInstanceOf(SlotUnavailableError);
+      // Back to back is fine.
+      await repos.bookings.create(
+        booking(
+          tenantA,
+          typeA.id,
+          null,
+          "2027-01-04T09:30:00Z",
+          "2027-01-04T10:00:00Z",
+        ),
+      );
+      // Another tenant has its own calendar.
+      await repos.bookings.create(
+        booking(
+          tenantB,
+          typeB.id,
+          null,
+          "2027-01-04T09:00:00Z",
+          "2027-01-04T09:30:00Z",
+        ),
+      );
+      // A cancelled booking frees the slot.
+      await repos.bookings.update({
+        ...first,
+        status: "cancelled",
+        cancelledAt: new Date(),
+      });
+      await repos.bookings.create(
+        booking(
+          tenantA,
+          typeA.id,
+          null,
+          "2027-01-04T09:00:00Z",
+          "2027-01-04T09:30:00Z",
+        ),
+      );
+    });
+
+    it("lists busy time, scopes and finds bookings by tenant", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const type = eventType(tenant);
+      await repos.eventTypes.save(type);
+      const past = booking(
+        tenant,
+        type.id,
+        null,
+        "2026-11-02T09:00:00Z",
+        "2026-11-02T09:30:00Z",
+      );
+      const next = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-05T09:00:00Z",
+        "2027-01-05T09:30:00Z",
+      );
+      const later = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-06T09:00:00Z",
+        "2027-01-06T09:30:00Z",
+      );
+      const cancelled = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-07T09:00:00Z",
+        "2027-01-07T09:30:00Z",
+        {
+          status: "cancelled",
+          cancelledAt: at("2026-12-02T10:00:00Z"),
+          cancelReason: "Enfermo",
+        },
+      );
+      for (const b of [past, later, next, cancelled])
+        await repos.bookings.create(b);
+
+      const busy = await repos.bookings.listBusy(
+        tenant,
+        at("2027-01-05T00:00:00Z"),
+        at("2027-01-08T00:00:00Z"),
+      );
+      expect(busy.map((b) => b.start.toISOString()).sort()).toEqual([
+        "2027-01-05T09:00:00.000Z",
+        "2027-01-06T09:00:00.000Z",
+      ]);
+      expect(
+        await repos.bookings.listBusy(
+          other,
+          at("2027-01-01T00:00:00Z"),
+          at("2027-02-01T00:00:00Z"),
+        ),
+      ).toEqual([]);
+
+      const now = at("2026-12-19T12:00:00Z");
+      const upcoming = await repos.bookings.list(tenant, {
+        scope: "upcoming",
+        now,
+        limit: 10,
+      });
+      expect(upcoming.map((b) => b.id)).toEqual([next.id, later.id]);
+      expect(upcoming[0].eventTitle).toBe(type.title);
+      expect(
+        (
+          await repos.bookings.list(tenant, { scope: "past", now, limit: 10 })
+        ).map((b) => b.id),
+      ).toEqual([past.id]);
+      const cancelledList = await repos.bookings.list(tenant, {
+        scope: "cancelled",
+        now,
+        limit: 10,
+      });
+      expect(cancelledList.map((b) => b.id)).toEqual([cancelled.id]);
+      expect(cancelledList[0].cancelReason).toBe("Enfermo");
+
+      expect(await repos.bookings.findById(next.id)).toEqual(next);
+      expect(await repos.bookings.findInTenant(tenant, next.id)).toEqual(next);
+      expect(await repos.bookings.findInTenant(other, next.id)).toBeNull();
+    });
+
+    it("upserts contacts by email per tenant and summarises their bookings", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const created = at("2026-12-01T10:00:00Z");
+      const first = await repos.contacts.upsertByEmail({
+        id: id(),
+        tenantId: tenant,
+        email: "luis@example.com",
+        name: "Luis",
+        phone: "600000000",
+        notes: null,
+        createdAt: created,
+      });
+      const again = await repos.contacts.upsertByEmail({
+        id: id(),
+        tenantId: tenant,
+        email: "luis@example.com",
+        name: "Luis García",
+        phone: null,
+        notes: null,
+        createdAt: created,
+      });
+      expect(again.id).toBe(first.id);
+      expect(again.name).toBe("Luis García");
+      expect(again.phone).toBe("600000000");
+
+      const elsewhere = await repos.contacts.upsertByEmail({
+        id: id(),
+        tenantId: other,
+        email: "luis@example.com",
+        name: "Luis",
+        phone: null,
+        notes: null,
+        createdAt: created,
+      });
+      expect(elsewhere.id).not.toBe(first.id);
+
+      const type = eventType(tenant);
+      await repos.eventTypes.save(type);
+      await repos.bookings.create(
+        booking(
+          tenant,
+          type.id,
+          first.id,
+          "2026-11-02T09:00:00Z",
+          "2026-11-02T09:30:00Z",
+        ),
+      );
+      await repos.bookings.create(
+        booking(
+          tenant,
+          type.id,
+          first.id,
+          "2027-01-05T09:00:00Z",
+          "2027-01-05T09:30:00Z",
+        ),
+      );
+
+      const [summary] = await repos.contacts.list(tenant, {
+        now: at("2026-12-19T12:00:00Z"),
+        limit: 10,
+      });
+      expect(summary.id).toBe(first.id);
+      expect(summary.bookingsCount).toBe(2);
+      expect(summary.lastBookingAt?.toISOString()).toBe(
+        "2027-01-05T09:00:00.000Z",
+      );
+      expect(summary.nextBookingAt?.toISOString()).toBe(
+        "2027-01-05T09:00:00.000Z",
+      );
+      expect(
+        await repos.contacts.list(tenant, {
+          search: "garc",
+          now: new Date(),
+          limit: 10,
+        }),
+      ).toHaveLength(1);
+      expect(
+        await repos.contacts.list(tenant, {
+          search: "nadie",
+          now: new Date(),
+          limit: 10,
+        }),
+      ).toHaveLength(0);
+      expect(await repos.bookings.listByContact(tenant, first.id)).toHaveLength(
+        2,
+      );
+
+      await repos.contacts.updateNotes(tenant, first.id, "Prefiere tardes");
+      expect((await repos.contacts.findById(tenant, first.id))?.notes).toBe(
+        "Prefiere tardes",
+      );
+      expect(await repos.contacts.findById(other, first.id)).toBeNull();
+    });
+  });
+}

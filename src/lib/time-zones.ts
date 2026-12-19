@@ -1,0 +1,21 @@
+// Time zones offered in selects: Spain first, then Spanish-speaking America.
+export const COMMON_TIME_ZONES = [
+  { value: "Europe/Madrid", label: "España peninsular y Baleares" },
+  { value: "Atlantic/Canary", label: "Canarias" },
+  { value: "Africa/Ceuta", label: "Ceuta y Melilla" },
+  { value: "Europe/Lisbon", label: "Portugal" },
+  { value: "Europe/London", label: "Reino Unido" },
+  { value: "America/Mexico_City", label: "México (centro)" },
+  { value: "America/Bogota", label: "Colombia" },
+  { value: "America/Lima", label: "Perú" },
+  { value: "America/Santiago", label: "Chile" },
+  { value: "America/Argentina/Buenos_Aires", label: "Argentina" },
+  { value: "America/Caracas", label: "Venezuela" },
+  { value: "America/Montevideo", label: "Uruguay" },
+  { value: "America/Guatemala", label: "Centroamérica" },
+  { value: "America/Havana", label: "Cuba" },
+  { value: "America/Santo_Domingo", label: "República Dominicana" },
+  { value: "America/New_York", label: "EE. UU. (este)" },
+  { value: "America/Los_Angeles", label: "EE. UU. (pacífico)" },
+  { value: "UTC", label: "UTC" },
+] as const;

@@ -1,0 +1,14 @@
+import "server-only";
+import type { TenantContext } from "@/modules/scheduling";
+import { type Tenant, tenants } from "@/modules/tenancy";
+
+/** Bridges the two modules: what scheduling needs to know about a tenant. */
+export async function tenantContext(tenant: Tenant): Promise<TenantContext> {
+  return {
+    id: tenant.id,
+    name: tenant.name,
+    slug: tenant.slug,
+    timeZone: tenant.timeZone,
+    notifyEmail: await tenants.notifyEmailOf(tenant),
+  };
+}

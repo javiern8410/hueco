@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { Tenant } from "../domain/tenant";
+import type { TenantRepository } from "./ports";
+
+/**
+ * Behaviour every TenantRepository adapter must honour.
+ * `createUser` must create a user the adapter can see and return its id.
+ */
+export function tenantRepositoryContract(
+  name: string,
+  setup: () => Promise<{
+    repository: TenantRepository;
+    createUser(email: string): Promise<string>;
+  }>,
+) {
+  describe(`TenantRepository contract: ${name}`, () => {
+    const unique = () =>
+      `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const tenant = (): Tenant => {
+      const id = unique();
+      return {
+        id,
+        name: "Clínica Sol",
+        slug: `clinica-${id}`,
+        brandColor: "#3450B0",
+        logoUrl: null,
+        timeZone: "Europe/Madrid",
+        welcomeMessage: null,
+        notifyEmail: null,
+        createdAt: new Date("2026-12-01T10:00:00Z"),
+      };
+    };
+
+    it("creates a tenant with its owner and finds it by slug and user", async () => {
+      const { repository, createUser } = await setup();
+      const email = `${unique()}@example.com`;
+      const userId = await createUser(email);
+      const value = tenant();
+      await repository.createWithOwner(value, userId, new Date());
+
+      expect(await repository.findBySlug(value.slug)).toEqual(value);
+      expect(await repository.findById(value.id)).toEqual(value);
+      expect(await repository.slugTaken(value.slug)).toBe(true);
+      const membership = await repository.findMembershipByUser(userId);
+      expect(membership?.tenant.id).toBe(value.id);
+      expect(membership?.role).toBe("owner");
+      expect(await repository.findOwnerEmail(value.id)).toBe(email);
+      const members = await repository.listMembers(value.id);
+      expect(members).toHaveLength(1);
+      expect(members[0]).toMatchObject({ userId, email, role: "owner" });
+    });
+
+    it("returns nothing for unknown slugs and users", async () => {
+      const { repository } = await setup();
+      expect(await repository.findBySlug(`nope-${unique()}`)).toBeNull();
+      expect(await repository.slugTaken(`nope-${unique()}`)).toBe(false);
+      expect(await repository.findMembershipByUser(unique())).toBeNull();
+    });
+
+    it("updates branding fields", async () => {
+      const { repository, createUser } = await setup();
+      const value = tenant();
+      await repository.createWithOwner(
+        value,
+        await createUser(`${unique()}@example.com`),
+        new Date(),
+      );
+      const updated = {
+        ...value,
+        brandColor: "#E07445",
+        welcomeMessage: "Hola",
+      };
+      await repository.update(updated);
+      expect(await repository.findById(value.id)).toEqual(updated);
+    });
+  });
+}
