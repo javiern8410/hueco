@@ -107,3 +107,88 @@ test("unknown business pages show not found and the panel needs login", async ({
   await page.goto("/panel");
   await expect(page).toHaveURL(/\/entrar\?next=%2Fpanel/);
 });
+
+test("a business adds a client by hand, tags them and exports the list", async ({
+  page,
+}) => {
+  // The previous page can stay mounted (hidden), so match visible fields only.
+  const field = (p: typeof page, label: string) =>
+    p.getByLabel(label, { exact: true }).filter({ visible: true });
+  const id = Date.now().toString(36);
+  await page.goto("/registro");
+  await field(page, "Tu nombre").fill("Rosa Martín");
+  await field(page, "Correo electrónico").fill(`crm-${id}@example.com`);
+  await field(page, "Contraseña").fill("una-clave-larga-123");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+  await field(page, "Nombre del negocio").fill("Peluquería Rosa");
+  await page
+    .getByLabel("Dirección de tu página de reservas")
+    .fill(`rosa-${id}`);
+  await page.getByRole("button", { name: "Crear mi agenda" }).click();
+  await expect(page).toHaveURL(/\/panel\/servicios/);
+
+  // A client who phoned: no email, only a phone.
+  await page.getByRole("link", { name: "Clientes" }).click();
+  await page.getByRole("link", { name: "Nuevo cliente" }).click();
+  await field(page, "Nombre y apellidos").fill("Carmen Ruiz");
+  await page.getByRole("button", { name: "Crear cliente" }).click();
+  await expect(
+    page.getByText("Escribe al menos el correo o el teléfono"),
+  ).toBeVisible();
+  await field(page, "Teléfono").fill("611 22 33 44");
+  await field(page, "Etiquetas").fill("Bono 10, VIP");
+  await page.getByRole("button", { name: "Crear cliente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Carmen Ruiz" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Bono 10" })).toBeVisible();
+
+  // Edit: add an email.
+  await page.getByRole("link", { name: "Editar datos" }).click();
+  await field(page, "Correo electrónico").fill("carmen@example.com");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText("Datos guardados.")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "carmen@example.com" }),
+  ).toBeVisible();
+
+  // A second client cannot take the same email.
+  await page.goto("/panel/clientes/nuevo");
+  await field(page, "Nombre y apellidos").fill("Otra Carmen");
+  await field(page, "Correo electrónico").fill("Carmen@example.com");
+  await page.getByRole("button", { name: "Crear cliente" }).click();
+  await expect(
+    page.getByText("Ya tienes un cliente con ese correo."),
+  ).toBeVisible();
+  await field(page, "Correo electrónico").fill("");
+  await field(page, "Teléfono").fill("622 00 00 00");
+  await page.getByRole("button", { name: "Crear cliente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Otra Carmen" }),
+  ).toBeVisible();
+
+  // Filter by tag and search by phone.
+  await page.goto("/panel/clientes");
+  await page
+    .getByRole("navigation", { name: "Filtrar por etiqueta" })
+    .getByRole("link", { name: /VIP/ })
+    .click();
+  await expect(page).toHaveURL(/etiqueta=VIP/);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("link", { name: "Carmen Ruiz" })).toBeVisible();
+  await expect(table.getByRole("link", { name: "Otra Carmen" })).toHaveCount(0);
+  await page.goto("/panel/clientes?q=622");
+  await expect(
+    page.getByRole("table").getByRole("link", { name: "Otra Carmen" }),
+  ).toBeVisible();
+
+  // CSV export for Excel.
+  const csv = await page.request.get("/panel/clientes/exportar");
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  const text = await csv.text();
+  expect(text).toContain("Nombre;Correo;Teléfono");
+  expect(text).toContain(
+    "Carmen Ruiz;carmen@example.com;611 22 33 44;Bono 10, VIP",
+  );
+});

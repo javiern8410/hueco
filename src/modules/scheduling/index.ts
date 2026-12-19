@@ -48,6 +48,7 @@ export const contacts = makeContacts({
   contacts: drizzleContactRepository,
   bookings: drizzleBookingRepository,
   clock,
+  ids,
 });
 
 let bookingInstance: ReturnType<typeof makeBooking> | undefined;
@@ -99,7 +100,16 @@ export {
   InvalidBookingError,
   SlotUnavailableError,
 } from "./domain/booking";
-export { ContactNotFoundError, type ContactSummary } from "./domain/contact";
+export {
+  type Contact,
+  type ContactDetails,
+  ContactEmailTakenError,
+  type ContactField,
+  ContactNotFoundError,
+  type ContactSummary,
+  MAX_TAGS,
+  parseContactDetails,
+} from "./domain/contact";
 export {
   type EventType,
   type EventTypeField,

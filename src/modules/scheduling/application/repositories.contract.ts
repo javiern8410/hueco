@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultSchedule } from "../domain/availability";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
+import { ContactEmailTakenError } from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 import type {
   BookingRepository,
@@ -300,6 +301,7 @@ export function schedulingRepositoriesContract(
         name: "Luis",
         phone: "600000000",
         notes: null,
+        tags: [],
         createdAt: created,
       });
       const again = await repos.contacts.upsertByEmail({
@@ -309,6 +311,7 @@ export function schedulingRepositoriesContract(
         name: "Luis García",
         phone: null,
         notes: null,
+        tags: [],
         createdAt: created,
       });
       expect(again.id).toBe(first.id);
@@ -322,6 +325,7 @@ export function schedulingRepositoriesContract(
         name: "Luis",
         phone: null,
         notes: null,
+        tags: [],
         createdAt: created,
       });
       expect(elsewhere.id).not.toBe(first.id);
@@ -382,6 +386,114 @@ export function schedulingRepositoriesContract(
         "Prefiere tardes",
       );
       expect(await repos.contacts.findById(other, first.id)).toBeNull();
+    });
+
+    it("creates and edits contacts by hand, with tags, without email clashes", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const now = at("2026-12-19T12:00:00Z");
+      const base = { notes: null, createdAt: now };
+
+      const phoneOnly = id();
+      await repos.contacts.create({
+        id: phoneOnly,
+        tenantId: tenant,
+        email: null,
+        name: "Carmen Ruiz",
+        phone: "+34 611 22 33 44",
+        tags: ["Bono 10", "VIP"],
+        ...base,
+      });
+      // Several contacts without email can coexist.
+      await repos.contacts.create({
+        id: id(),
+        tenantId: tenant,
+        email: null,
+        name: "Paco 100%_real",
+        phone: "622000000",
+        tags: ["vip"],
+        ...base,
+      });
+      const ana = id();
+      await repos.contacts.create({
+        id: ana,
+        tenantId: tenant,
+        email: "ana@example.com",
+        name: "Ana",
+        phone: null,
+        tags: [],
+        ...base,
+      });
+
+      await expect(
+        repos.contacts.create({
+          id: id(),
+          tenantId: tenant,
+          email: "ana@example.com",
+          name: "Otra Ana",
+          phone: null,
+          tags: [],
+          ...base,
+        }),
+      ).rejects.toThrow(ContactEmailTakenError);
+      // The same email is fine in another business.
+      await repos.contacts.create({
+        id: id(),
+        tenantId: other,
+        email: "ana@example.com",
+        name: "Ana",
+        phone: null,
+        tags: ["VIP"],
+        ...base,
+      });
+
+      expect(
+        (await repos.contacts.findByEmail(tenant, "ana@example.com"))?.id,
+      ).toBe(ana);
+      expect(await repos.contacts.findByEmail(other, "nadie@example.com")).toBe(
+        null,
+      );
+
+      await repos.contacts.update(tenant, phoneOnly, {
+        name: "Carmen Ruiz López",
+        email: "carmen@example.com",
+        phone: "611223344",
+        tags: ["Bono 10"],
+      });
+      const carmen = await repos.contacts.findById(tenant, phoneOnly);
+      expect(carmen).toMatchObject({
+        name: "Carmen Ruiz López",
+        email: "carmen@example.com",
+        phone: "611223344",
+        tags: ["Bono 10"],
+      });
+      await expect(
+        repos.contacts.update(tenant, phoneOnly, {
+          name: "Carmen",
+          email: "ana@example.com",
+          phone: null,
+          tags: [],
+        }),
+      ).rejects.toThrow(ContactEmailTakenError);
+
+      const names = async (options: { search?: string; tag?: string }) =>
+        (await repos.contacts.list(tenant, { ...options, now, limit: 10 }))
+          .map((c) => c.name)
+          .sort();
+      expect(await names({ search: "6112" })).toEqual(["Carmen Ruiz López"]);
+      expect(await names({ search: "100%_" })).toEqual(["Paco 100%_real"]);
+      expect(await names({ search: "%" })).toEqual(["Paco 100%_real"]);
+      expect(await names({ tag: "VIP" })).toEqual(["Paco 100%_real"]);
+      expect(await names({ tag: "bono 10" })).toEqual(["Carmen Ruiz López"]);
+
+      expect(await repos.contacts.listTags(tenant)).toEqual([
+        { tag: "Bono 10", count: 1 },
+        { tag: "vip", count: 1 },
+      ]);
+      expect(await repos.contacts.listTags(other)).toEqual([
+        { tag: "VIP", count: 1 },
+      ]);
     });
   });
 }

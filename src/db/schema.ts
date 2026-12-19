@@ -168,10 +168,13 @@ export const contacts = pgTable(
     tenantId: text("tenant_id")
       .notNull()
       .references(() => tenants.id, { onDelete: "cascade" }),
-    email: text("email").notNull(),
+    // Null for clients added by hand with only a phone. The unique index
+    // below still allows many nulls (Postgres treats NULLs as distinct).
+    email: text("email"),
     name: text("name").notNull(),
     phone: text("phone"),
     notes: text("notes"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [

@@ -138,6 +138,7 @@ export function makeBooking(deps: BookingDeps) {
         name: request.name,
         phone: request.phone,
         notes: null,
+        tags: [],
         createdAt: now,
       });
 

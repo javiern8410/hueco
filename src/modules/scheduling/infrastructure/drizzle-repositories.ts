@@ -23,7 +23,7 @@ import type {
   ScheduleRepository,
 } from "../application/ports";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
-import type { Contact } from "../domain/contact";
+import { type Contact, ContactEmailTakenError } from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 
 // ─── Event types ────────────────────────────────────────────────────────────
@@ -296,14 +296,29 @@ const toContact = (row: typeof contacts.$inferSelect): Contact => ({
   name: row.name,
   phone: row.phone,
   notes: row.notes,
+  tags: row.tags,
   createdAt: row.createdAt,
 });
+
+/** Postgres unique_violation on contacts_tenant_email_idx. */
+function isEmailTaken(error: unknown): boolean {
+  for (let e: unknown = error; e; e = (e as { cause?: unknown }).cause) {
+    const pg = e as { code?: string; constraint?: string };
+    if (pg.code === "23505" && pg.constraint === "contacts_tenant_email_idx")
+      return true;
+  }
+  return false;
+}
+
+/** Search text is literal: % and _ typed by the user are not wildcards. */
+const likePattern = (text: string) =>
+  `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 export const drizzleContactRepository: ContactRepository = {
   async upsertByEmail(contact) {
     const [row] = await db()
       .insert(contacts)
-      .values(contact)
+      .values({ ...contact, tags: [...contact.tags] })
       .onConflictDoUpdate({
         target: [contacts.tenantId, contacts.email],
         // Latest booking wins for name; keep a known phone if the new one is empty.
@@ -315,11 +330,38 @@ export const drizzleContactRepository: ContactRepository = {
       .returning();
     return toContact(row);
   },
-  async list(tenantId, { search, now, limit }) {
+  async create(contact) {
+    try {
+      await db()
+        .insert(contacts)
+        .values({ ...contact, tags: [...contact.tags] });
+    } catch (error) {
+      if (isEmailTaken(error)) throw new ContactEmailTakenError();
+      throw error;
+    }
+  },
+  async update(tenantId, id, details) {
+    try {
+      await db()
+        .update(contacts)
+        .set({
+          name: details.name,
+          email: details.email,
+          phone: details.phone,
+          tags: [...details.tags],
+        })
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
+    } catch (error) {
+      if (isEmailTaken(error)) throw new ContactEmailTakenError();
+      throw error;
+    }
+  },
+  async list(tenantId, { search, tag, now, limit }) {
     const confirmed = and(
       eq(bookings.contactId, contacts.id),
       eq(bookings.status, "confirmed"),
     );
+    const pattern = search ? likePattern(search) : undefined;
     const rows = await db()
       .select({
         contact: contacts,
@@ -334,11 +376,15 @@ export const drizzleContactRepository: ContactRepository = {
       .where(
         and(
           eq(contacts.tenantId, tenantId),
-          search
+          pattern
             ? or(
-                ilike(contacts.name, `%${search}%`),
-                ilike(contacts.email, `%${search}%`),
+                ilike(contacts.name, pattern),
+                ilike(contacts.email, pattern),
+                ilike(contacts.phone, pattern),
               )
+            : undefined,
+          tag
+            ? sql`exists (select 1 from unnest(${contacts.tags}) as t where lower(t) = lower(${tag}))`
             : undefined,
         ),
       )
@@ -360,10 +406,33 @@ export const drizzleContactRepository: ContactRepository = {
       .limit(1);
     return row ? toContact(row) : null;
   },
+  async findByEmail(tenantId, email) {
+    const [row] = await db()
+      .select()
+      .from(contacts)
+      .where(and(eq(contacts.tenantId, tenantId), eq(contacts.email, email)))
+      .limit(1);
+    return row ? toContact(row) : null;
+  },
   async updateNotes(tenantId, id, notes) {
     await db()
       .update(contacts)
       .set({ notes })
       .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
+  },
+  async listTags(tenantId) {
+    // One row per tag ignoring case; shows the spelling used most recently.
+    const result = await db().execute<{ tag: string; count: string }>(sql`
+      select (array_agg(t order by ${contacts.createdAt} desc))[1] as tag,
+             count(distinct ${contacts.id}) as count
+      from ${contacts}, unnest(${contacts.tags}) as t
+      where ${contacts.tenantId} = ${tenantId}
+      group by lower(t)
+      order by lower(t)
+    `);
+    return result.rows.map((row) => ({
+      tag: row.tag,
+      count: Number(row.count),
+    }));
   },
 };

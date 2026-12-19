@@ -1,0 +1,49 @@
+# Registro de cambios
+
+Todos los cambios que se notan en Hueco, del más reciente al más antiguo. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
+Las decisiones (qué elegimos y por qué) están en [`docs/decisiones.md`](docs/decisiones.md). El plan del CRM, en [`docs/crm.md`](docs/crm.md).
+
+Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa Hueco, no en el código. Cada entrada va en _Sin publicar_ hasta que se despliegue; entonces se le pone número y fecha.
+
+## [Sin publicar]
+
+### Añadido
+
+- **CRM · Alta de clientes desde el panel** (`/panel/clientes/nuevo`): nombre, correo, teléfono, etiquetas y notas. Para quien llama o viene sin reservar online. Basta con el correo o el teléfono.
+- **CRM · Editar los datos de un cliente** desde su ficha ("Editar datos"), con aviso si el correo ya está en otra ficha y enlace a ella.
+- **CRM · Etiquetas de cliente** ("Bono 10", "VIP"…): se escriben separadas por comas, se ven en la lista y en la ficha, y la lista se filtra por etiqueta con un toque. Hasta 10 por cliente, de 30 caracteres.
+- **CRM · Resumen en la ficha:** citas realizadas, próximas y canceladas, cliente desde, próxima cita o última visita.
+- **CRM · Exportar clientes a CSV** (botón "Exportar CSV", solo propietarios y administradores). Se abre bien en Excel en español: separado por punto y coma, con tildes y sin fórmulas peligrosas.
+- La búsqueda de clientes también encuentra por teléfono.
+
+### Cambiado
+
+- El correo del cliente pasa a ser opcional en la base de datos (migración `0002_contacts_crm`). Las reservas online lo siguen pidiendo.
+- El estado vacío de Clientes explica cómo añadir uno a mano; si hay más de 200 clientes, avisa de que se muestran los 200 primeros.
+
+### Corregido
+
+- Buscar `%` o `_` en clientes ya no devuelve resultados de más (se buscaban como comodines).
+
+## 2026-12-19 · Diseño y responsive
+
+### Añadido
+
+- Reglas visuales de la aplicación en `docs/diseno.md`: significado fijo de cada color, tipografía, componentes, movimiento, páginas del negocio, accesibilidad y responsive.
+- Panel en móvil y tablet: barra de pestañas fija abajo y menú de cuenta tras la inicial del negocio, que se cierra al tocar fuera, con Escape o al navegar.
+- Insignias de estado (`badge-success`, `badge-danger`, `badge-muted`).
+
+### Cambiado
+
+- Citas, horario, clientes, servicios, página de reserva y gestión de la cita adaptados a móvil: filas apiladas, lista de tarjetas en lugar de tabla y rejilla de horas libres.
+- Colores `sun-700` y `rose-700` algo más oscuros y nuevo color de foco, para cumplir el contraste AA.
+
+### Corregido
+
+- La página de Servicios se salía de la pantalla en móvil.
+- El horario se salía de la pantalla en tablet.
+- La coma de "solos," quedaba sola al principio de línea en el titular de la landing en móvil.
+
+## [0.1.0] · 2026-12-19 · Base
+
+Primera versión, solo en local: cuentas (correo o Google), alta de negocio con marca propia, servicios, horario semanal, página pública con calendario y zonas horarias, reserva sin registro, gestión de la cita por enlace (.ics y cancelar), panel de citas, fichas de cliente con notas y correos con Resend. Garantía de no solapamiento en Postgres.

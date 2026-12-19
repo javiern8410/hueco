@@ -7,7 +7,7 @@ import type {
 } from "../application/ports";
 import type { WeeklySchedule } from "../domain/availability";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
-import type { Contact } from "../domain/contact";
+import { type Contact, ContactEmailTakenError } from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 
 /** In-memory adapters for unit tests. They share state like one database. */
@@ -115,6 +115,13 @@ export function createInMemoryRepositories() {
         .map(withTitle),
   };
 
+  const sameEmail = (tenantId: string, email: string | null, id?: string) =>
+    email !== null &&
+    [...contactRows.values()].some(
+      (c) => c.tenantId === tenantId && c.email === email && c.id !== id,
+    );
+  const lower = (text: string) => text.toLocaleLowerCase("es");
+
   const contacts: ContactRepository = {
     upsertByEmail: async (contact) => {
       const existing = [...contactRows.values()].find(
@@ -130,15 +137,29 @@ export function createInMemoryRepositories() {
       contactRows.set(saved.id, saved);
       return saved;
     },
-    list: async (tenantId, { search, now, limit }) =>
+    create: async (contact) => {
+      if (sameEmail(contact.tenantId, contact.email))
+        throw new ContactEmailTakenError();
+      contactRows.set(contact.id, contact);
+    },
+    update: async (tenantId, id, details) => {
+      const found = contactRows.get(id);
+      if (found?.tenantId !== tenantId) return;
+      if (sameEmail(tenantId, details.email, id))
+        throw new ContactEmailTakenError();
+      contactRows.set(id, { ...found, ...details });
+    },
+    list: async (tenantId, { search, tag, now, limit }) =>
       [...contactRows.values()]
-        .filter(
-          (c) =>
-            c.tenantId === tenantId &&
-            (!search ||
-              c.name.toLowerCase().includes(search.toLowerCase()) ||
-              c.email.includes(search.toLowerCase())),
-        )
+        .filter((c) => {
+          if (c.tenantId !== tenantId) return false;
+          if (tag && !c.tags.some((t) => lower(t) === lower(tag))) return false;
+          if (!search) return true;
+          const needle = lower(search);
+          return [c.name, c.email, c.phone].some(
+            (field) => field !== null && lower(field).includes(needle),
+          );
+        })
         .map((c) => {
           const own = [...bookingRows.values()].filter(
             (b) => b.contactId === c.id && b.status === "confirmed",
@@ -163,10 +184,35 @@ export function createInMemoryRepositories() {
       const found = contactRows.get(id);
       return found?.tenantId === tenantId ? found : null;
     },
+    findByEmail: async (tenantId, email) =>
+      [...contactRows.values()].find(
+        (c) => c.tenantId === tenantId && c.email === email,
+      ) ?? null,
     updateNotes: async (tenantId, id, notes) => {
       const found = contactRows.get(id);
       if (found?.tenantId === tenantId)
         contactRows.set(id, { ...found, notes });
+    },
+    listTags: async (tenantId) => {
+      const tags = new Map<
+        string,
+        { tag: string; ids: Set<string>; at: number }
+      >();
+      for (const c of contactRows.values()) {
+        if (c.tenantId !== tenantId) continue;
+        for (const tag of c.tags) {
+          const entry = tags.get(lower(tag)) ?? { tag, ids: new Set(), at: -1 };
+          if (c.createdAt.getTime() > entry.at) {
+            entry.tag = tag;
+            entry.at = c.createdAt.getTime();
+          }
+          entry.ids.add(c.id);
+          tags.set(lower(tag), entry);
+        }
+      }
+      return [...tags.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([, entry]) => ({ tag: entry.tag, count: entry.ids.size }));
     },
   };
 

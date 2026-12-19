@@ -208,6 +208,11 @@
     background: var(--color-rose-100);
     color: var(--color-rose-700);
   }
+  /* Client tags (CRM): grape is the clients color. */
+  .badge-tag {
+    background: var(--color-grape-100);
+    color: var(--color-grape-700);
+  }
   .badge-muted {
     background: var(--color-canvas);
     color: var(--color-ink-soft);

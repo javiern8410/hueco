@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
 import { formatShortDateTime } from "@/lib/format";
 import { ContactNotFoundError, contacts } from "@/modules/scheduling";
@@ -9,11 +10,22 @@ import { NotesForm } from "../notes-form";
 
 export const metadata: Metadata = { title: "Ficha de cliente" };
 
+const dateFormat = (timeZone: string) =>
+  new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  });
+
 export default async function ContactPage({
   params,
+  searchParams,
 }: PageProps<"/panel/clientes/[id]">) {
+  await connection();
   const { membership } = await requireMembership();
   const { id } = await params;
+  const { guardado } = await searchParams;
   const { contact, bookings } = await contacts
     .get(membership.tenant.id, id)
     .catch((error) => {
@@ -21,6 +33,21 @@ export default async function ContactPage({
       throw error;
     });
   const tz = membership.tenant.timeZone;
+  const now = new Date();
+
+  const confirmed = bookings.filter((b) => b.status === "confirmed");
+  const done = confirmed.filter((b) => b.startsAt <= now);
+  const upcoming = confirmed.filter((b) => b.startsAt > now);
+  const cancelled = bookings.length - confirmed.length;
+  const lastVisit = done[0]?.startsAt ?? null; // history is newest first
+  const nextVisit = upcoming.at(-1)?.startsAt ?? null;
+  const day = dateFormat(tz);
+  const stats = [
+    { label: "Realizadas", value: String(done.length) },
+    { label: "Próximas", value: String(upcoming.length) },
+    { label: "Canceladas", value: String(cancelled) },
+    { label: "Cliente desde", value: day.format(contact.createdAt) },
+  ];
 
   return (
     <>
@@ -36,54 +63,118 @@ export default async function ContactPage({
         title={contact.name}
         description={
           <>
-            <a href={`mailto:${contact.email}`} className="link">
-              {contact.email}
-            </a>
+            {contact.email ? (
+              <a href={`mailto:${contact.email}`} className="link">
+                {contact.email}
+              </a>
+            ) : null}
+            {contact.email && contact.phone ? " · " : null}
             {contact.phone ? (
-              <>
-                {" · "}
-                <a
-                  href={`tel:${contact.phone.replace(/\s/g, "")}`}
-                  className="link"
-                >
-                  {contact.phone}
-                </a>
-              </>
+              <a
+                href={`tel:${contact.phone.replace(/\s/g, "")}`}
+                className="link"
+              >
+                {contact.phone}
+              </a>
             ) : null}
           </>
         }
+        actions={
+          <Link
+            href={`/panel/clientes/${contact.id}/editar`}
+            className="btn btn-secondary"
+          >
+            Editar datos
+          </Link>
+        }
       />
+      {guardado ? (
+        <p
+          role="status"
+          className="mb-4 rounded-lg bg-mint-100 px-3 py-2 text-sm text-success"
+        >
+          Datos guardados.
+        </p>
+      ) : null}
+      {contact.tags.length > 0 ? (
+        <ul
+          aria-label="Etiquetas"
+          className="-mt-2 mb-6 flex flex-wrap gap-1.5"
+        >
+          {contact.tags.map((t) => (
+            <li key={t}>
+              <Link
+                href={`/panel/clientes?etiqueta=${encodeURIComponent(t)}`}
+                className="badge badge-tag hover:underline"
+              >
+                {t}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <section
+        aria-label="Resumen"
+        className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
+      >
+        {stats.map((stat) => (
+          <div key={stat.label} className="card p-4">
+            <p className="font-display text-2xl font-bold tabular-nums">
+              {stat.value}
+            </p>
+            <p className="text-sm text-ink-soft">{stat.label}</p>
+          </div>
+        ))}
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <section className="card p-5">
-          <h2 className="mb-3 text-xl">Historial de citas</h2>
-          <ul className="divide-y divide-line text-sm">
-            {bookings.map((b) => (
-              <li
-                key={b.id}
-                className="flex flex-wrap justify-between gap-2 py-3"
-              >
-                <span>
-                  <strong>{formatShortDateTime(b.startsAt, tz)}</strong> ·{" "}
-                  {b.eventTitle}
-                </span>
-                <span
-                  className={`badge ${
-                    b.status === "cancelled"
-                      ? "badge-danger"
-                      : b.startsAt > new Date()
-                        ? "badge-success"
-                        : "badge-muted"
-                  }`}
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-xl">Historial de citas</h2>
+            <p className="text-sm text-ink-soft">
+              {nextVisit
+                ? `Próxima: ${formatShortDateTime(nextVisit, tz)}`
+                : lastVisit
+                  ? `Última visita: ${formatShortDateTime(lastVisit, tz)}`
+                  : null}
+            </p>
+          </div>
+          {bookings.length === 0 ? (
+            <p className="text-ink-soft">
+              Todavía no tiene citas. Cuando reserve en tu página aparecerán
+              aquí.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {bookings.map((b) => (
+                <li
+                  key={b.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
-                  {b.status === "cancelled"
-                    ? "Cancelada"
-                    : b.startsAt > new Date()
-                      ? "Próxima"
-                      : "Realizada"}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  <span>
+                    <strong>{formatShortDateTime(b.startsAt, tz)}</strong> ·{" "}
+                    {b.eventTitle}
+                  </span>
+                  <span
+                    className={`badge ${
+                      b.status === "cancelled"
+                        ? "badge-danger"
+                        : b.startsAt > now
+                          ? "badge-success"
+                          : "badge-muted"
+                    }`}
+                  >
+                    {b.status === "cancelled"
+                      ? "Cancelada"
+                      : b.startsAt > now
+                        ? "Próxima"
+                        : "Realizada"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <section className="card p-5">
           <NotesForm id={contact.id} notes={contact.notes ?? ""} />

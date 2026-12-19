@@ -1,6 +1,10 @@
 import type { WeeklySchedule } from "../domain/availability";
 import type { Booking } from "../domain/booking";
-import type { Contact, ContactSummary } from "../domain/contact";
+import type {
+  Contact,
+  ContactDetails,
+  ContactSummary,
+} from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 import type { BusyInterval } from "../domain/slots";
 
@@ -55,19 +59,35 @@ export interface BookingRepository {
   ): Promise<BookingListItem[]>;
 }
 
+export interface ContactListOptions {
+  /** Matches name, email or phone, as typed (no wildcards). */
+  search?: string;
+  /** Exact tag, case-insensitive. */
+  tag?: string;
+  now: Date;
+  limit: number;
+}
+
 export interface ContactRepository {
   /** Finds the contact by email in the tenant, creating or refreshing it. */
   upsertByEmail(contact: Contact): Promise<Contact>;
+  /** Throws ContactEmailTakenError if another contact has the email. */
+  create(contact: Contact): Promise<void>;
+  /** Throws ContactEmailTakenError if another contact has the email. */
+  update(tenantId: string, id: string, details: ContactDetails): Promise<void>;
   list(
     tenantId: string,
-    options: { search?: string; now: Date; limit: number },
+    options: ContactListOptions,
   ): Promise<ContactSummary[]>;
   findById(tenantId: string, id: string): Promise<Contact | null>;
+  findByEmail(tenantId: string, email: string): Promise<Contact | null>;
   updateNotes(
     tenantId: string,
     id: string,
     notes: string | null,
   ): Promise<void>;
+  /** Every tag in use in the tenant, sorted, with how many contacts carry it. */
+  listTags(tenantId: string): Promise<{ tag: string; count: number }[]>;
 }
 
 export interface BookingDetails {

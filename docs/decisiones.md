@@ -1,0 +1,50 @@
+# Decisiones de Hueco
+
+Registro de decisiones de producto y técnicas: qué elegimos, qué descartamos y por qué. La más reciente arriba.
+Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubecompany/memoria/decisiones.md`; aquí solo las de Hueco.
+
+Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
+
+## 2026-12-19
+
+### CRM: la libreta ordenada, no un CRM de ventas
+
+- **Decisión:** el CRM de Hueco gestiona clientes de negocios de barrio (ficha, historial, notas, etiquetas, exportar). Nada de embudos, oportunidades ni previsiones.
+- **Motivo:** es lo que usa una peluquería o un fisio. La spec ya lo planteaba ("CRM sencillo de verdad, como Zeeg, pero para negocios de barrio").
+- **Descartado:** pipeline de ventas al estilo HubSpot o Zeeg.
+- **Quién:** desarrollo, a partir del encargo de Javier ("comienza a desarrollar la parte del CRM"). Plan en `docs/crm.md`.
+
+### Correo opcional en la ficha del cliente
+
+- **Decisión:** un cliente puede tener solo teléfono. Basta con el correo o el teléfono. Las reservas online siguen pidiendo correo.
+- **Motivo:** muchos clientes de estos negocios llaman por teléfono y no dan correo; obligar a inventarlo ensucia los datos.
+- **Cómo:** la columna `email` admite nulos y el índice único `(tenant_id, email)` se mantiene: Postgres trata los nulos como distintos, así que puede haber muchos clientes sin correo, pero no dos con el mismo.
+- **Consecuencia:** si un cliente dado de alta sin correo reserva luego online, se crea otra ficha. Se resolverá con "fusionar fichas" (iteración 3).
+- **Quién:** desarrollo.
+
+### Etiquetas como lista de texto en la ficha
+
+- **Decisión:** las etiquetas son una columna `text[]` en `contacts`, sin tabla aparte. Sin distinguir mayúsculas al filtrar; se guardan como se escribieron. Máximo 10 por cliente, de 30 caracteres.
+- **Motivo:** cubre el uso real (marcar y filtrar) sin otra tabla, sin pantallas de gestión de etiquetas y sin consultas con joins.
+- **Descartado:** tabla `tags` + tabla intermedia (renombrar una etiqueta en todos los clientes a la vez sería más fácil, pero hoy nadie lo ha pedido). Si se pide, se migra.
+- **Pendiente:** índice GIN sobre `tags` cuando haya negocios con miles de clientes; hoy no hace falta.
+- **Quién:** desarrollo.
+
+### Quién puede hacer qué en el CRM
+
+- **Decisión:** cualquier miembro del equipo puede crear y editar clientes y notas. **Exportar** la lista completa solo pueden propietarios y administradores.
+- **Motivo:** el trabajo diario lo hace todo el equipo; una exportación es una copia masiva de datos personales (RGPD: minimizar quién puede sacarlos).
+- **Quién:** desarrollo.
+
+### Formato del CSV exportado
+
+- **Decisión:** separado por punto y coma, UTF-8 con BOM, saltos CRLF, fechas `AAAA-MM-DD HH:MM` en la zona del negocio. Las celdas que empiezan por `= + - @` llevan un apóstrofo delante.
+- **Motivo:** así se abre bien con doble clic en Excel en español (que usa la coma para decimales) y se evita la inyección de fórmulas (OWASP, "CSV Injection").
+- **Descartado:** CSV con comas (Excel en español lo mete todo en una columna); Excel `.xlsx` (otra dependencia para lo mismo).
+- **Quién:** desarrollo.
+
+### Diseño: reglas visuales y responsive
+
+- **Decisión:** las reglas de `docs/diseno.md` son obligatorias para toda pantalla. En móvil y tablet (< 1024 px), el panel usa barra de pestañas abajo; en portátil y escritorio, menú lateral.
+- **Motivo:** el diseño colorido gustó (Javier, 2026-12-19) y hacía falta que el resto de pantallas lo siguiera. En tablet el menú lateral dejaba unos 470 px al contenido.
+- **Quién:** Javier pidió las reglas, el repaso y los cambios; diseñador y desarrollo los concretaron.
