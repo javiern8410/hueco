@@ -48,13 +48,13 @@ const items = [
   },
 ];
 
-/** Sidebar from md up; on phones, a tab bar fixed to the bottom of the screen. */
+/** Sidebar from lg up; on phones and tablets, a tab bar fixed to the bottom of the screen. */
 export function PanelNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Panel"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:flex md:flex-col md:gap-1 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       {items.map(({ href, label, short, icon: ItemIcon, tone }) => {
         const active =
@@ -64,21 +64,21 @@ export function PanelNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[0.7rem] font-semibold transition-colors md:min-h-0 md:flex-row md:justify-start md:gap-3 md:px-2.5 md:py-2 md:text-base md:font-medium ${
+            className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[0.7rem] font-semibold transition-colors lg:min-h-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-2.5 lg:py-2 lg:text-base lg:font-medium ${
               active
-                ? "text-ink md:bg-white md:shadow-sm md:ring-1 md:ring-line"
-                : "text-ink-soft hover:text-ink md:hover:bg-white/70"
+                ? "text-ink lg:bg-white lg:shadow-sm lg:ring-1 lg:ring-line"
+                : "text-ink-soft hover:text-ink lg:hover:bg-white/70"
             }`}
           >
             <span
               className={`grid size-8 place-items-center rounded-lg transition-transform group-hover:scale-110 ${tone} ${
-                active ? "" : "max-md:bg-transparent max-md:text-ink-soft"
+                active ? "" : "max-lg:bg-transparent max-lg:text-ink-soft"
               }`}
             >
               <ItemIcon className="size-[1.1rem]" />
             </span>
-            <span className="md:hidden">{short}</span>
-            <span className="hidden md:inline">{label}</span>
+            <span className="lg:hidden">{short}</span>
+            <span className="hidden lg:inline">{label}</span>
           </Link>
         );
       })}

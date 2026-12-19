@@ -139,7 +139,7 @@ El recurso más repetido: un cuadrado redondeado `bg-X-100 text-X-700` con un ic
 Se diseña primero para móvil (375 px) y se comprueba a 375, 768 y 1280 px. Puntos de corte de Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 
 - **Nada se sale de la pantalla.** Sin scroll horizontal en ninguna página. Los hijos de rejillas y filas flexibles con texto largo llevan `min-w-0`; las direcciones y correos, `truncate` o `break-words`.
-- **Panel en móvil (< `md`):** arriba, logo y la inicial del negocio, que abre la cuenta (página de reservas y cerrar sesión). Abajo, barra de pestañas fija con los cinco apartados (icono y nombre corto; el activo con su casilla de color). El contenido deja sitio con `pb-28`. Desde `md`, menú lateral.
+- **Panel en móvil y tablet (< `lg`):** arriba, logo y la inicial del negocio, que abre la cuenta (página de reservas y cerrar sesión). Abajo, barra de pestañas fija con los cinco apartados (icono y nombre corto; el activo con su casilla de color). El contenido deja sitio con `pb-28`. Desde `lg`, menú lateral (en tablet dejaba al contenido unos 470 px).
 - **Filas de datos** (citas, tramos de horario): en móvil se apilan. La hora y la acción van arriba, el detalle debajo a todo el ancho. Desde `sm` (o `lg` si comparten espacio con el menú lateral), en una fila.
 - **Tablas:** solo desde `md`. En móvil, la misma información como lista de tarjetas enlazadas (ver Clientes).
 - **Cifras del panel:** tres columnas también en móvil, con el icono encima del número; en fila desde `xl`.
@@ -162,7 +162,7 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 - **Mensaje de formulario** (`FormMessage`): caja `rounded-lg` con fondo rojo o verde muy claro.
 - **Insignia** (`.badge`): por defecto `brand-50 / brand-700` (recuentos de citas). Estados: `.badge-success` (mint: confirmada, próxima, visible), `.badge-danger` (rose: cancelada), `.badge-muted` (neutra: realizada, oculto). La palabra dice el estado; el color lo apoya. Son los únicos acentos permitidos en las páginas del negocio.
 - **Pestañas de filtro**: fila de `.btn-sm` que puede pasar a dos líneas; la activa es `btn-primary` con `aria-current="page"`.
-- **Menú desplegable** (cuenta en móvil): `<details>` con tarjeta flotante y sombra azul noche.
+- **Menú desplegable** (cuenta en móvil y tablet): `DismissableDetails`, un `<details>` con tarjeta flotante y sombra azul noche que se cierra al tocar fuera, con Escape y al cambiar de página.
 - **Cifra del panel**: `.card` con casilla de icono, número en Funnel Display `text-3xl tabular-nums` y etiqueta `text-sm text-ink-soft`.
 - **Bloque destacado del panel**: el enlace "Tu página de reservas" en `bg-brand-700` blanco, uno por pantalla.
 - **Estado vacío**: tarjeta centrada con una frase que diga qué falta y, si se puede, el botón para hacerlo.
@@ -257,7 +257,4 @@ Revisadas las 16 pantallas a 375, 768 y 1280 px con datos de prueba. Corregido:
 
 Los enlaces dentro de una frase (por ejemplo "Créala gratis") se quedan del tamaño del texto: WCAG los exime del tamaño mínimo.
 
-## Pendiente
-
-- En tablet (768-1023 px) el menú lateral deja unos 470 px al contenido. Funciona, pero si el panel crece, valorar la barra inferior hasta `lg`.
-- El menú de cuenta en móvil no se cierra al tocar fuera (es un `<details>` sin JavaScript).
+Después, con el visto bueno de Javier: la barra de pestañas se mantiene hasta `lg` (tablet incluida) y el menú de cuenta se cierra al tocar fuera, con Escape y al navegar.

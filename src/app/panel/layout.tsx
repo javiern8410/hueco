@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/(auth)/actions";
 import { requireMembership } from "@/auth/session";
 import { ProductLogo } from "@/components/brand/logo";
 import { LogOutIcon } from "@/components/icons";
+import { DismissableDetails } from "@/components/ui/dismissable-details";
 import { PanelNav } from "./nav";
 
 function AccountDetails({
@@ -52,8 +53,8 @@ async function Account() {
   );
   return (
     <>
-      {/* Phones: the account lives behind the initial, top right. */}
-      <details className="relative md:hidden">
+      {/* Phones and tablets: the account lives behind the initial, top right. */}
+      <DismissableDetails className="relative lg:hidden">
         <summary
           aria-label="Tu cuenta"
           className="grid size-11 cursor-pointer list-none place-items-center rounded-full bg-brand-100 font-display text-lg font-bold text-brand-700 [&::-webkit-details-marker]:hidden"
@@ -63,8 +64,8 @@ async function Account() {
         <div className="card absolute right-0 z-50 mt-2 w-64 p-4 shadow-[0_12px_30px_-12px_rgb(23_34_79/0.35)]">
           {details}
         </div>
-      </details>
-      <div className="hidden border-t border-line pt-4 md:block">{details}</div>
+      </DismissableDetails>
+      <div className="hidden border-t border-line pt-4 lg:block">{details}</div>
     </>
   );
 }
@@ -72,13 +73,13 @@ async function Account() {
 export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   return (
     // pb-28 on phones leaves room for the bottom tab bar (PanelNav).
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 pt-4 pb-28 md:flex-row md:px-6 md:py-6">
-      <aside className="flex shrink-0 items-center justify-between gap-6 md:sticky md:top-6 md:h-[calc(100dvh-3rem)] md:w-56 md:flex-col md:items-stretch md:justify-start">
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 pt-4 pb-28 lg:flex-row lg:px-6 lg:py-6">
+      <aside className="flex shrink-0 items-center justify-between gap-6 lg:sticky lg:top-6 lg:h-[calc(100dvh-3rem)] lg:w-56 lg:flex-col lg:items-stretch lg:justify-start">
         <ProductLogo href="/panel" />
         <Suspense fallback={null}>
           <PanelNav />
         </Suspense>
-        <div className="md:mt-auto">
+        <div className="lg:mt-auto">
           <Suspense fallback={<div className="size-11" />}>
             <Account />
           </Suspense>
