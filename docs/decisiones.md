@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-19
 
+### Carga instantánea en el panel: un `loading.tsx` por página
+
+- **Decisión:** cada carpeta de página del panel tiene su `loading.tsx`, que reexporta un esqueleto común (`PanelSkeleton`). Se quita el `<Suspense>` que envolvía `children` en el layout del panel.
+- **Motivo:** las páginas del panel leen la sesión y la base de datos en cada petición. Al navegar, Next.js solo vuelve a pintar por debajo del segmento compartido más profundo, así que un `<Suspense>` en el layout no cubre la navegación y la pantalla se quedaba esperando. Lo avisaba la validación de navegación instantánea en desarrollo; con un límite por página desaparece en todas.
+- **Descartado:** `export const instant = false` (oculta el aviso, pero la navegación sigue bloqueándose); cachear con `"use cache"` (son datos por usuario que deben estar al día).
+- **Quién:** desarrollo, a raíz del aviso que vio Javier.
+
 ### Base de datos local con PGlite y usuario de demo
 
 - **Decisión:** `pnpm db:local` arranca Postgres en local con PGlite (Postgres compilado a WebAssembly, como dependencia de desarrollo), con los datos en `.local-db/`. `pnpm db:seed` crea un usuario de demo usando los propios casos de uso de la app; se niega a ejecutarse si `DATABASE_URL` no es local.

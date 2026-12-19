@@ -26,6 +26,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 ### Corregido
 
 - Buscar `%` o `_` en clientes ya no devuelve resultados de más (se buscaban como comodines).
+- Cambiar de sección en el panel ya no se queda esperando a que lleguen los datos: aparece al momento un esqueleto de la página (aviso "Insight" de Next.js en desarrollo).
 - En la lista de clientes, "Última" mostraba la próxima cita cuando el cliente tenía una futura. Ahora es la última visita que ya ha pasado.
 
 ## 2026-12-19 · Diseño y responsive

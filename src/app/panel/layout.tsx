@@ -85,11 +85,8 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           </Suspense>
         </div>
       </aside>
-      <main className="min-w-0 flex-1">
-        <Suspense fallback={<p className="text-ink-soft">Cargando…</p>}>
-          {children}
-        </Suspense>
-      </main>
+      {/* loading.tsx wraps each page in its own boundary below this layout. */}
+      <main className="min-w-0 flex-1">{children}</main>
     </div>
   );
 }
