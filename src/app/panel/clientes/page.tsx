@@ -149,8 +149,17 @@ export default async function ContactsPage({
                       </span>
                     ) : null}
                   </span>
-                  <span className="badge shrink-0 tabular-nums">
-                    {c.bookingsCount} {c.bookingsCount === 1 ? "cita" : "citas"}
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="badge tabular-nums">
+                      {c.bookingsCount}{" "}
+                      {c.bookingsCount === 1 ? "cita" : "citas"}
+                    </span>
+                    {c.noShowCount > 0 ? (
+                      <span className="badge badge-danger tabular-nums">
+                        {c.noShowCount}{" "}
+                        {c.noShowCount === 1 ? "ausencia" : "ausencias"}
+                      </span>
+                    ) : null}
                   </span>
                 </Link>
               </li>
@@ -163,6 +172,7 @@ export default async function ContactsPage({
                   <th className="p-3 font-semibold">Nombre</th>
                   <th className="p-3 font-semibold">Contacto</th>
                   <th className="p-3 font-semibold">Citas</th>
+                  <th className="p-3 font-semibold">Ausencias</th>
                   <th className="p-3 font-semibold">Próxima</th>
                   <th className="p-3 font-semibold">Última</th>
                 </tr>
@@ -198,6 +208,15 @@ export default async function ContactsPage({
                       ) : null}
                     </td>
                     <td className="p-3 tabular-nums">{c.bookingsCount}</td>
+                    <td className="p-3 tabular-nums">
+                      {c.noShowCount > 0 ? (
+                        <span className="badge badge-danger">
+                          {c.noShowCount}
+                        </span>
+                      ) : (
+                        <span className="text-ink-soft">0</span>
+                      )}
+                    </td>
                     <td className="p-3">
                       {c.nextBookingAt
                         ? formatShortDateTime(c.nextBookingAt, tz)

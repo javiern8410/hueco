@@ -22,6 +22,13 @@
       "when": 1797694078153,
       "tag": "0002_contacts_crm",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797703450844,
+      "tag": "0003_bookings_backoffice",
+      "breakpoints": true
     }
   ]
 }

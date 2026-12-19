@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
 import { formatShortDateTime } from "@/lib/format";
 import { ContactNotFoundError, contacts } from "@/modules/scheduling";
+import { statusOf } from "../../citas/status";
 import { PageHeader } from "../../page-header";
 import { NotesForm } from "../notes-form";
 
@@ -38,13 +39,15 @@ export default async function ContactPage({
   const confirmed = bookings.filter((b) => b.status === "confirmed");
   const done = confirmed.filter((b) => b.startsAt <= now);
   const upcoming = confirmed.filter((b) => b.startsAt > now);
-  const cancelled = bookings.length - confirmed.length;
+  const noShows = bookings.filter((b) => b.status === "no_show").length;
+  const cancelled = bookings.filter((b) => b.status === "cancelled").length;
   const lastVisit = done[0]?.startsAt ?? null; // history is newest first
   const nextVisit = upcoming.at(-1)?.startsAt ?? null;
   const day = dateFormat(tz);
   const stats = [
     { label: "Realizadas", value: String(done.length) },
     { label: "Próximas", value: String(upcoming.length) },
+    { label: "No vino", value: String(noShows), alert: noShows > 0 },
     { label: "Canceladas", value: String(cancelled) },
     { label: "Cliente desde", value: day.format(contact.createdAt) },
   ];
@@ -80,12 +83,20 @@ export default async function ContactPage({
           </>
         }
         actions={
-          <Link
-            href={`/panel/clientes/${contact.id}/editar`}
-            className="btn btn-secondary"
-          >
-            Editar datos
-          </Link>
+          <>
+            <Link
+              href={`/panel/clientes/${contact.id}/editar`}
+              className="btn btn-secondary"
+            >
+              Editar datos
+            </Link>
+            <Link
+              href={`/panel/citas/nueva?cliente=${contact.id}`}
+              className="btn btn-primary"
+            >
+              Nueva cita
+            </Link>
+          </>
         }
       />
       {guardado ? (
@@ -116,11 +127,16 @@ export default async function ContactPage({
 
       <section
         aria-label="Resumen"
-        className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
+        className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
       >
         {stats.map((stat) => (
-          <div key={stat.label} className="card p-4">
-            <p className="font-display text-2xl font-bold tabular-nums">
+          <div
+            key={stat.label}
+            className={`card p-4 ${stat.label === "Cliente desde" ? "col-span-2 sm:col-span-1" : ""}`}
+          >
+            <p
+              className={`font-display text-2xl font-bold tabular-nums ${stat.alert ? "text-danger" : ""}`}
+            >
               {stat.value}
             </p>
             <p className="text-sm text-ink-soft">{stat.label}</p>
@@ -142,37 +158,35 @@ export default async function ContactPage({
           </div>
           {bookings.length === 0 ? (
             <p className="text-ink-soft">
-              Todavía no tiene citas. Cuando reserve en tu página aparecerán
-              aquí.
+              Todavía no tiene citas. Crea una con «Nueva cita» o espera a que
+              reserve en tu página.
             </p>
           ) : (
             <ul className="divide-y divide-line text-sm">
-              {bookings.map((b) => (
-                <li
-                  key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-3"
-                >
-                  <span>
-                    <strong>{formatShortDateTime(b.startsAt, tz)}</strong> ·{" "}
-                    {b.eventTitle}
-                  </span>
-                  <span
-                    className={`badge ${
-                      b.status === "cancelled"
-                        ? "badge-danger"
-                        : b.startsAt > now
-                          ? "badge-success"
-                          : "badge-muted"
-                    }`}
-                  >
-                    {b.status === "cancelled"
-                      ? "Cancelada"
-                      : b.startsAt > now
-                        ? "Próxima"
-                        : "Realizada"}
-                  </span>
-                </li>
-              ))}
+              {bookings.map((b) => {
+                const status = statusOf(b, now);
+                return (
+                  <li key={b.id} className="py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        href={`/panel/citas/${b.id}`}
+                        className="hover:underline"
+                      >
+                        <strong>{formatShortDateTime(b.startsAt, tz)}</strong> ·{" "}
+                        {b.eventTitle}
+                      </Link>
+                      <span className={`badge ${status.badge}`}>
+                        {status.label}
+                      </span>
+                    </div>
+                    {b.internalNote ? (
+                      <p className="mt-1 whitespace-pre-line text-ink-soft">
+                        {b.internalNote}
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

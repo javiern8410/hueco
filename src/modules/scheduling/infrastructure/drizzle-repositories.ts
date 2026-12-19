@@ -1,11 +1,11 @@
 import {
   and,
   asc,
-  count,
   desc,
   eq,
   gt,
   ilike,
+  inArray,
   lt,
   max,
   min,
@@ -151,12 +151,14 @@ const toBooking = (row: typeof bookings.$inferSelect): Booking => ({
   startsAt: row.startsAt,
   endsAt: row.endsAt,
   status: row.status,
+  source: row.source,
   attendee: {
     name: row.attendeeName,
     email: row.attendeeEmail,
     phone: row.attendeePhone,
   },
   notes: row.notes,
+  internalNote: row.internalNote,
   attendeeTimeZone: row.attendeeTimeZone,
   manageToken: row.manageToken,
   cancelledAt: row.cancelledAt,
@@ -172,11 +174,13 @@ const toRow = (booking: Booking): typeof bookings.$inferInsert => ({
   startsAt: booking.startsAt,
   endsAt: booking.endsAt,
   status: booking.status,
+  source: booking.source,
   attendeeName: booking.attendee.name,
   attendeeEmail: booking.attendee.email,
   attendeePhone: booking.attendee.phone,
   attendeeTimeZone: booking.attendeeTimeZone,
   notes: booking.notes,
+  internalNote: booking.internalNote,
   manageToken: booking.manageToken,
   cancelledAt: booking.cancelledAt,
   cancelReason: booking.cancelReason,
@@ -210,19 +214,27 @@ export const drizzleBookingRepository: BookingRepository = {
     }
   },
   async update(booking) {
-    await db()
-      .update(bookings)
-      .set({
-        status: booking.status,
-        cancelledAt: booking.cancelledAt,
-        cancelReason: booking.cancelReason,
-      })
-      .where(
-        and(
-          eq(bookings.tenantId, booking.tenantId),
-          eq(bookings.id, booking.id),
-        ),
-      );
+    try {
+      await db()
+        .update(bookings)
+        .set({
+          status: booking.status,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+          cancelledAt: booking.cancelledAt,
+          cancelReason: booking.cancelReason,
+          internalNote: booking.internalNote,
+        })
+        .where(
+          and(
+            eq(bookings.tenantId, booking.tenantId),
+            eq(bookings.id, booking.id),
+          ),
+        );
+    } catch (error) {
+      if (isOverlap(error)) throw new SlotUnavailableError();
+      throw error;
+    }
   },
   async findById(id) {
     const [row] = await db()
@@ -242,7 +254,11 @@ export const drizzleBookingRepository: BookingRepository = {
   },
   async listBusy(tenantId, from, to) {
     return db()
-      .select({ start: bookings.startsAt, end: bookings.endsAt })
+      .select({
+        bookingId: bookings.id,
+        start: bookings.startsAt,
+        end: bookings.endsAt,
+      })
       .from(bookings)
       .where(
         and(
@@ -257,12 +273,13 @@ export const drizzleBookingRepository: BookingRepository = {
     const condition =
       scope === "cancelled"
         ? eq(bookings.status, "cancelled")
-        : and(
-            eq(bookings.status, "confirmed"),
-            scope === "upcoming"
-              ? gt(bookings.endsAt, now)
-              : lt(bookings.endsAt, now),
-          );
+        : scope === "upcoming"
+          ? and(eq(bookings.status, "confirmed"), gt(bookings.endsAt, now))
+          : // Past includes the ones the client missed.
+            and(
+              inArray(bookings.status, ["confirmed", "no_show"]),
+              lt(bookings.endsAt, now),
+            );
     const rows = await db()
       .select(withTitle)
       .from(bookings)
@@ -357,25 +374,27 @@ export const drizzleContactRepository: ContactRepository = {
     }
   },
   async list(tenantId, { search, tag, now, limit }) {
-    const confirmed = and(
+    const counted = and(
       eq(bookings.contactId, contacts.id),
-      eq(bookings.status, "confirmed"),
+      inArray(bookings.status, ["confirmed", "no_show"]),
     );
+    const isConfirmed = sql`${bookings.status} = 'confirmed'`;
     const pattern = search ? likePattern(search) : undefined;
     const rows = await db()
       .select({
         contact: contacts,
-        bookingsCount: count(bookings.id),
-        // Last visit already started; next one still ahead.
+        bookingsCount: sql<number>`count(*) filter (where ${isConfirmed})`,
+        noShowCount: sql<number>`count(*) filter (where ${bookings.status} = 'no_show')`,
+        // Last visit already started; next one still ahead. Missed ones don't count.
         lastBookingAt: max(
-          sql<Date>`case when ${bookings.startsAt} <= ${now} then ${bookings.startsAt} end`,
+          sql<Date>`case when ${isConfirmed} and ${bookings.startsAt} <= ${now} then ${bookings.startsAt} end`,
         ),
         nextBookingAt: min(
-          sql<Date>`case when ${bookings.startsAt} > ${now} then ${bookings.startsAt} end`,
+          sql<Date>`case when ${isConfirmed} and ${bookings.startsAt} > ${now} then ${bookings.startsAt} end`,
         ),
       })
       .from(contacts)
-      .leftJoin(bookings, confirmed)
+      .leftJoin(bookings, counted)
       .where(
         and(
           eq(contacts.tenantId, tenantId),
@@ -397,6 +416,7 @@ export const drizzleContactRepository: ContactRepository = {
     return rows.map((row) => ({
       ...toContact(row.contact),
       bookingsCount: Number(row.bookingsCount),
+      noShowCount: Number(row.noShowCount),
       lastBookingAt: row.lastBookingAt ? new Date(row.lastBookingAt) : null,
       nextBookingAt: row.nextBookingAt ? new Date(row.nextBookingAt) : null,
     }));

@@ -1,15 +1,30 @@
+import { z } from "zod";
 import { defaultSchedule } from "../domain/availability";
 import {
   type Booking,
   BookingNotFoundError,
   type BookingRequestInput,
   cancelBooking,
+  markAttended,
+  markNoShow,
+  normalizeInternalNote,
   parseBookingRequest,
+  rescheduleBooking,
   SlotUnavailableError,
 } from "../domain/booking";
+import {
+  type Contact,
+  type ContactField,
+  parseContactDetails,
+} from "../domain/contact";
 import type { EventType } from "../domain/event-type";
-import { computeSlots, isSlotAvailable } from "../domain/slots";
-import { MS_PER_MINUTE } from "../domain/time";
+import { computeSlots, isSlotAvailable, type SlotRules } from "../domain/slots";
+import {
+  addDays,
+  type LocalDate,
+  MS_PER_MINUTE,
+  zonedToUtc,
+} from "../domain/time";
 import type {
   BookingNotifier,
   BookingRepository,
@@ -28,6 +43,50 @@ export class EventTypeUnavailableError extends Error {
     this.name = "EventTypeUnavailableError";
   }
 }
+
+export type StaffBookingField =
+  | "eventTypeId"
+  | "start"
+  | "contactId"
+  | ContactField;
+
+export class InvalidStaffBookingError extends Error {
+  constructor(readonly fields: Partial<Record<StaffBookingField, string>>) {
+    super(`Invalid booking: ${Object.keys(fields).join(", ")}`);
+    this.name = "InvalidStaffBookingError";
+  }
+}
+
+/** A booking the team makes in the panel (a client who phoned or walked in). */
+export interface StaffBookingInput {
+  eventTypeId: string;
+  /** ISO instant, one of staffSlots(). */
+  start: string;
+  /** An existing client. When empty, `contact` describes a new one. */
+  contactId?: string;
+  contact?: { name: string; email: string; phone: string };
+  internalNote?: string;
+  /** Send the client the usual confirmation email (if they have an address). */
+  notifyAttendee: boolean;
+}
+
+/** How far ahead the team can book: further than clients, within reason. */
+export const STAFF_MAX_DAYS_AHEAD = 366;
+
+/**
+ * The team books inside opening hours and never over another booking, but
+ * without the online limits: no minimum notice, a longer horizon, and also
+ * services hidden from the public page.
+ */
+const staffRules = (eventType: EventType): SlotRules => ({
+  ...eventType,
+  minNoticeMinutes: 0,
+  maxDaysAhead: STAFF_MAX_DAYS_AHEAD,
+});
+
+const isoInstant = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value));
 
 export interface BookingDeps {
   eventTypes: EventTypeRepository;
@@ -72,6 +131,49 @@ export function makeBooking(deps: BookingDeps) {
       tenant.id,
       new Date(from.getTime() - margin),
       new Date(to.getTime() + margin),
+    );
+  }
+
+  /** Busy time around the window, minus the booking being moved (if any). */
+  async function busyExcept(
+    tenant: TenantContext,
+    eventType: EventType,
+    from: Date,
+    to: Date,
+    exceptId?: string,
+  ) {
+    const busy = await busyFor(tenant, eventType, from, to);
+    return busy.filter((interval) => interval.bookingId !== exceptId);
+  }
+
+  async function bookingInTenant(tenant: TenantContext, id: string) {
+    const booking = await bookings.findInTenant(tenant.id, id);
+    if (!booking) throw new BookingNotFoundError();
+    return booking;
+  }
+
+  async function eventTypeOf(tenant: TenantContext, booking: Booking) {
+    const eventType = await eventTypes.findById(tenant.id, booking.eventTypeId);
+    if (!eventType) throw new BookingNotFoundError();
+    return eventType;
+  }
+
+  async function staffAvailable(
+    tenant: TenantContext,
+    eventType: EventType,
+    start: Date,
+    exceptId?: string,
+  ) {
+    const end = new Date(
+      start.getTime() + eventType.durationMinutes * MS_PER_MINUTE,
+    );
+    const [schedule, busy] = await Promise.all([
+      scheduleOf(tenant),
+      busyExcept(tenant, eventType, start, end, exceptId),
+    ]);
+    return isSlotAvailable(
+      { schedule, rules: staffRules(eventType), busy, now: clock.now() },
+      start,
     );
   }
 
@@ -150,12 +252,14 @@ export function makeBooking(deps: BookingDeps) {
         startsAt: request.start,
         endsAt: end,
         status: "confirmed",
+        source: "online",
         attendee: {
           name: request.name,
           email: request.email,
           phone: request.phone,
         },
         notes: request.notes,
+        internalNote: null,
         attendeeTimeZone: request.timeZone,
         manageToken: deps.tokens.next(),
         cancelledAt: null,
@@ -164,9 +268,192 @@ export function makeBooking(deps: BookingDeps) {
       };
       await bookings.create(booking);
       await notify(() =>
-        notifier.bookingCreated({ booking, eventType, tenant }),
+        notifier.bookingCreated(
+          { booking, eventType, tenant },
+          { attendee: true, business: true },
+        ),
       );
       return booking;
+    },
+
+    /**
+     * Free start times on a local date (in the business's time zone) for a
+     * booking made by the team. `exceptBookingId` frees that booking's own
+     * time, for rescheduling it.
+     */
+    async staffSlots(
+      tenant: TenantContext,
+      eventType: EventType,
+      date: LocalDate,
+      exceptBookingId?: string,
+    ): Promise<Date[]> {
+      const from = zonedToUtc(date, 0, tenant.timeZone);
+      const to = zonedToUtc(addDays(date, 1), 0, tenant.timeZone);
+      if (!from || !to) return [];
+      const [schedule, busy] = await Promise.all([
+        scheduleOf(tenant),
+        busyExcept(tenant, eventType, from, to, exceptBookingId),
+      ]);
+      return computeSlots({
+        schedule,
+        rules: staffRules(eventType),
+        busy,
+        from,
+        to,
+        now: clock.now(),
+      });
+    },
+
+    /** A booking made by the team from the panel. */
+    async bookByStaff(
+      tenant: TenantContext,
+      input: StaffBookingInput,
+    ): Promise<Booking> {
+      const fields: Partial<Record<StaffBookingField, string>> = {};
+      const eventType = input.eventTypeId
+        ? await eventTypes.findById(tenant.id, input.eventTypeId)
+        : null;
+      if (!eventType) fields.eventTypeId = "Elige un servicio";
+      const parsedStart = isoInstant.safeParse(input.start);
+      if (!parsedStart.success) fields.start = "Elige una hora";
+
+      let existing: Contact | null = null;
+      let details = null;
+      if (input.contactId) {
+        existing = await contacts.findById(tenant.id, input.contactId);
+        if (!existing) fields.contactId = "Elige un cliente";
+      } else {
+        const parsed = parseContactDetails({
+          name: input.contact?.name ?? "",
+          email: input.contact?.email ?? "",
+          phone: input.contact?.phone ?? "",
+          tags: "",
+        });
+        if (parsed.ok) details = parsed.value;
+        else Object.assign(fields, parsed.fields);
+      }
+      if (Object.keys(fields).length > 0 || !eventType || !parsedStart.success)
+        throw new InvalidStaffBookingError(fields);
+
+      const start = parsedStart.data;
+      if (!(await staffAvailable(tenant, eventType, start)))
+        throw new SlotUnavailableError();
+
+      const now = clock.now();
+      if (!existing && details) {
+        // A new client whose email is already on file is that client.
+        existing = details.email
+          ? await contacts.findByEmail(tenant.id, details.email)
+          : null;
+        if (!existing) {
+          existing = {
+            id: deps.ids.next(),
+            tenantId: tenant.id,
+            ...details,
+            notes: null,
+            createdAt: now,
+          };
+          await contacts.create(existing);
+        }
+      }
+      if (!existing) throw new InvalidStaffBookingError(fields);
+
+      const booking: Booking = {
+        id: deps.ids.next(),
+        tenantId: tenant.id,
+        eventTypeId: eventType.id,
+        contactId: existing.id,
+        startsAt: start,
+        endsAt: new Date(
+          start.getTime() + eventType.durationMinutes * MS_PER_MINUTE,
+        ),
+        status: "confirmed",
+        source: "panel",
+        attendee: {
+          name: existing.name,
+          email: existing.email,
+          phone: existing.phone,
+        },
+        notes: null,
+        internalNote: normalizeInternalNote(input.internalNote ?? ""),
+        attendeeTimeZone: tenant.timeZone,
+        manageToken: deps.tokens.next(),
+        cancelledAt: null,
+        cancelReason: null,
+        createdAt: now,
+      };
+      await bookings.create(booking);
+      await notify(() =>
+        notifier.bookingCreated(
+          { booking, eventType, tenant },
+          { attendee: input.notifyAttendee, business: false },
+        ),
+      );
+      return booking;
+    },
+
+    /** A booking of the tenant, with its service, for the panel. */
+    async get(tenant: TenantContext, id: string) {
+      const booking = await bookingInTenant(tenant, id);
+      return { booking, eventType: await eventTypeOf(tenant, booking) };
+    },
+
+    /** Moves an upcoming booking to another free time (same service). */
+    async reschedule(
+      tenant: TenantContext,
+      id: string,
+      start: string,
+      notifyAttendee: boolean,
+    ): Promise<Booking> {
+      const booking = await bookingInTenant(tenant, id);
+      const parsed = isoInstant.safeParse(start);
+      if (!parsed.success)
+        throw new InvalidStaffBookingError({ start: "Elige una hora" });
+      const moved = rescheduleBooking(booking, parsed.data, clock.now());
+      const eventType = await eventTypeOf(tenant, booking);
+      if (!(await staffAvailable(tenant, eventType, moved.startsAt, id)))
+        throw new SlotUnavailableError();
+      await bookings.update(moved);
+      if (notifyAttendee) {
+        await notify(() =>
+          notifier.bookingRescheduled({
+            booking: moved,
+            eventType,
+            tenant,
+            previousStartsAt: booking.startsAt,
+            previousEndsAt: booking.endsAt,
+          }),
+        );
+      }
+      return moved;
+    },
+
+    /** The client did not come. */
+    async markNoShow(tenant: TenantContext, id: string): Promise<Booking> {
+      const updated = markNoShow(
+        await bookingInTenant(tenant, id),
+        clock.now(),
+      );
+      await bookings.update(updated);
+      return updated;
+    },
+
+    /** Undo "did not come". */
+    async markAttended(tenant: TenantContext, id: string): Promise<Booking> {
+      const updated = markAttended(await bookingInTenant(tenant, id));
+      await bookings.update(updated);
+      return updated;
+    },
+
+    async setInternalNote(
+      tenant: TenantContext,
+      id: string,
+      note: string,
+    ): Promise<Booking> {
+      const booking = await bookingInTenant(tenant, id);
+      const updated = { ...booking, internalNote: normalizeInternalNote(note) };
+      await bookings.update(updated);
+      return updated;
     },
 
     /** For the attendee's manage link. Token mismatch looks like "not found". */
@@ -218,7 +505,10 @@ export function makeBooking(deps: BookingDeps) {
     const eventType = await eventTypes.findById(tenant.id, booking.eventTypeId);
     if (eventType) {
       await notify(() =>
-        notifier.bookingCancelled({ booking: cancelled, eventType, tenant }),
+        notifier.bookingCancelled(
+          { booking: cancelled, eventType, tenant },
+          { attendee: true, business: true },
+        ),
       );
     }
     return cancelled;

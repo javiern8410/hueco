@@ -192,3 +192,102 @@ test("a business adds a client by hand, tags them and exports the list", async (
     "Carmen Ruiz;carmen@example.com;611 22 33 44;Bono 10, VIP",
   );
 });
+
+test("the team books a client who phoned, moves the booking and notes it", async ({
+  page,
+}) => {
+  const field = (p: typeof page, label: string) =>
+    p.getByLabel(label, { exact: true }).filter({ visible: true });
+  const id = Date.now().toString(36);
+  await page.goto("/registro");
+  await field(page, "Tu nombre").fill("Marta Gil");
+  await field(page, "Correo electrónico").fill(`citas-${id}@example.com`);
+  await field(page, "Contraseña").fill("una-clave-larga-123");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+  await field(page, "Nombre del negocio").fill("Fisio Marta");
+  await page
+    .getByLabel("Dirección de tu página de reservas")
+    .fill(`marta-${id}`);
+  await page.getByRole("button", { name: "Crear mi agenda" }).click();
+  await expect(page).toHaveURL(/\/panel\/servicios/);
+  await page.getByRole("link", { name: "Nuevo servicio" }).click();
+  await field(page, "Nombre").fill("Sesión");
+  await page.getByRole("button", { name: "Crear servicio" }).click();
+  await expect(page.getByRole("heading", { name: "Sesión" })).toBeVisible();
+
+  // A weekday a week from now: open with the default hours.
+  const day = new Date(Date.now() + 7 * 86_400_000);
+  while ([0, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
+  const date = day.toISOString().slice(0, 10);
+
+  // A new client who phoned, booked from the bookings page.
+  await page.goto("/panel");
+  await page.getByRole("link", { name: "Nueva cita" }).click();
+  await expect(page.getByRole("heading", { name: "Nueva cita" })).toBeVisible();
+  await field(page, "Día").fill(date);
+  await page.getByRole("button", { name: "Ver horas libres" }).click();
+  await expect(page).toHaveURL(new RegExp(`fecha=${date}`), {
+    // The first visit compiles the page in dev.
+    timeout: 20_000,
+  });
+  const slots = page
+    .getByRole("radiogroup", { name: "Hora" })
+    .filter({ visible: true })
+    .getByRole("radio");
+  await slots.first().check({ force: true });
+  await field(page, "Nombre y apellidos").fill("Pedro Sanz");
+  await field(page, "Teléfono").fill("633 44 55 66");
+  await field(page, "Nota interna (opcional)").fill("Llamó por la mañana");
+  // No email: the confirmation cannot be sent.
+  await page.getByRole("button", { name: "Crear cita" }).click();
+  await expect(page.getByText("Cita creada.")).toBeVisible();
+  await expect(page.getByText("Creada desde el panel")).toBeVisible();
+  await expect(field(page, "Nota interna")).toHaveValue("Llamó por la mañana");
+
+  // Move it to another free time of the same day.
+  await page.getByRole("link", { name: "Cambiar hora" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Cambiar hora" }),
+  ).toBeVisible();
+  await page
+    .getByRole("radiogroup", { name: "Hora" })
+    .filter({ visible: true })
+    .getByRole("radio")
+    .nth(2)
+    .check({ force: true });
+  await page.getByRole("button", { name: "Cambiar a esta hora" }).click();
+  await expect(page.getByText("Hora cambiada.")).toBeVisible();
+
+  // The team's note, saved and shown on the client's card.
+  await field(page, "Nota interna").fill("Revisar rodilla izquierda");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
+  await expect(page.getByText("Nota guardada.")).toBeVisible();
+  await page.getByRole("link", { name: "Ver ficha del cliente" }).click();
+  await expect(page.getByRole("heading", { name: "Pedro Sanz" })).toBeVisible();
+  await expect(page.getByText("Revisar rodilla izquierda")).toBeVisible();
+
+  // From the card, a second booking for the same client.
+  await page.getByRole("link", { name: "Nueva cita" }).click();
+  await expect(page.getByText("Pedro Sanz").first()).toBeVisible();
+  await field(page, "Día").fill(date);
+  await page.getByRole("button", { name: "Ver horas libres" }).click();
+  await expect(page).toHaveURL(/cliente=/, {
+    // The first visit compiles the page in dev.
+    timeout: 20_000,
+  });
+  await page
+    .getByRole("radiogroup", { name: "Hora" })
+    .filter({ visible: true })
+    .getByRole("radio")
+    .last()
+    .check({ force: true });
+  await page.getByRole("button", { name: "Crear cita" }).click();
+  await expect(page.getByText("Cita creada.")).toBeVisible();
+  await page.getByRole("link", { name: "Ver ficha del cliente" }).click();
+  const upcoming = page
+    .getByRole("region", { name: "Resumen" })
+    .filter({ visible: true })
+    .locator(".card", { hasText: "Próximas" });
+  await expect(upcoming).toContainText("2");
+});

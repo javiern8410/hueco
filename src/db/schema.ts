@@ -197,12 +197,22 @@ export const bookings = pgTable(
     }),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
-    status: text("status", { enum: ["confirmed", "cancelled"] }).notNull(),
+    // no_show: a past booking the client did not come to (set from the panel).
+    status: text("status", {
+      enum: ["confirmed", "cancelled", "no_show"],
+    }).notNull(),
+    // online: booked by the client on the public page; panel: by the team.
+    source: text("source", { enum: ["online", "panel"] })
+      .notNull()
+      .default("online"),
     attendeeName: text("attendee_name").notNull(),
-    attendeeEmail: text("attendee_email").notNull(),
+    // Null when the team books a client they only have a phone number for.
+    attendeeEmail: text("attendee_email"),
     attendeePhone: text("attendee_phone"),
     attendeeTimeZone: text("attendee_time_zone").notNull(),
     notes: text("notes"),
+    /** The team's own note (what was done in the session). Never sent to the client. */
+    internalNote: text("internal_note"),
     manageToken: text("manage_token").notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelReason: text("cancel_reason"),

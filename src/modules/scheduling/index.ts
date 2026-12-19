@@ -79,7 +79,13 @@ export function bookingManageUrl(bookingId: string, token: string) {
   return manageUrl(env().NEXT_PUBLIC_APP_URL, bookingId, token);
 }
 
-export { EventTypeUnavailableError } from "./application/booking";
+export {
+  EventTypeUnavailableError,
+  InvalidStaffBookingError,
+  STAFF_MAX_DAYS_AHEAD,
+  type StaffBookingField,
+  type StaffBookingInput,
+} from "./application/booking";
 export { EventTypeNotFoundError } from "./application/event-types";
 export type {
   BookingListItem,
@@ -97,7 +103,11 @@ export {
   type BookingField,
   BookingNotCancellableError,
   BookingNotFoundError,
+  type BookingSource,
+  BookingStateError,
+  type BookingStatus,
   InvalidBookingError,
+  MAX_INTERNAL_NOTE_LENGTH,
   SlotUnavailableError,
 } from "./domain/booking";
 export {

@@ -2,11 +2,16 @@
 import { z } from "zod";
 import { isValidTimeZone } from "./time";
 
-export type BookingStatus = "confirmed" | "cancelled";
+/** no_show: a past booking the client did not come to. */
+export type BookingStatus = "confirmed" | "cancelled" | "no_show";
+
+/** online: the client booked on the public page; panel: the team did. */
+export type BookingSource = "online" | "panel";
 
 export interface Attendee {
   readonly name: string;
-  readonly email: string;
+  /** Null only for bookings the team made for a phone-only client. */
+  readonly email: string | null;
   readonly phone: string | null;
 }
 
@@ -18,8 +23,12 @@ export interface Booking {
   readonly startsAt: Date;
   readonly endsAt: Date;
   readonly status: BookingStatus;
+  readonly source: BookingSource;
   readonly attendee: Attendee;
+  /** What the client wrote when booking. */
   readonly notes: string | null;
+  /** The team's own note. Never shown or sent to the client. */
+  readonly internalNote: string | null;
   /** Time zone the attendee booked in, for their emails. */
   readonly attendeeTimeZone: string;
   /** Secret for the attendee's manage link (cancel, add to calendar). */
@@ -64,6 +73,23 @@ export class BookingNotCancellableError extends Error {
     this.name = "BookingNotCancellableError";
   }
 }
+
+/** A change the booking's current state does not allow. */
+export class BookingStateError extends Error {
+  constructor(
+    readonly reason:
+      | "not_confirmed"
+      | "not_no_show"
+      | "not_started"
+      | "already_started"
+      | "in_the_past",
+  ) {
+    super(`Booking state does not allow this: ${reason}`);
+    this.name = "BookingStateError";
+  }
+}
+
+export const MAX_INTERNAL_NOTE_LENGTH = 2000;
 
 const bookingRequestSchema = z.object({
   name: z
@@ -128,4 +154,44 @@ export function cancelBooking(
     cancelledAt: now,
     cancelReason: reason?.trim().slice(0, 500) || null,
   };
+}
+
+/** The client did not come. Only for confirmed bookings that already started. */
+export function markNoShow(booking: Booking, now: Date): Booking {
+  if (booking.status !== "confirmed")
+    throw new BookingStateError("not_confirmed");
+  if (booking.startsAt.getTime() > now.getTime())
+    throw new BookingStateError("not_started");
+  return { ...booking, status: "no_show" };
+}
+
+/** Undoes markNoShow: the client did come after all. */
+export function markAttended(booking: Booking): Booking {
+  if (booking.status !== "no_show") throw new BookingStateError("not_no_show");
+  return { ...booking, status: "confirmed" };
+}
+
+/** Moves a confirmed booking that has not started to a new start, same length. */
+export function rescheduleBooking(
+  booking: Booking,
+  start: Date,
+  now: Date,
+): Booking {
+  if (booking.status !== "confirmed")
+    throw new BookingStateError("not_confirmed");
+  if (booking.startsAt.getTime() <= now.getTime())
+    throw new BookingStateError("already_started");
+  if (start.getTime() <= now.getTime())
+    throw new BookingStateError("in_the_past");
+  const length = booking.endsAt.getTime() - booking.startsAt.getTime();
+  return {
+    ...booking,
+    startsAt: start,
+    endsAt: new Date(start.getTime() + length),
+  };
+}
+
+/** Trimmed, capped and empty as null. */
+export function normalizeInternalNote(note: string): string | null {
+  return note.trim().slice(0, MAX_INTERNAL_NOTE_LENGTH) || null;
 }

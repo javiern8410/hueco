@@ -37,7 +37,65 @@ async function main() {
   );
   const { db } = await import("@/db");
   const { bookings, user } = await import("@/db/schema");
-  const { eq } = await import("drizzle-orm");
+  const { and, asc, eq, isNotNull, lt } = await import("drizzle-orm");
+
+  /**
+   * Back-office data (CRM iteration 2): a booking made by the team, notes on
+   * past visits and a no-show. Added once, also to demos created before it.
+   */
+  const addBackOfficeData = async (tenantId: string) => {
+    const [noted] = await db()
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(
+        and(eq(bookings.tenantId, tenantId), isNotNull(bookings.internalNote)),
+      )
+      .limit(1);
+    if (noted) return false;
+    const context = await tenantContext(await tenants.byId(tenantId));
+    const past = await db()
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(
+        and(eq(bookings.tenantId, tenantId), lt(bookings.startsAt, new Date())),
+      )
+      .orderBy(asc(bookings.startsAt));
+    const [missed, ...visited] = past;
+    if (missed) await booking().markNoShow(context, missed.id);
+    const notes = [
+      "Primera sesión: valoración y ejercicios de movilidad.",
+      "Mejor que la semana pasada. Seguir con estiramientos en casa.",
+      "Revisión mensual del plan de carrera.",
+    ];
+    for (const [i, visit] of visited.entries()) {
+      const note = notes[i % notes.length];
+      if (note) await booking().setInternalNote(context, visit.id, note);
+    }
+    // Carmen phoned (no email): booked by the team for the next free time.
+    const [carmen] = await contacts.list(tenantId, { search: "Carmen" });
+    const services = await eventTypes.list(tenantId);
+    const service = services.find((t) => t.title.startsWith("Sesión"));
+    if (carmen && service) {
+      const from = new Date();
+      const slots = await booking().slots(
+        context,
+        { ...service, minNoticeMinutes: 24 * 60 },
+        from,
+        new Date(from.getTime() + 14 * 24 * 60 * 60 * 1000),
+      );
+      const start = slots[5];
+      if (start) {
+        await booking().bookByStaff(context, {
+          eventTypeId: service.id,
+          start: start.toISOString(),
+          contactId: carmen.id,
+          internalNote: "Llamó por teléfono. Usa sesión del bono.",
+          notifyAttendee: false,
+        });
+      }
+    }
+    return true;
+  };
 
   const [existing] = await db()
     .select({ id: user.id })
@@ -45,7 +103,13 @@ async function main() {
     .where(eq(user.email, DEMO.email))
     .limit(1);
   if (existing) {
-    console.log(`Demo user already exists (${DEMO.email}). Nothing to do.`);
+    const tenant = await tenants.bySlug(DEMO.slug);
+    const added = await addBackOfficeData(tenant.id);
+    console.log(
+      added
+        ? `Demo user already exists (${DEMO.email}). Added back-office data.`
+        : `Demo user already exists (${DEMO.email}). Nothing to do.`,
+    );
     return;
   }
 
@@ -189,6 +253,7 @@ async function main() {
   };
   await pastFor("andres.molina@example.com", [35, 21, 7]);
   await pastFor("luis.garcia@example.com", [14]);
+  await addBackOfficeData(tenant.id);
 
   console.log("Demo data ready.");
   console.log(`  Business page: /${DEMO.slug}`);

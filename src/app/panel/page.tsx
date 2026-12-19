@@ -85,6 +85,11 @@ export default async function BookingsPage({
       <PageHeader
         title="Citas"
         description={`Horas en ${tz.replace(/_/g, " ")}.`}
+        actions={
+          <Link href="/panel/citas/nueva" className="btn btn-primary">
+            Nueva cita
+          </Link>
+        }
       />
       <section
         aria-label="Resumen"
@@ -204,6 +209,23 @@ export default async function BookingsPage({
                           Motivo: {item.cancelReason}
                         </p>
                       ) : null}
+                      {item.internalNote ? (
+                        <p className="mt-1 text-sm text-ink-soft">
+                          <span className="font-semibold">Nota interna:</span>{" "}
+                          {item.internalNote}
+                        </p>
+                      ) : null}
+                      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                        {item.status === "no_show" ? (
+                          <span className="badge badge-danger">No vino</span>
+                        ) : null}
+                        <Link
+                          href={`/panel/citas/${item.id}`}
+                          className="link inline-flex min-h-9 items-center"
+                        >
+                          {scope === "past" ? "Ver cita y nota" : "Ver cita"}
+                        </Link>
+                      </p>
                     </div>
                     {scope === "upcoming" ? (
                       <details className="ml-auto text-sm open:basis-full sm:ml-0 sm:open:basis-auto">

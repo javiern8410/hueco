@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BookingNotFoundError, SlotUnavailableError } from "../domain/booking";
+import {
+  BookingNotFoundError,
+  BookingStateError,
+  SlotUnavailableError,
+} from "../domain/booking";
 import { createInMemoryRepositories } from "../infrastructure/in-memory-repositories";
-import { EventTypeUnavailableError, makeBooking } from "./booking";
+import {
+  EventTypeUnavailableError,
+  InvalidStaffBookingError,
+  makeBooking,
+} from "./booking";
 import { makeEventTypes } from "./event-types";
 import type { BookingNotifier, TenantContext } from "./ports";
 
@@ -22,6 +30,7 @@ function setup() {
   const notifier: BookingNotifier = {
     bookingCreated: vi.fn(async () => {}),
     bookingCancelled: vi.fn(async () => {}),
+    bookingRescheduled: vi.fn(async () => {}),
   };
   const onNotifyError = vi.fn();
   const booking = makeBooking({
@@ -174,5 +183,245 @@ describe("booking flow", () => {
     expect(
       (await ctx.booking.cancelByTenant(tenant, booked.id, null)).status,
     ).toBe("cancelled");
+  });
+});
+
+describe("bookings made and managed by the team", () => {
+  let ctx: ReturnType<typeof setup>;
+  let typeId: string;
+  beforeEach(async () => {
+    ctx = setup();
+    // Hidden from the public page and with a day of notice: the team ignores both.
+    const type = await ctx.eventTypes.create(tenant.id, {
+      title: "Sesión",
+      slug: "sesion",
+      description: "",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 1440,
+      maxDaysAhead: 7,
+      slotIntervalMinutes: "",
+      active: false,
+    });
+    typeId = type.id;
+  });
+
+  const staff = (start: string, overrides = {}) => ({
+    eventTypeId: typeId,
+    start,
+    contact: { name: "Carmen Ruiz", email: "", phone: "600 111 222" },
+    internalNote: "  Llamó por teléfono ",
+    notifyAttendee: true,
+    ...overrides,
+  });
+
+  it("offers the day's free times without the online limits", async () => {
+    const type = await ctx.repos.eventTypes.findById(tenant.id, typeId);
+    if (!type) throw new Error("missing type");
+    // Today (Friday 1 January 2027, 13:00 in Madrid): only what is left (the default hours close 14:00-16:00).
+    const today = await ctx.booking.staffSlots(tenant, type, "2027-01-01");
+    expect(today.map((d) => d.toISOString())).toEqual([
+      "2027-01-01T12:00:00.000Z",
+      "2027-01-01T15:00:00.000Z",
+      "2027-01-01T16:00:00.000Z",
+      "2027-01-01T17:00:00.000Z",
+    ]);
+    // Two months ahead, beyond the 7 days clients get.
+    expect(
+      await ctx.booking.staffSlots(tenant, type, "2027-03-01"),
+    ).toHaveLength(8);
+    // Weekend: closed.
+    expect(await ctx.booking.staffSlots(tenant, type, "2027-01-02")).toEqual(
+      [],
+    );
+  });
+
+  it("books a phone-only client, creating their card, without emailing the business", async () => {
+    const booked = await ctx.booking.bookByStaff(
+      tenant,
+      staff("2027-01-01T12:00:00.000Z"),
+    );
+    expect(booked).toMatchObject({
+      status: "confirmed",
+      source: "panel",
+      attendee: { name: "Carmen Ruiz", email: null, phone: "600 111 222" },
+      internalNote: "Llamó por teléfono",
+      attendeeTimeZone: "Europe/Madrid",
+    });
+    const card = await ctx.repos.contacts.findById(
+      tenant.id,
+      booked.contactId ?? "",
+    );
+    expect(card?.name).toBe("Carmen Ruiz");
+    expect(ctx.notifier.bookingCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ booking: booked }),
+      { attendee: true, business: false },
+    );
+
+    // Same time again: taken. Outside hours: refused.
+    await expect(
+      ctx.booking.bookByStaff(tenant, staff("2027-01-01T12:00:00.000Z")),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+    await expect(
+      ctx.booking.bookByStaff(tenant, staff("2027-01-01T19:00:00.000Z")),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+  });
+
+  it("books an existing client and reuses a card found by email", async () => {
+    const online = await ctx.booking.bookByStaff(
+      tenant,
+      staff("2027-01-04T08:00:00.000Z", {
+        contact: { name: "Luis", email: "Luis@Example.com", phone: "" },
+        notifyAttendee: false,
+      }),
+    );
+    const again = await ctx.booking.bookByStaff(
+      tenant,
+      staff("2027-01-04T09:00:00.000Z", {
+        contact: { name: "Luis G.", email: "luis@example.com", phone: "" },
+      }),
+    );
+    expect(again.contactId).toBe(online.contactId);
+    const byId = await ctx.booking.bookByStaff(
+      tenant,
+      staff("2027-01-04T10:00:00.000Z", {
+        contactId: online.contactId,
+        contact: undefined,
+      }),
+    );
+    expect(byId.attendee.email).toBe("luis@example.com");
+    expect(ctx.notifier.bookingCreated).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      { attendee: false, business: false },
+    );
+  });
+
+  it("explains what is missing", async () => {
+    const error = await ctx.booking
+      .bookByStaff(tenant, {
+        eventTypeId: "nope",
+        start: "",
+        contact: { name: "", email: "", phone: "" },
+        notifyAttendee: false,
+      })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(InvalidStaffBookingError);
+    expect(Object.keys(error.fields).sort()).toEqual([
+      "email",
+      "eventTypeId",
+      "name",
+      "start",
+    ]);
+    await expect(
+      ctx.booking.bookByStaff(tenant, {
+        ...staff("2027-01-04T08:00:00.000Z"),
+        contactId: "someone-else",
+      }),
+    ).rejects.toBeInstanceOf(InvalidStaffBookingError);
+  });
+
+  it("reschedules to a free time, even overlapping its own old time", async () => {
+    const booked = await ctx.booking.bookByStaff(
+      tenant,
+      staff("2027-01-04T08:00:00.000Z"),
+    );
+    await ctx.booking.bookByStaff(tenant, staff("2027-01-04T10:00:00.000Z"));
+    await expect(
+      ctx.booking.reschedule(
+        tenant,
+        booked.id,
+        "2027-01-04T10:00:00.000Z",
+        true,
+      ),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+
+    const type = await ctx.repos.eventTypes.findById(tenant.id, typeId);
+    if (!type) throw new Error("missing type");
+    const free = await ctx.booking.staffSlots(
+      tenant,
+      type,
+      "2027-01-04",
+      booked.id,
+    );
+    expect(free.map((d) => d.toISOString())).toContain(
+      "2027-01-04T08:00:00.000Z",
+    );
+
+    const moved = await ctx.booking.reschedule(
+      tenant,
+      booked.id,
+      "2027-01-04T09:00:00.000Z",
+      true,
+    );
+    expect(moved.startsAt.toISOString()).toBe("2027-01-04T09:00:00.000Z");
+    expect(moved.endsAt.toISOString()).toBe("2027-01-04T10:00:00.000Z");
+    expect(ctx.notifier.bookingRescheduled).toHaveBeenCalledWith(
+      expect.objectContaining({
+        previousStartsAt: new Date("2027-01-04T08:00:00.000Z"),
+      }),
+    );
+    await ctx.booking.reschedule(
+      tenant,
+      booked.id,
+      "2027-01-04T12:00:00.000Z",
+      false,
+    );
+    expect(ctx.notifier.bookingRescheduled).toHaveBeenCalledTimes(1);
+    await expect(
+      ctx.booking.reschedule(
+        { ...tenant, id: "t2" },
+        booked.id,
+        "2027-01-04T13:00:00.000Z",
+        false,
+      ),
+    ).rejects.toBeInstanceOf(BookingNotFoundError);
+  });
+
+  it("marks a past booking as a no-show, undoes it and keeps a note", async () => {
+    const booked = await ctx.booking.bookByStaff(
+      tenant,
+      staff("2027-01-04T08:00:00.000Z"),
+    );
+    // Not yet: it has not started.
+    await expect(
+      ctx.booking.markNoShow(tenant, booked.id),
+    ).rejects.toBeInstanceOf(BookingStateError);
+
+    const later = setup();
+    const repos = later.repos;
+    await repos.bookings.create({
+      ...booked,
+      startsAt: new Date("2026-12-28T09:00:00Z"),
+      endsAt: new Date("2026-12-28T10:00:00Z"),
+    });
+    const missed = await later.booking.markNoShow(tenant, booked.id);
+    expect(missed.status).toBe("no_show");
+    await expect(
+      later.booking.markNoShow(tenant, booked.id),
+    ).rejects.toBeInstanceOf(BookingStateError);
+    expect((await later.booking.markAttended(tenant, booked.id)).status).toBe(
+      "confirmed",
+    );
+    await expect(
+      later.booking.markAttended(tenant, booked.id),
+    ).rejects.toBeInstanceOf(BookingStateError);
+
+    const noted = await later.booking.setInternalNote(
+      tenant,
+      booked.id,
+      "  Trabajamos lumbares. ",
+    );
+    expect(noted.internalNote).toBe("Trabajamos lumbares.");
+    expect(
+      (await later.booking.setInternalNote(tenant, booked.id, "   "))
+        .internalNote,
+    ).toBeNull();
+    await expect(
+      later.booking.setInternalNote({ ...tenant, id: "t2" }, booked.id, "x"),
+    ).rejects.toBeInstanceOf(BookingNotFoundError);
   });
 });

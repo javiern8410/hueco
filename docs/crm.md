@@ -30,12 +30,19 @@ Estimación en días de trabajo de agente, orientativa. Se revisa el orden con l
 | 1.6 | Ficha con resumen: citas realizadas, próximas, canceladas, cliente desde y última visita                        | Hecho  |
 | 1.7 | Exportar clientes a CSV (abre bien en Excel en español; portabilidad RGPD)                                      | Hecho  |
 
-### Iteración 2 · Citas desde el backoffice (3-4 días)
+### Iteración 2 · Citas desde el backoffice (hecha, 2026-12-19)
 
-- Crear una cita a mano desde el panel o desde la ficha del cliente (las que llegan por teléfono), respetando horario y solapes, con aviso opcional por correo.
-- Reprogramar una cita desde el panel (y desde el enlace del cliente, ya en la fase 1 del plan general).
-- Marcar una cita pasada como **"No vino"**; contador de ausencias en la ficha y en la lista.
-- Nota interna por cita (lo que se hizo en la sesión), visible en el historial.
+| #   | Tarea                                                                                                                   | Estado    |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | --------- |
+| 2.1 | Crear una cita a mano desde Citas o desde la ficha (`/panel/citas/nueva`): cliente existente o nuevo, solo horas libres | Hecho     |
+| 2.2 | Aviso opcional al cliente por correo al crearla (si tiene correo); el negocio no recibe aviso de lo que hace él mismo   | Hecho     |
+| 2.3 | Página de cada cita (`/panel/citas/[id]`): detalles, origen (online o panel), cambiar hora, cancelar, asistencia y nota | Hecho     |
+| 2.4 | Reprogramar desde el panel (`/panel/citas/[id]/cambiar`), con aviso opcional al cliente con la hora nueva y la anterior | Hecho     |
+| 2.5 | Marcar una cita pasada como **"No vino"** y deshacerlo; ausencias en la ficha, en la lista de clientes y en el CSV      | Hecho     |
+| 2.6 | Nota interna por cita (lo que se hizo en la sesión), en la lista de pasadas y en el historial de la ficha               | Hecho     |
+| 2.7 | Que el cliente cambie la hora desde el enlace de su correo                                                              | Pendiente |
+
+La 2.7 se queda para la fase 1 del plan general (página de gestión de la cita del cliente): hoy el cliente cancela y vuelve a reservar.
 
 ### Iteración 3 · Protección de datos y limpieza (2-3 días)
 

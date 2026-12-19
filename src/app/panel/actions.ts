@@ -30,4 +30,6 @@ export async function cancelBookingAction(formData: FormData) {
       throw error;
   }
   revalidatePath("/panel");
+  revalidatePath(`/panel/citas/${id}`);
+  revalidatePath("/panel/clientes", "layout");
 }

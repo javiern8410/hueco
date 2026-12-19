@@ -42,13 +42,20 @@ export interface BookingRepository {
    * overlaps another confirmed booking of the tenant (two people, one slot).
    */
   create(booking: Booking): Promise<void>;
-  /** Saves a status change (cancellation). */
+  /**
+   * Saves the mutable fields: status, cancellation, times and internal note.
+   * Throws SlotUnavailableError if new times overlap another confirmed booking.
+   */
   update(booking: Booking): Promise<void>;
   /** Unscoped on purpose: the public manage link only knows the id + token. */
   findById(id: string): Promise<Booking | null>;
   findInTenant(tenantId: string, id: string): Promise<Booking | null>;
   /** Confirmed bookings that overlap the window. */
-  listBusy(tenantId: string, from: Date, to: Date): Promise<BusyInterval[]>;
+  listBusy(
+    tenantId: string,
+    from: Date,
+    to: Date,
+  ): Promise<(BusyInterval & { readonly bookingId: string })[]>;
   list(
     tenantId: string,
     options: { scope: BookingScope; now: Date; limit: number },
@@ -96,10 +103,29 @@ export interface BookingDetails {
   readonly tenant: TenantContext;
 }
 
+/** Who gets the email. An attendee without an email address gets none. */
+export interface NoticeAudience {
+  readonly attendee: boolean;
+  readonly business: boolean;
+}
+
+export interface RescheduleDetails extends BookingDetails {
+  readonly previousStartsAt: Date;
+  readonly previousEndsAt: Date;
+}
+
 /** Emails to the attendee and the business. Best effort. */
 export interface BookingNotifier {
-  bookingCreated(details: BookingDetails): Promise<void>;
-  bookingCancelled(details: BookingDetails): Promise<void>;
+  bookingCreated(
+    details: BookingDetails,
+    audience: NoticeAudience,
+  ): Promise<void>;
+  bookingCancelled(
+    details: BookingDetails,
+    audience: NoticeAudience,
+  ): Promise<void>;
+  /** Only the attendee is told: the team made the change. */
+  bookingRescheduled(details: RescheduleDetails): Promise<void>;
 }
 
 /** What scheduling needs to know about the tenant (owned by the tenancy module). */

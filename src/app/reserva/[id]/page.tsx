@@ -55,8 +55,13 @@ async function ManageBooking({
           </p>
           {location ? <p>{location}</p> : null}
           <p className="text-sm text-ink-soft">
-            A nombre de {booking.attendee.name}{" "}
-            <span className="break-all">({booking.attendee.email})</span>
+            A nombre de {booking.attendee.name}
+            {booking.attendee.email ? (
+              <>
+                {" "}
+                <span className="break-all">({booking.attendee.email})</span>
+              </>
+            ) : null}
           </p>
           {booking.cancelReason ? (
             <p className="text-sm">Motivo: {booking.cancelReason}</p>

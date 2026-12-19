@@ -7,6 +7,32 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-19
 
+### Citas desde el panel: horario sí, límites de la página pública no
+
+- **Decisión:** el equipo solo puede dar horas libres dentro del horario de apertura y sin solapes (la misma regla y la misma restricción en la base de datos que las reservas online), pero sin la antelación mínima, con un horizonte de 366 días en lugar del del servicio y también con servicios ocultos. Las horas siguen la rejilla del servicio.
+- **Motivo:** quien coge el teléfono necesita poder dar una cita para dentro de una hora o para dentro de tres meses, pero si se salta el horario o pisa otra cita, la agenda deja de ser fiable. La antelación mínima existe para que el negocio no se entere tarde, y aquí es el propio negocio.
+- **Descartado:** permitir horas fuera de horario con un "forzar" (lo pediremos si los pilotos lo necesitan; de momento, se amplía el horario); hora libre a mano en un campo de texto (más errores y peor en móvil que tocar una hora libre).
+- **Quién:** desarrollo (se puede revisar).
+
+### Avisos de las citas creadas o cambiadas desde el panel
+
+- **Decisión:** al crear o cambiar una cita desde el panel, el aviso al cliente es opcional (marcado por defecto si tiene correo) y el negocio no recibe correo de lo que él mismo hace. Al cambiar la hora, el correo lleva la hora nueva, la anterior y el enlace para cancelar. Cancelar desde el panel sigue avisando como antes.
+- **Motivo:** el cliente que ha llamado ya sabe la hora, pero el correo le deja el enlace para cancelar y el recordatorio; el negocio no necesita un correo de su propia acción.
+- **Quién:** desarrollo.
+
+### "No vino" como estado de la cita, nota interna aparte de la del cliente
+
+- **Decisión:** "No vino" es un tercer estado de la cita (`no_show`), solo para citas confirmadas que ya han empezado, y se puede deshacer. La nota interna es un campo nuevo, distinto de la nota que escribe el cliente al reservar. Las citas guardan su origen (`online` o `panel`) y, si el cliente solo dio teléfono, no llevan correo (migración `0003_bookings_backoffice`).
+- **Motivo:** una ausencia no es ni una visita realizada ni una cancelación: así no cuenta como "Última visita" y se puede sumar por cliente (base de los avisos de la iteración 4). Mezclar la nota del cliente con la del equipo acabaría enviando o mostrando al cliente algo que no debía ver.
+- **Descartado:** marcar ausencias con una etiqueta del cliente (se pierde en qué cita fue); un campo booleano aparte del estado (permitiría combinaciones sin sentido, como cancelada y ausente).
+- **Quién:** desarrollo.
+
+### Colores de estado de la cita
+
+- **Decisión:** "Próxima" en verde (`badge-success`), "Realizada" y "Cancelada" en gris (`badge-muted`) y "No vino" en rojo (`badge-danger`). Antes "Cancelada" era roja.
+- **Motivo:** el rojo llama la atención y debe ir a lo que pide hacer algo (un cliente que falta). Una cancelación ya está resuelta: el hueco se liberó.
+- **Quién:** diseño y desarrollo.
+
 ### Carga instantánea en el panel: un `loading.tsx` por página
 
 - **Decisión:** cada carpeta de página del panel tiene su `loading.tsx`, que reexporta un esqueleto común (`PanelSkeleton`). Se quita el `<Suspense>` que envolvía `children` en el layout del panel.

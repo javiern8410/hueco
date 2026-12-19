@@ -67,8 +67,10 @@ export function schedulingRepositoriesContract(
     startsAt: at(startsAt),
     endsAt: at(endsAt),
     status: "confirmed",
+    source: "online",
     attendee: { name: "Ana", email: "ana@example.com", phone: null },
     notes: null,
+    internalNote: null,
     attendeeTimeZone: "Europe/Madrid",
     manageToken: id(),
     cancelledAt: null,
@@ -287,6 +289,111 @@ export function schedulingRepositoriesContract(
       expect(await repos.bookings.findById(next.id)).toEqual(next);
       expect(await repos.bookings.findInTenant(tenant, next.id)).toEqual(next);
       expect(await repos.bookings.findInTenant(other, next.id)).toBeNull();
+    });
+
+    it("updates times, no-shows and internal notes, keeping the no-overlap rule", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const type = eventType(tenant);
+      await repos.eventTypes.save(type);
+      const contactId = id();
+      await repos.contacts.create({
+        id: contactId,
+        tenantId: tenant,
+        email: null,
+        name: "Carmen",
+        phone: "600 000 000",
+        notes: null,
+        tags: [],
+        createdAt: at("2026-11-01T10:00:00Z"),
+      });
+      // A phone-only client booked by the team: no email.
+      const first = booking(
+        tenant,
+        type.id,
+        contactId,
+        "2026-11-02T09:00:00Z",
+        "2026-11-02T09:30:00Z",
+        {
+          source: "panel",
+          attendee: { name: "Carmen", email: null, phone: "600 000 000" },
+        },
+      );
+      const second = booking(
+        tenant,
+        type.id,
+        contactId,
+        "2027-01-05T09:00:00Z",
+        "2027-01-05T09:30:00Z",
+      );
+      const third = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-05T10:00:00Z",
+        "2027-01-05T10:30:00Z",
+      );
+      for (const b of [first, second, third]) await repos.bookings.create(b);
+      expect(await repos.bookings.findById(first.id)).toEqual(first);
+
+      // Moving onto another booking is refused; a free time is saved.
+      await expect(
+        repos.bookings.update({
+          ...second,
+          startsAt: at("2027-01-05T10:15:00Z"),
+          endsAt: at("2027-01-05T10:45:00Z"),
+        }),
+      ).rejects.toBeInstanceOf(SlotUnavailableError);
+      const moved = {
+        ...second,
+        startsAt: at("2027-01-05T11:00:00Z"),
+        endsAt: at("2027-01-05T11:30:00Z"),
+        internalNote: "Traer informe",
+      };
+      await repos.bookings.update(moved);
+      expect(await repos.bookings.findById(second.id)).toEqual(moved);
+      const busy = await repos.bookings.listBusy(
+        tenant,
+        at("2027-01-05T00:00:00Z"),
+        at("2027-01-06T00:00:00Z"),
+      );
+      expect(
+        busy.map((b) => `${b.bookingId}@${b.start.toISOString()}`).sort(),
+      ).toEqual(
+        [
+          `${moved.id}@2027-01-05T11:00:00.000Z`,
+          `${third.id}@2027-01-05T10:00:00.000Z`,
+        ].sort(),
+      );
+
+      // No-show: listed with the past ones and counted apart.
+      const missed = { ...first, status: "no_show" as const };
+      await repos.bookings.update(missed);
+      // Another tenant cannot touch it.
+      await repos.bookings.update({
+        ...missed,
+        tenantId: other,
+        internalNote: "x",
+      });
+      expect(await repos.bookings.findById(first.id)).toEqual(missed);
+      const now = at("2026-12-19T12:00:00Z");
+      expect(
+        (
+          await repos.bookings.list(tenant, { scope: "past", now, limit: 10 })
+        ).map((b) => b.status),
+      ).toEqual(["no_show"]);
+      const [summary] = await repos.contacts.list(tenant, {
+        search: "Carmen",
+        now,
+        limit: 10,
+      });
+      expect(summary.bookingsCount).toBe(1);
+      expect(summary.noShowCount).toBe(1);
+      expect(summary.lastBookingAt).toBeNull();
+      expect(summary.nextBookingAt?.toISOString()).toBe(
+        "2027-01-05T11:00:00.000Z",
+      );
     });
 
     it("upserts contacts by email per tenant and summarises their bookings", async () => {

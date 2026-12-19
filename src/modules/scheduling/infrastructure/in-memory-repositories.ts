@@ -60,23 +60,28 @@ export function createInMemoryRepositories() {
     },
   };
 
+  /** Same rule as the bookings_no_overlap constraint. */
+  const overlaps = (booking: Booking) =>
+    booking.status === "confirmed" &&
+    [...bookingRows.values()].some(
+      (b) =>
+        b.id !== booking.id &&
+        b.tenantId === booking.tenantId &&
+        b.status === "confirmed" &&
+        b.startsAt < booking.endsAt &&
+        b.endsAt > booking.startsAt,
+    );
+
   const bookings: BookingRepository = {
     create: async (booking) => {
-      const overlaps = [...bookingRows.values()].some(
-        (b) =>
-          b.tenantId === booking.tenantId &&
-          b.status === "confirmed" &&
-          booking.status === "confirmed" &&
-          b.startsAt < booking.endsAt &&
-          b.endsAt > booking.startsAt,
-      );
-      if (overlaps) throw new SlotUnavailableError();
+      if (overlaps(booking)) throw new SlotUnavailableError();
       bookingRows.set(booking.id, booking);
     },
     update: async (booking) => {
       const current = bookingRows.get(booking.id);
-      if (current?.tenantId === booking.tenantId)
-        bookingRows.set(booking.id, booking);
+      if (current?.tenantId !== booking.tenantId) return;
+      if (overlaps(booking)) throw new SlotUnavailableError();
+      bookingRows.set(booking.id, booking);
     },
     findById: async (id) => bookingRows.get(id) ?? null,
     findInTenant: async (tenantId, id) => {
@@ -92,14 +97,15 @@ export function createInMemoryRepositories() {
             b.startsAt < to &&
             b.endsAt > from,
         )
-        .map((b) => ({ start: b.startsAt, end: b.endsAt })),
+        .map((b) => ({ bookingId: b.id, start: b.startsAt, end: b.endsAt })),
     list: async (tenantId, { scope, now, limit }) =>
       [...bookingRows.values()]
         .filter((b) => {
           if (b.tenantId !== tenantId) return false;
           if (scope === "cancelled") return b.status === "cancelled";
-          if (b.status !== "confirmed") return false;
-          return scope === "upcoming" ? b.endsAt > now : b.endsAt < now;
+          if (scope === "upcoming")
+            return b.status === "confirmed" && b.endsAt > now;
+          return b.status !== "cancelled" && b.endsAt < now;
         })
         .sort((a, b) =>
           scope === "upcoming"
@@ -161,20 +167,28 @@ export function createInMemoryRepositories() {
           );
         })
         .map((c) => {
-          const own = [...bookingRows.values()].filter(
-            (b) => b.contactId === c.id && b.status === "confirmed",
+          const mine = [...bookingRows.values()].filter(
+            (b) => b.contactId === c.id,
           );
+          const own = mine.filter((b) => b.status === "confirmed");
           const starts = own.map((b) => b.startsAt.getTime());
           const future = starts.filter((t) => t > now.getTime());
           const past = starts.filter((t) => t <= now.getTime());
           const summary = {
             ...c,
             bookingsCount: own.length,
+            noShowCount: mine.filter((b) => b.status === "no_show").length,
             lastBookingAt: past.length ? new Date(Math.max(...past)) : null,
             nextBookingAt: future.length ? new Date(Math.min(...future)) : null,
           };
           // Sorted like the SQL adapter: latest booking (past or future) first.
-          return { summary, latest: starts.length ? Math.max(...starts) : -1 };
+          const counted = mine
+            .filter((b) => b.status !== "cancelled")
+            .map((b) => b.startsAt.getTime());
+          return {
+            summary,
+            latest: counted.length ? Math.max(...counted) : -1,
+          };
         })
         .sort(
           (a, b) =>

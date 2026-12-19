@@ -15,7 +15,10 @@ export interface Contact {
 }
 
 export interface ContactSummary extends Contact {
+  /** Confirmed bookings, past and upcoming. */
   readonly bookingsCount: number;
+  /** Past bookings the client did not come to. */
+  readonly noShowCount: number;
   readonly lastBookingAt: Date | null;
   readonly nextBookingAt: Date | null;
 }
