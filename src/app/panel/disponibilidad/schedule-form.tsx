@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { XIcon } from "@/components/icons";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { COMMON_TIME_ZONES } from "@/lib/time-zones";
@@ -69,9 +70,9 @@ export function ScheduleForm({
           return (
             <li
               key={day.weekday}
-              className="flex flex-wrap items-start gap-4 p-4"
+              className="flex flex-col gap-3 p-4 lg:flex-row lg:items-start lg:gap-4"
             >
-              <label className="flex w-36 items-center gap-2 pt-2 font-semibold">
+              <label className="flex min-h-11 items-center gap-2 font-semibold lg:w-36">
                 <input
                   type="checkbox"
                   className="size-5"
@@ -90,14 +91,11 @@ export function ScheduleForm({
               <div className="flex flex-1 flex-col gap-2">
                 {open ? (
                   day.ranges.map((range, index) => (
-                    <div
-                      key={range.key}
-                      className="flex flex-wrap items-center gap-2"
-                    >
+                    <div key={range.key} className="flex items-center gap-2">
                       <input
                         type="time"
                         aria-label={`${day.label}, tramo ${index + 1}, desde`}
-                        className="input w-32"
+                        className="input min-w-0 flex-1 lg:w-32 lg:flex-none"
                         value={range.start}
                         step={300}
                         onChange={(e) => {
@@ -114,7 +112,7 @@ export function ScheduleForm({
                       <input
                         type="time"
                         aria-label={`${day.label}, tramo ${index + 1}, hasta`}
-                        className="input w-32"
+                        className="input min-w-0 flex-1 lg:w-32 lg:flex-none"
                         value={range.end}
                         step={300}
                         onChange={(e) => {
@@ -129,7 +127,7 @@ export function ScheduleForm({
                       />
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
+                        className="btn btn-secondary shrink-0 px-3"
                         aria-label={`Quitar tramo ${index + 1} del ${day.label}`}
                         onClick={() =>
                           update(
@@ -138,17 +136,18 @@ export function ScheduleForm({
                           )
                         }
                       >
-                        Quitar
+                        <XIcon className="size-4" />
+                        <span className="hidden sm:inline">Quitar</span>
                       </button>
                     </div>
                   ))
                 ) : (
-                  <p className="pt-2 text-ink-soft">Cerrado</p>
+                  <p className="text-ink-soft lg:pt-2.5">Cerrado</p>
                 )}
                 {open ? (
                   <button
                     type="button"
-                    className="self-start text-sm font-semibold text-brand-700 hover:underline"
+                    className="inline-flex min-h-9 items-center self-start text-sm font-semibold text-brand-700 hover:underline"
                     onClick={() => {
                       const last = day.ranges.at(-1);
                       update(day.weekday, [

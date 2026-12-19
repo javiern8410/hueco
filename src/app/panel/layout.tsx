@@ -3,25 +3,37 @@ import { Suspense } from "react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { requireMembership } from "@/auth/session";
 import { ProductLogo } from "@/components/brand/logo";
+import { LogOutIcon } from "@/components/icons";
 import { PanelNav } from "./nav";
 
-async function Account() {
-  const { user, membership } = await requireMembership();
+function AccountDetails({
+  tenantName,
+  tenantSlug,
+  email,
+}: {
+  tenantName: string;
+  tenantSlug: string;
+  email: string;
+}) {
   return (
-    <div className="space-y-3 border-t border-line pt-4 text-sm">
+    <div className="space-y-2 text-sm">
       <div>
-        <p className="font-semibold">{membership.tenant.name}</p>
-        <p className="truncate text-ink-soft">{user.email}</p>
+        <p className="font-semibold">{tenantName}</p>
+        <p className="truncate text-ink-soft">{email}</p>
       </div>
       <Link
-        href={`/${membership.tenant.slug}`}
-        className="link block"
+        href={`/${tenantSlug}`}
+        className="link inline-flex min-h-9 items-center"
         target="_blank"
       >
         Ver mi página de reservas
       </Link>
       <form action={signOutAction}>
-        <button type="submit" className="text-ink-soft hover:text-ink">
+        <button
+          type="submit"
+          className="inline-flex min-h-9 items-center gap-2 text-ink-soft hover:text-ink"
+        >
+          <LogOutIcon className="size-4" />
           Cerrar sesión
         </button>
       </form>
@@ -29,16 +41,45 @@ async function Account() {
   );
 }
 
+async function Account() {
+  const { user, membership } = await requireMembership();
+  const details = (
+    <AccountDetails
+      tenantName={membership.tenant.name}
+      tenantSlug={membership.tenant.slug}
+      email={user.email}
+    />
+  );
+  return (
+    <>
+      {/* Phones: the account lives behind the initial, top right. */}
+      <details className="relative md:hidden">
+        <summary
+          aria-label="Tu cuenta"
+          className="grid size-11 cursor-pointer list-none place-items-center rounded-full bg-brand-100 font-display text-lg font-bold text-brand-700 [&::-webkit-details-marker]:hidden"
+        >
+          {membership.tenant.name.charAt(0).toUpperCase()}
+        </summary>
+        <div className="card absolute right-0 z-50 mt-2 w-64 p-4 shadow-[0_12px_30px_-12px_rgb(23_34_79/0.35)]">
+          {details}
+        </div>
+      </details>
+      <div className="hidden border-t border-line pt-4 md:block">{details}</div>
+    </>
+  );
+}
+
 export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:flex-row md:px-6">
-      <aside className="flex shrink-0 flex-col gap-6 md:sticky md:top-6 md:h-[calc(100dvh-3rem)] md:w-56">
+    // pb-28 on phones leaves room for the bottom tab bar (PanelNav).
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 pt-4 pb-28 md:flex-row md:px-6 md:py-6">
+      <aside className="flex shrink-0 items-center justify-between gap-6 md:sticky md:top-6 md:h-[calc(100dvh-3rem)] md:w-56 md:flex-col md:items-stretch md:justify-start">
         <ProductLogo href="/panel" />
-        <Suspense fallback={<div className="h-10 md:h-48" />}>
+        <Suspense fallback={null}>
           <PanelNav />
         </Suspense>
         <div className="md:mt-auto">
-          <Suspense fallback={null}>
+          <Suspense fallback={<div className="size-11" />}>
             <Account />
           </Suspense>
         </div>

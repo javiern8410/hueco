@@ -25,7 +25,10 @@ export default async function ContactPage({
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/panel/clientes" className="link">
+        <Link
+          href="/panel/clientes"
+          className="link inline-flex min-h-9 items-center"
+        >
           ← Clientes
         </Link>
       </p>
@@ -64,9 +67,13 @@ export default async function ContactPage({
                   {b.eventTitle}
                 </span>
                 <span
-                  className={
-                    b.status === "cancelled" ? "text-danger" : "text-ink-soft"
-                  }
+                  className={`badge ${
+                    b.status === "cancelled"
+                      ? "badge-danger"
+                      : b.startsAt > new Date()
+                        ? "badge-success"
+                        : "badge-muted"
+                  }`}
                 >
                   {b.status === "cancelled"
                     ? "Cancelada"

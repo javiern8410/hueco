@@ -14,7 +14,7 @@ export function CancelForm({ id, token }: { id: string; token: string }) {
     return <FormMessage status="ok" message={state.message} />;
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer font-semibold text-danger">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-danger">
         No puedo ir: cancelar la cita
       </summary>
       <form action={action} className="mt-3 space-y-3">

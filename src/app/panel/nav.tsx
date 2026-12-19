@@ -14,43 +14,49 @@ const items = [
   {
     href: "/panel",
     label: "Citas",
+    short: "Citas",
     icon: CalendarIcon,
     tone: "bg-brand-100 text-brand-700",
   },
   {
     href: "/panel/servicios",
     label: "Servicios",
+    short: "Servicios",
     icon: ListIcon,
     tone: "bg-sun-100 text-sun-700",
   },
   {
     href: "/panel/disponibilidad",
     label: "Horario",
+    short: "Horario",
     icon: ClockIcon,
     tone: "bg-mint-100 text-mint-700",
   },
   {
     href: "/panel/clientes",
     label: "Clientes",
+    short: "Clientes",
     icon: UsersIcon,
     tone: "bg-grape-100 text-grape-700",
   },
   {
     href: "/panel/ajustes",
     label: "Marca y ajustes",
+    short: "Marca",
     icon: PaletteIcon,
     tone: "bg-rose-100 text-rose-700",
   },
 ];
 
+/** Sidebar from md up; on phones, a tab bar fixed to the bottom of the screen. */
 export function PanelNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Panel"
-      className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:flex-col md:overflow-visible"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:flex md:flex-col md:gap-1 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none"
     >
-      {items.map(({ href, label, icon: ItemIcon, tone }) => {
+      {items.map(({ href, label, short, icon: ItemIcon, tone }) => {
         const active =
           href === "/panel" ? pathname === "/panel" : pathname.startsWith(href);
         return (
@@ -58,18 +64,21 @@ export function PanelNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`group flex items-center gap-3 whitespace-nowrap rounded-xl px-2.5 py-2 font-medium transition-colors ${
+            className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[0.7rem] font-semibold transition-colors md:min-h-0 md:flex-row md:justify-start md:gap-3 md:px-2.5 md:py-2 md:text-base md:font-medium ${
               active
-                ? "bg-white text-ink shadow-sm ring-1 ring-line"
-                : "text-ink-soft hover:bg-white/70 hover:text-ink"
+                ? "text-ink md:bg-white md:shadow-sm md:ring-1 md:ring-line"
+                : "text-ink-soft hover:text-ink md:hover:bg-white/70"
             }`}
           >
             <span
-              className={`grid size-8 place-items-center rounded-lg transition-transform group-hover:scale-110 ${tone}`}
+              className={`grid size-8 place-items-center rounded-lg transition-transform group-hover:scale-110 ${tone} ${
+                active ? "" : "max-md:bg-transparent max-md:text-ink-soft"
+              }`}
             >
               <ItemIcon className="size-[1.1rem]" />
             </span>
-            {label}
+            <span className="md:hidden">{short}</span>
+            <span className="hidden md:inline">{label}</span>
           </Link>
         );
       })}

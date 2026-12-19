@@ -44,50 +44,80 @@ export default async function ContactsPage({
             : "Aquí aparecerán tus clientes en cuanto reserven su primera cita."}
         </div>
       ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-line text-ink-soft">
-              <tr>
-                <th className="p-3 font-semibold">Nombre</th>
-                <th className="p-3 font-semibold">Contacto</th>
-                <th className="p-3 font-semibold">Citas</th>
-                <th className="p-3 font-semibold">Próxima</th>
-                <th className="p-3 font-semibold">Última</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {list.map((c) => (
-                <tr key={c.id}>
-                  <td className="p-3 font-semibold">
-                    <Link
-                      href={`/panel/clientes/${c.id}`}
-                      className="hover:underline"
-                    >
-                      {c.name}
-                    </Link>
-                  </td>
-                  <td className="p-3">
-                    {c.email}
-                    {c.phone ? (
-                      <span className="block text-ink-soft">{c.phone}</span>
-                    ) : null}
-                  </td>
-                  <td className="p-3 tabular-nums">{c.bookingsCount}</td>
-                  <td className="p-3">
-                    {c.nextBookingAt
-                      ? formatShortDateTime(c.nextBookingAt, tz)
-                      : "—"}
-                  </td>
-                  <td className="p-3">
-                    {c.lastBookingAt
-                      ? formatShortDateTime(c.lastBookingAt, tz)
-                      : "—"}
-                  </td>
+        <>
+          {/* Phones: one card per client instead of a five-column table. */}
+          <ul className="card divide-y divide-line md:hidden">
+            {list.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/panel/clientes/${c.id}`}
+                  className="flex items-center justify-between gap-3 p-4"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{c.name}</span>
+                    <span className="block truncate text-sm text-ink-soft">
+                      {c.email}
+                    </span>
+                    <span className="block text-sm text-ink-soft">
+                      {c.nextBookingAt
+                        ? `Próxima: ${formatShortDateTime(c.nextBookingAt, tz)}`
+                        : c.lastBookingAt
+                          ? `Última: ${formatShortDateTime(c.lastBookingAt, tz)}`
+                          : null}
+                    </span>
+                  </span>
+                  <span className="badge shrink-0 tabular-nums">
+                    {c.bookingsCount} {c.bookingsCount === 1 ? "cita" : "citas"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="card hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-line text-ink-soft">
+                <tr>
+                  <th className="p-3 font-semibold">Nombre</th>
+                  <th className="p-3 font-semibold">Contacto</th>
+                  <th className="p-3 font-semibold">Citas</th>
+                  <th className="p-3 font-semibold">Próxima</th>
+                  <th className="p-3 font-semibold">Última</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {list.map((c) => (
+                  <tr key={c.id}>
+                    <td className="p-3 font-semibold">
+                      <Link
+                        href={`/panel/clientes/${c.id}`}
+                        className="hover:underline"
+                      >
+                        {c.name}
+                      </Link>
+                    </td>
+                    <td className="p-3">
+                      {c.email}
+                      {c.phone ? (
+                        <span className="block text-ink-soft">{c.phone}</span>
+                      ) : null}
+                    </td>
+                    <td className="p-3 tabular-nums">{c.bookingsCount}</td>
+                    <td className="p-3">
+                      {c.nextBookingAt
+                        ? formatShortDateTime(c.nextBookingAt, tz)
+                        : "—"}
+                    </td>
+                    <td className="p-3">
+                      {c.lastBookingAt
+                        ? formatShortDateTime(c.lastBookingAt, tz)
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </>
   );

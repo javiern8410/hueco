@@ -256,7 +256,7 @@ async function Booker({
                     <h3 className="mb-2 text-sm font-semibold first-letter:uppercase">
                       {formatLongDate(daySlots[0], tz)}
                     </h3>
-                    <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:flex lg:max-h-96 lg:flex-col lg:overflow-y-auto">
                       {daySlots.map((slot) => (
                         <li key={slot.toISOString()}>
                           <Link

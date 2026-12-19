@@ -199,6 +199,20 @@
     background: var(--color-brand-50);
     color: var(--color-brand-700);
   }
+  /* Status badges: the meaning comes from the word; color only backs it up. */
+  .badge-success {
+    background: var(--color-mint-100);
+    color: var(--color-mint-700);
+  }
+  .badge-danger {
+    background: var(--color-rose-100);
+    color: var(--color-rose-700);
+  }
+  .badge-muted {
+    background: var(--color-canvas);
+    color: var(--color-ink-soft);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
 
   .link {
     color: var(--color-brand-700);

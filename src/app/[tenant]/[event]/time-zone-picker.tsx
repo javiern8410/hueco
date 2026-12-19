@@ -32,12 +32,12 @@ export function TimeZonePicker({ current }: { current: string }) {
   }, [current]);
 
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-soft">
-      <span>Zona horaria</span>
+    <label className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+      <span className="whitespace-nowrap">Zona horaria</span>
       <select
         value={current}
         onChange={(e) => go(e.currentTarget.value)}
-        className="input min-h-0 w-auto py-1 text-sm"
+        className="input min-h-9 w-auto max-w-full min-w-0 py-1 text-sm"
       >
         {zones.map((zone) => (
           <option key={zone} value={zone}>

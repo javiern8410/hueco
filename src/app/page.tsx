@@ -140,14 +140,18 @@ export default function Home() {
               style={{ animationDelay: "0.08s" }}
             >
               Tus clientes reservan{" "}
-              <span className="relative inline-block">
-                <span className="relative z-10">solos</span>
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-[-0.15em] bottom-[0.06em] -z-0 h-[0.38em] -rotate-1 rounded-md bg-peach-300"
-                />
-              </span>
-              , a cualquier hora
+              {/* nowrap keeps the comma with its word on narrow screens */}
+              <span className="whitespace-nowrap">
+                <span className="relative inline-block">
+                  <span className="relative z-10">solos</span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-[-0.15em] bottom-[0.06em] -z-0 h-[0.38em] -rotate-1 rounded-md bg-peach-300"
+                  />
+                </span>
+                ,
+              </span>{" "}
+              a cualquier hora
             </h1>
             <p
               className="animate-enter mt-6 max-w-xl text-lg text-ink-soft"

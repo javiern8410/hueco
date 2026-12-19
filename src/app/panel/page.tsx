@@ -84,27 +84,19 @@ export default async function BookingsPage({
     <>
       <PageHeader
         title="Citas"
-        description={
-          <>
-            Horas en {tz.replace(/_/g, " ")}. Tu página pública:{" "}
-            <Link
-              href={`/${membership.tenant.slug}`}
-              className="link"
-              target="_blank"
-            >
-              /{membership.tenant.slug}
-            </Link>
-          </>
-        }
+        description={`Horas en ${tz.replace(/_/g, " ")}.`}
       />
       <section
         aria-label="Resumen"
-        className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="mb-8 grid grid-cols-3 gap-3 xl:grid-cols-4"
       >
         {stats.map(({ label, value, icon: StatIcon, tone }) => (
-          <div key={label} className="card flex items-center gap-4 p-4">
+          <div
+            key={label}
+            className="card flex flex-col items-start gap-2 p-3 sm:p-4 xl:flex-row xl:items-center xl:gap-4"
+          >
             <span
-              className={`grid size-11 place-items-center rounded-xl ${tone}`}
+              className={`grid size-9 place-items-center rounded-xl sm:size-11 ${tone}`}
             >
               <StatIcon className="size-5" />
             </span>
@@ -112,14 +104,16 @@ export default async function BookingsPage({
               <span className="block font-display text-3xl font-bold tabular-nums">
                 {value}
               </span>
-              <span className="text-sm text-ink-soft">{label}</span>
+              <span className="text-sm leading-tight text-ink-soft">
+                {label}
+              </span>
             </span>
           </div>
         ))}
         <Link
           href={`/${membership.tenant.slug}`}
           target="_blank"
-          className="group flex items-center gap-4 rounded-2xl bg-brand-700 p-4 text-white transition-colors hover:bg-brand-900"
+          className="group col-span-3 flex items-center gap-4 rounded-2xl bg-brand-700 p-4 text-white transition-colors hover:bg-brand-900 xl:col-span-1"
         >
           <span className="grid size-11 place-items-center rounded-xl bg-white/15">
             <LinkIcon className="size-5" />
@@ -132,7 +126,7 @@ export default async function BookingsPage({
           </span>
         </Link>
       </section>
-      <nav aria-label="Filtrar citas" className="mb-5 flex gap-2">
+      <nav aria-label="Filtrar citas" className="mb-5 flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <Link
             key={tab.scope}
@@ -178,13 +172,13 @@ export default async function BookingsPage({
                 {day.map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-wrap items-start gap-4 p-4"
+                    className="flex flex-wrap items-start gap-x-4 gap-y-2 p-4"
                   >
-                    <p className="w-28 shrink-0 font-semibold tabular-nums">
+                    <p className="font-semibold tabular-nums sm:w-28 sm:shrink-0">
                       {formatClock(item.startsAt, tz)}–
                       {formatClock(item.endsAt, tz)}
                     </p>
-                    <div className="min-w-0 flex-1">
+                    <div className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
                       <p className="font-semibold">
                         {item.contactId ? (
                           <Link
@@ -197,8 +191,9 @@ export default async function BookingsPage({
                           item.attendee.name
                         )}
                       </p>
-                      <p className="text-sm text-ink-soft">
-                        {item.eventTitle} · {item.attendee.email}
+                      <p className="text-sm text-ink-soft">{item.eventTitle}</p>
+                      <p className="text-sm break-words text-ink-soft">
+                        {item.attendee.email}
                         {item.attendee.phone ? ` · ${item.attendee.phone}` : ""}
                       </p>
                       {item.notes ? (
@@ -211,7 +206,7 @@ export default async function BookingsPage({
                       ) : null}
                     </div>
                     {scope === "upcoming" ? (
-                      <details className="text-sm">
+                      <details className="ml-auto text-sm open:basis-full sm:ml-0 sm:open:basis-auto">
                         <summary className="btn btn-danger btn-sm cursor-pointer list-none">
                           Cancelar
                         </summary>

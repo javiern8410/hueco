@@ -134,6 +134,20 @@ El recurso más repetido: un cuadrado redondeado `bg-X-100 text-X-700` con un ic
 - Acceso: formulario a la izquierda, bloque azul noche con la escena a la derecha (`AuthShell`); en móvil, solo el formulario.
 - Cabecera de la landing fija, translúcida (`bg-canvas/85 backdrop-blur`) con borde inferior.
 
+### 6.1 Responsive
+
+Se diseña primero para móvil (375 px) y se comprueba a 375, 768 y 1280 px. Puntos de corte de Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
+
+- **Nada se sale de la pantalla.** Sin scroll horizontal en ninguna página. Los hijos de rejillas y filas flexibles con texto largo llevan `min-w-0`; las direcciones y correos, `truncate` o `break-words`.
+- **Panel en móvil (< `md`):** arriba, logo y la inicial del negocio, que abre la cuenta (página de reservas y cerrar sesión). Abajo, barra de pestañas fija con los cinco apartados (icono y nombre corto; el activo con su casilla de color). El contenido deja sitio con `pb-28`. Desde `md`, menú lateral.
+- **Filas de datos** (citas, tramos de horario): en móvil se apilan. La hora y la acción van arriba, el detalle debajo a todo el ancho. Desde `sm` (o `lg` si comparten espacio con el menú lateral), en una fila.
+- **Tablas:** solo desde `md`. En móvil, la misma información como lista de tarjetas enlazadas (ver Clientes).
+- **Cifras del panel:** tres columnas también en móvil, con el icono encima del número; en fila desde `xl`.
+- **Huecos libres** de la página de reserva: rejilla de 3 columnas en móvil y 4 en `sm`; columna con scroll solo desde `lg`, junto al calendario.
+- **Botones con texto que sobra en móvil** se quedan en icono con `aria-label` (por ejemplo, "Quitar" en el horario), con 44 px de lado.
+- **Titulares:** la puntuación va pegada a su palabra (`whitespace-nowrap` alrededor de la palabra resaltada y la coma).
+- **Ilustraciones:** en móvil se quitan los textos que no caben (los bloques de la escena se quedan en color) en lugar de cortarlos con puntos suspensivos.
+
 ## 7. Componentes
 
 Las clases base están en `globals.css`; no se reinventan con utilidades sueltas.
@@ -143,12 +157,13 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
   - `.btn-secondary`: blanco con borde `line`; al pasar, borde `brand-300`.
   - `.btn-danger`: blanco con texto rojo, para cancelar o borrar.
   - Con flecha: `ArrowRightIcon` que se desplaza 2 px al pasar (`group-hover:translate-x-0.5`).
-- **Tarjeta** (`.card`): contenedor por defecto de listas, formularios y cifras. En la landing puede subir 4 px al pasar (`hover:-translate-y-1`); en el panel, solo cambia el borde.
+- **Tarjeta** (`.card`): contenedor por defecto de listas, formularios y cifras. En la landing puede subir 4 px al pasar (`hover:-translate-y-1`); en el panel no se mueve.
 - **Campo** (`Field` + `.input`, `.label`, `.hint`, `.field-error`): etiqueta encima, ayuda debajo, error en rojo con `aria-invalid`. Nunca el texto de ejemplo en lugar de la etiqueta.
 - **Mensaje de formulario** (`FormMessage`): caja `rounded-lg` con fondo rojo o verde muy claro.
-- **Insignia** (`.badge`): por defecto `brand-50 / brand-700`; para estados se usa el par de acento (confirmada mint, cancelada rose, pasada neutra).
-- **Pestañas de filtro**: fila de `.btn-sm`; la activa es `btn-primary` con `aria-current="page"`.
-- **Cifra del panel**: `.card` con casilla media, número en Funnel Display `text-3xl tabular-nums` y etiqueta `text-sm text-ink-soft`.
+- **Insignia** (`.badge`): por defecto `brand-50 / brand-700` (recuentos de citas). Estados: `.badge-success` (mint: confirmada, próxima, visible), `.badge-danger` (rose: cancelada), `.badge-muted` (neutra: realizada, oculto). La palabra dice el estado; el color lo apoya. Son los únicos acentos permitidos en las páginas del negocio.
+- **Pestañas de filtro**: fila de `.btn-sm` que puede pasar a dos líneas; la activa es `btn-primary` con `aria-current="page"`.
+- **Menú desplegable** (cuenta en móvil): `<details>` con tarjeta flotante y sombra azul noche.
+- **Cifra del panel**: `.card` con casilla de icono, número en Funnel Display `text-3xl tabular-nums` y etiqueta `text-sm text-ink-soft`.
 - **Bloque destacado del panel**: el enlace "Tu página de reservas" en `bg-brand-700` blanco, uno por pantalla.
 - **Estado vacío**: tarjeta centrada con una frase que diga qué falta y, si se puede, el botón para hacerlo.
 - **Píldora de estado** (héroe): blanca, `ring-1 ring-line`, con punto mint que late (`scene-pulse`).
@@ -218,7 +233,7 @@ _Calculado con la fórmula de luminancia relativa de WCAG 2.1 el 2026-12-19._
 2. Usa `PageHeader`, `.card`, `.btn`, `Field`; no estilos sueltos que repitan lo que ya existe.
 3. Si la pantalla tiene sección propia, usa el color de la tabla 3.3 en su icono.
 4. Una acción principal y, como mucho, un bloque oscuro o destacado.
-5. Comprueba contraste, foco con teclado, móvil a 375 px y movimiento reducido.
+5. Comprueba contraste, foco con teclado, movimiento reducido y las tres anchuras (375, 768 y 1280 px) sin scroll horizontal.
 
 ## Cambios hechos al escribir la guía (2026-12-19)
 
@@ -226,7 +241,23 @@ _Calculado con la fórmula de luminancia relativa de WCAG 2.1 el 2026-12-19._
 - Nuevo token `focus` (`#C2592B`): el anillo usaba `peach-600`, que sobre canvas da 2,9:1 y no llega al 3:1 de los elementos de interfaz.
 - Número del paso 2 de la landing: texto `brand-900` en lugar de blanco sobre `mint-500` (2,5:1 → 6,1:1).
 
+## Repaso de pantallas (2026-12-19)
+
+Revisadas las 16 pantallas a 375, 768 y 1280 px con datos de prueba. Corregido:
+
+- **Panel en móvil:** el menú horizontal se cortaba ("Horari…") y la cuenta ocupaba media pantalla antes del contenido. Ahora, barra de pestañas abajo y cuenta tras la inicial.
+- **Servicios:** en móvil la página se salía 200 px por la derecha (direcciones largas sin `min-w-0`). Además, las tarjetas se movían al pasar el ratón y la insignia "Oculto" usaba colores sueltos.
+- **Citas:** columnas apretadas en móvil (nombre y correo partidos en 4 líneas). Ahora se apilan. Cifras en 3 columnas en lugar de 3 tarjetas a todo el ancho. Se quita el enlace a la página pública repetido en la cabecera.
+- **Horario:** en móvil cada tramo ocupaba tres líneas y en tablet se salía 27 px. Ahora, un tramo por línea con botón de quitar en icono.
+- **Clientes:** la tabla de 5 columnas obligaba a desplazar en móvil. Ahora, lista de tarjetas en móvil; tabla desde `md`. Estados del historial como insignias.
+- **Reserva (cliente):** los huecos libres eran una columna con scroll dentro de la página. Ahora, rejilla de 3. La zona horaria ya no parte la etiqueta.
+- **Gestión de la cita:** insignias de estado con tokens (antes, colores sueltos) y el "cancelar la cita" con objetivo táctil de 44 px.
+- **Landing:** la coma de "solos," quedaba sola al principio de línea en móvil. En la escena, los textos cortados ("Fisi…") se quitan en móvil. El 🔔 pasa a icono y el ✓ del aviso pasa a azul noche sobre mint (contraste).
+- **Mensajes de formulario:** con tokens (`rose-100` / `mint-100`).
+
+Los enlaces dentro de una frase (por ejemplo "Créala gratis") se quedan del tamaño del texto: WCAG los exime del tamaño mínimo.
+
 ## Pendiente
 
-- Repasar con esta guía las pantallas del panel que no tocó el rediseño (servicios, horario, clientes, ajustes) y las páginas del negocio.
-- `FormMessage` usa `red-50` y `emerald-50` de Tailwind: pasar a tokens propios cuando se revise.
+- En tablet (768-1023 px) el menú lateral deja unos 470 px al contenido. Funciona, pero si el panel crece, valorar la barra inferior hasta `lg`.
+- El menú de cuenta en móvil no se cierra al tocar fuera (es un `<details>` sin JavaScript).

@@ -30,18 +30,13 @@ async function ManageBooking({
   return (
     <TenantTheme color={tenant.brandColor} className="flex flex-1 flex-col">
       <div className="h-2" style={{ background: "var(--tenant)" }} />
-      <main className="mx-auto w-full max-w-xl flex-1 px-6 py-12">
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <div className="mb-6">
           <TenantHeader tenant={tenant} />
         </div>
-        <div className="card space-y-4 p-6">
+        <div className="card space-y-4 p-5 sm:p-6">
           <p
-            className="badge"
-            style={
-              cancelled
-                ? { background: "#fef3f2", color: "#b42318" }
-                : undefined
-            }
+            className={`badge ${cancelled ? "badge-danger" : "badge-success"}`}
           >
             {cancelled
               ? "Cancelada"
@@ -60,7 +55,8 @@ async function ManageBooking({
           </p>
           {location ? <p>{location}</p> : null}
           <p className="text-sm text-ink-soft">
-            A nombre de {booking.attendee.name} ({booking.attendee.email})
+            A nombre de {booking.attendee.name}{" "}
+            <span className="break-all">({booking.attendee.email})</span>
           </p>
           {booking.cancelReason ? (
             <p className="text-sm">Motivo: {booking.cancelReason}</p>

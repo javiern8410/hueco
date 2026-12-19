@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { BellIcon } from "@/components/icons";
 
 // Animated illustration of a week being booked (see the .scene-* classes in
 // globals.css). Pure markup and CSS: no JavaScript, and it stops for people
@@ -165,8 +166,13 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
                 animationDelay: `${0.15 + i * 0.12}s`,
               }}
             >
-              <span className="truncate font-bold">{block.title}</span>
-              <span className="truncate opacity-80">{block.who}</span>
+              {/* Too narrow for words on phones: the colored block is enough. */}
+              <span className="hidden truncate font-bold sm:block">
+                {block.title}
+              </span>
+              <span className="hidden truncate opacity-80 sm:block">
+                {block.who}
+              </span>
             </span>
           ))}
 
@@ -179,7 +185,9 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
             className="scene-booking z-20 flex flex-col justify-center overflow-hidden rounded-lg bg-brand-700 px-1.5 leading-tight text-white shadow-lg"
             style={cell(TARGET.day, TARGET.hour)}
           >
-            <span className="truncate font-bold">✓ Tu cita</span>
+            <span className="truncate font-bold">
+              ✓<span className="hidden sm:inline"> Tu cita</span>
+            </span>
             <span className="truncate opacity-85">10:00</span>
           </span>
           <span
@@ -206,7 +214,7 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
 
       {/* Confirmation toast */}
       <div className="scene-toast absolute -bottom-6 left-4 z-30 flex items-center gap-3 rounded-2xl bg-brand-900 px-4 py-3 text-sm text-white shadow-xl sm:left-10">
-        <span className="grid size-8 place-items-center rounded-full bg-mint-500 font-bold">
+        <span className="grid size-8 place-items-center rounded-full bg-mint-500 font-bold text-brand-900">
           ✓
         </span>
         <span>
@@ -221,8 +229,8 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
         <>
           <MeetingCard className="animate-float absolute -right-10 -bottom-14 z-30 hidden lg:block" />
           <div className="animate-float-slow absolute -top-5 left-[40%] z-30 hidden items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2 text-xs font-semibold shadow-lg lg:flex">
-            <span className="grid size-7 place-items-center rounded-full bg-sun-100 text-base">
-              🔔
+            <span className="grid size-7 place-items-center rounded-full bg-sun-100 text-sun-700">
+              <BellIcon className="size-4" />
             </span>
             Recordatorio enviado
           </div>

@@ -60,17 +60,12 @@ export default async function EventTypesPage({
           {list.map((item, index) => (
             <li
               key={item.id}
-              className={`card flex flex-col gap-2 border-t-4 p-5 transition-transform hover:-translate-y-0.5 ${TONES[index % TONES.length]}`}
+              className={`card flex min-w-0 flex-col gap-2 border-t-4 p-5 ${TONES[index % TONES.length]}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-xl">{item.title}</h2>
                 <span
-                  className="badge"
-                  style={
-                    item.active
-                      ? undefined
-                      : { background: "#f2f4f7", color: "#475467" }
-                  }
+                  className={`badge shrink-0 ${item.active ? "badge-success" : "badge-muted"}`}
                 >
                   {item.active ? "Visible" : "Oculto"}
                 </span>
@@ -82,7 +77,7 @@ export default async function EventTypesPage({
               <p className="truncate text-sm text-ink-soft">
                 /{membership.tenant.slug}/{item.slug}
               </p>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <Link
                   href={`/panel/servicios/${item.id}`}
                   className="btn btn-secondary btn-sm"
