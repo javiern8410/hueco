@@ -15,6 +15,8 @@ export interface Tenant {
   readonly welcomeMessage: string | null;
   /** Where booking notices go. Null = the owner's email. */
   readonly notifyEmail: string | null;
+  /** How many days ahead the team can book from the panel (1-730). */
+  readonly panelMaxDaysAhead: number;
   readonly createdAt: Date;
 }
 
@@ -31,7 +33,8 @@ export type TenantField =
   | "logoUrl"
   | "timeZone"
   | "welcomeMessage"
-  | "notifyEmail";
+  | "notifyEmail"
+  | "panelMaxDaysAhead";
 
 export class InvalidTenantError extends Error {
   constructor(readonly fields: Partial<Record<TenantField, string>>) {
@@ -63,6 +66,8 @@ export class ForbiddenError extends Error {
 
 export const DEFAULT_BRAND_COLOR = "#3450B0";
 export const DEFAULT_TIME_ZONE = "Europe/Madrid";
+export const DEFAULT_PANEL_MAX_DAYS_AHEAD = 90;
+export const MAX_PANEL_DAYS_AHEAD = 730;
 
 /**
  * Slugs that would clash with app routes or look official.
@@ -162,6 +167,21 @@ const brandingSchema = z.object({
   notifyEmail: z
     .union([z.literal(""), z.email("Revisa el correo")])
     .transform(emptyToNull),
+  /** Optional: when left out, the current value is kept. */
+  panelMaxDaysAhead: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((value) =>
+      value === undefined || value === "" ? undefined : Number(value),
+    )
+    .pipe(
+      z
+        .number("Escribe un número de días")
+        .int("Escribe un número entero de días")
+        .min(1, "Mínimo 1 día")
+        .max(MAX_PANEL_DAYS_AHEAD, `Máximo ${MAX_PANEL_DAYS_AHEAD} días`)
+        .optional(),
+    ),
 });
 
 export type NewTenantInput = z.input<typeof newTenantSchema>;

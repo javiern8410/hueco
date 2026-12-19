@@ -3,6 +3,7 @@ import {
   type BrandingInput,
   canManage,
   DEFAULT_BRAND_COLOR,
+  DEFAULT_PANEL_MAX_DAYS_AHEAD,
   ForbiddenError,
   InvalidTenantError,
   type Membership,
@@ -40,6 +41,7 @@ export function makeTenants(deps: {
         logoUrl: null,
         welcomeMessage: null,
         notifyEmail: null,
+        panelMaxDaysAhead: DEFAULT_PANEL_MAX_DAYS_AHEAD,
         createdAt: now,
       };
       await tenants.createWithOwner(tenant, userId, now);
@@ -65,8 +67,13 @@ export function makeTenants(deps: {
       input: BrandingInput,
     ): Promise<Tenant> {
       if (!canManage(membership.role)) throw new ForbiddenError();
-      const branding = parseBranding(input);
-      const updated: Tenant = { ...membership.tenant, ...branding };
+      const { panelMaxDaysAhead, ...branding } = parseBranding(input);
+      const updated: Tenant = {
+        ...membership.tenant,
+        ...branding,
+        panelMaxDaysAhead:
+          panelMaxDaysAhead ?? membership.tenant.panelMaxDaysAhead,
+      };
       await tenants.update(updated);
       return updated;
     },

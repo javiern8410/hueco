@@ -98,6 +98,8 @@ export const tenants = pgTable("tenants", {
   timeZone: text("time_zone").notNull(),
   welcomeMessage: text("welcome_message"),
   notifyEmail: text("notify_email"),
+  /** How many days ahead the team can book from the panel. */
+  panelMaxDaysAhead: integer("panel_max_days_ahead").notNull().default(90),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 

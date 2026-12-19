@@ -10,7 +10,6 @@ import {
   BookingNotFoundError,
   booking,
   isLocalDate,
-  STAFF_MAX_DAYS_AHEAD,
   zonedParts,
   zonedToUtc,
 } from "@/modules/scheduling";
@@ -38,7 +37,7 @@ export default async function ReschedulePage({
     });
   const tz = tenant.timeZone;
   const today = zonedParts(new Date(), tz).date;
-  const lastDay = addDays(today, STAFF_MAX_DAYS_AHEAD - 1);
+  const lastDay = addDays(today, tenant.panelMaxDaysAhead);
   const current = zonedParts(b.startsAt, tz).date;
   const asked = typeof fecha === "string" ? fecha : "";
   const date =

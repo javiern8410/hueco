@@ -26,6 +26,7 @@ export async function saveBrandingAction(
       timeZone: values.timeZone ?? "",
       welcomeMessage: values.welcomeMessage ?? "",
       notifyEmail: values.notifyEmail ?? "",
+      panelMaxDaysAhead: values.panelMaxDaysAhead ?? "",
     });
   } catch (error) {
     if (error instanceof InvalidTenantError)

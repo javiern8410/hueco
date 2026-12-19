@@ -11,7 +11,6 @@ import {
   contacts,
   eventTypes,
   isLocalDate,
-  STAFF_MAX_DAYS_AHEAD,
   zonedParts,
   zonedToUtc,
 } from "@/modules/scheduling";
@@ -45,13 +44,12 @@ export default async function NewBookingPage({
   const query = await searchParams;
   const tz = tenant.timeZone;
   const today = zonedParts(new Date(), tz).date;
-  const lastDay = addDays(today, STAFF_MAX_DAYS_AHEAD - 1);
+  const lastDay = addDays(today, tenant.panelMaxDaysAhead);
 
-  const services = await eventTypes.list(tenant.id);
+  // Hidden services cannot be booked, from the panel either.
+  const services = (await eventTypes.list(tenant.id)).filter((s) => s.active);
   const service =
-    services.find((s) => s.id === one(query.servicio)) ??
-    services.find((s) => s.active) ??
-    services[0];
+    services.find((s) => s.id === one(query.servicio)) ?? services[0];
   const asked = one(query.fecha) ?? "";
   const chosenDate =
     isLocalDate(asked) && asked >= today && asked <= lastDay ? asked : null;
@@ -99,15 +97,15 @@ export default async function NewBookingPage({
       </p>
       <PageHeader
         title="Nueva cita"
-        description="Para quien llama o viene en persona. Solo ves horas libres dentro de tu horario."
+        description={`Para quien llama o viene en persona. Horas libres dentro de tu horario, hasta ${tenant.panelMaxDaysAhead} días vista (lo cambias en Marca y ajustes).`}
       />
       {!service ? (
         <div className="card p-8 text-center">
-          <p className="font-semibold">Primero crea un servicio.</p>
+          <p className="font-semibold">No tienes servicios visibles.</p>
           <p className="mt-1 text-ink-soft">
-            Cada cita es de un servicio, con su duración.{" "}
-            <Link href="/panel/servicios/nuevo" className="link">
-              Crear un servicio
+            Cada cita es de un servicio, y los ocultos no se pueden reservar.{" "}
+            <Link href="/panel/servicios" className="link">
+              Ir a servicios
             </Link>
           </p>
         </div>
@@ -130,7 +128,6 @@ export default async function NewBookingPage({
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title} · {s.durationMinutes} min
-                    {s.active ? "" : " (oculto en tu página)"}
                   </option>
                 ))}
               </select>

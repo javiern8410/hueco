@@ -82,7 +82,6 @@ export function bookingManageUrl(bookingId: string, token: string) {
 export {
   EventTypeUnavailableError,
   InvalidStaffBookingError,
-  STAFF_MAX_DAYS_AHEAD,
   type StaffBookingField,
   type StaffBookingInput,
 } from "./application/booking";

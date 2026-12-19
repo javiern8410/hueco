@@ -29,6 +29,13 @@
       "when": 1797703450844,
       "tag": "0003_bookings_backoffice",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797721100793,
+      "tag": "0004_tenant_panel_horizon",
+      "breakpoints": true
     }
   ]
 }

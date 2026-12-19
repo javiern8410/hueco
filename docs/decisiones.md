@@ -7,12 +7,12 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-19
 
-### Citas desde el panel: horario sí, límites de la página pública no
+### Citas desde el panel: horario, servicios visibles y 90 días vista configurables
 
-- **Decisión:** el equipo solo puede dar horas libres dentro del horario de apertura y sin solapes (la misma regla y la misma restricción en la base de datos que las reservas online), pero sin la antelación mínima, con un horizonte de 366 días en lugar del del servicio y también con servicios ocultos. Las horas siguen la rejilla del servicio.
-- **Motivo:** quien coge el teléfono necesita poder dar una cita para dentro de una hora o para dentro de tres meses, pero si se salta el horario o pisa otra cita, la agenda deja de ser fiable. La antelación mínima existe para que el negocio no se entere tarde, y aquí es el propio negocio.
-- **Descartado:** permitir horas fuera de horario con un "forzar" (lo pediremos si los pilotos lo necesitan; de momento, se amplía el horario); hora libre a mano en un campo de texto (más errores y peor en móvil que tocar una hora libre).
-- **Quién:** desarrollo (se puede revisar).
+- **Decisión:** el equipo solo puede dar horas libres dentro del horario de apertura y sin solapes (la misma regla y la misma restricción en la base de datos que las reservas online) y solo de servicios visibles. No se aplica la antelación mínima. El horizonte es de 90 días por defecto y cada negocio lo cambia en "Marca y ajustes" (entre 1 y 730 días; campo `tenants.panel_max_days_ahead`, migración `0004_tenant_panel_horizon`). Una cita ya existente de un servicio que luego se oculta se puede seguir cambiando de hora. Las horas siguen la rejilla del servicio.
+- **Motivo:** quien coge el teléfono necesita poder dar una cita para dentro de una hora, pero si se salta el horario o pisa otra cita, la agenda deja de ser fiable. Javier pidió (2026-12-19) un límite de 90 días configurable por negocio y que se respeten los servicios ocultos.
+- **Descartado:** la primera versión de esta iteración (366 días fijos y servicios ocultos permitidos), cambiada a petición de Javier; permitir horas fuera de horario con un "forzar" (lo pediremos si los pilotos lo necesitan); hora libre a mano en un campo de texto (más errores y peor en móvil que tocar una hora libre).
+- **Quién:** Javier (límite y servicios ocultos); desarrollo (el resto).
 
 ### Avisos de las citas creadas o cambiadas desde el panel
 

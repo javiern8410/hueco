@@ -41,6 +41,7 @@ export default async function SettingsPage() {
           timeZone: t.timeZone,
           welcomeMessage: t.welcomeMessage ?? "",
           notifyEmail: t.notifyEmail ?? "",
+          panelMaxDaysAhead: String(t.panelMaxDaysAhead),
         }}
       />
       <section className="card mt-6 p-5">

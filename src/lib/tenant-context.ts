@@ -10,5 +10,6 @@ export async function tenantContext(tenant: Tenant): Promise<TenantContext> {
     slug: tenant.slug,
     timeZone: tenant.timeZone,
     notifyEmail: await tenants.notifyEmailOf(tenant),
+    panelMaxDaysAhead: tenant.panelMaxDaysAhead,
   };
 }

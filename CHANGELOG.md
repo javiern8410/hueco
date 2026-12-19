@@ -15,7 +15,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 - **CRM · Resumen en la ficha:** citas realizadas, próximas y canceladas, cliente desde, próxima cita o última visita.
 - **CRM · Exportar clientes a CSV** (botón "Exportar CSV", solo propietarios y administradores). Se abre bien en Excel en español: separado por punto y coma, con tildes y sin fórmulas peligrosas.
 - La búsqueda de clientes también encuentra por teléfono.
-- **CRM · Crear citas desde el panel** ("Nueva cita" en Citas y en la ficha del cliente): para quien llama o viene en persona. Se elige servicio, día y una de las horas libres dentro del horario (sin la antelación mínima ni el límite de días de la página pública), y un cliente de la lista o uno nuevo (con correo o solo teléfono). Opcionalmente le llega la confirmación por correo.
+- **CRM · Crear citas desde el panel** ("Nueva cita" en Citas y en la ficha del cliente): para quien llama o viene en persona. Se elige servicio (solo los visibles), día y una de las horas libres dentro del horario, sin la antelación mínima y hasta 90 días vista, y un cliente de la lista o uno nuevo (con correo o solo teléfono). Opcionalmente le llega la confirmación por correo.
+- **Ajustes · Días vista para citas desde el panel** (por defecto, 90): hasta cuándo puede dar cita el equipo. Cada negocio lo cambia en "Marca y ajustes".
 - **CRM · Página de cada cita** con sus detalles, de dónde vino (tu página o el panel) y lo que se puede hacer con ella.
 - **CRM · Cambiar la hora de una cita** desde el panel, entre las horas libres. Opcionalmente se avisa al cliente por correo con la hora nueva, la anterior y el enlace para cancelar.
 - **CRM · "No vino":** las citas pasadas se pueden marcar como ausencia (y deshacerlo). Las ausencias se cuentan en la ficha, en la lista de clientes y en el CSV.
@@ -26,7 +27,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 ### Cambiado
 
 - El correo del cliente pasa a ser opcional en la base de datos (migración `0002_contacts_crm`). Las reservas online lo siguen pidiendo.
-- Las citas guardan su origen, su nota interna y pueden no tener correo si el cliente solo dio teléfono (migración `0003_bookings_backoffice`).
+- Las citas guardan su origen, su nota interna y pueden no tener correo si el cliente solo dio teléfono (migración `0003_bookings_backoffice`). Los negocios guardan sus días vista del panel (migración `0004_tenant_panel_horizon`).
 - En el historial de la ficha, "Cancelada" pasa a gris y el rojo queda para "No vino". Cada cita del historial abre su página.
 - La exportación CSV añade la columna "Ausencias".
 - El estado vacío de Clientes explica cómo añadir uno a mano; si hay más de 200 clientes, avisa de que se muestran los 200 primeros.

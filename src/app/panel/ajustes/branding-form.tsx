@@ -16,6 +16,7 @@ export interface BrandingValues {
   timeZone: string;
   welcomeMessage: string;
   notifyEmail: string;
+  panelMaxDaysAhead: string;
 }
 
 /** Same rule as the server (textOnBrand): white or near-black, whichever reads better. */
@@ -123,6 +124,17 @@ export function BrandingForm({
           placeholder={ownerEmail}
           hint="Vacío: los avisos van a tu correo de acceso."
           error={errors.notifyEmail}
+        />
+        <Field
+          label="Días vista para citas desde el panel"
+          name="panelMaxDaysAhead"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={730}
+          defaultValue={v.panelMaxDaysAhead}
+          hint="Hasta cuántos días en el futuro puede dar cita tu equipo (por defecto, 90). Lo que reservan tus clientes en tu página lo decide cada servicio."
+          error={errors.panelMaxDaysAhead}
         />
         <SubmitButton>Guardar</SubmitButton>
       </form>

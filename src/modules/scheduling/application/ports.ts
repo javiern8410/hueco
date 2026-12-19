@@ -136,6 +136,8 @@ export interface TenantContext {
   readonly timeZone: string;
   /** Where the business gets its notices. */
   readonly notifyEmail: string | null;
+  /** How many days ahead the team can book from the panel. */
+  readonly panelMaxDaysAhead: number;
 }
 
 export interface Clock {

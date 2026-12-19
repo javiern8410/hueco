@@ -88,7 +88,24 @@ describe("tenants", () => {
       brandColor: "#0F766E",
       logoUrl: null,
       timeZone: "Atlantic/Canary",
+      // Not sent: the current value (90 by default) stays.
+      panelMaxDaysAhead: 90,
     });
+    const longer = await tenants.updateBranding(
+      { tenant: updated, userId: "u1", role: "owner" },
+      { ...branding, panelMaxDaysAhead: "180" },
+    );
+    expect(longer.panelMaxDaysAhead).toBe(180);
+    for (const bad of ["0", "731", "2.5", "mucho"]) {
+      await expect(
+        tenants.updateBranding(
+          { tenant, userId: "u1", role: "owner" },
+          { ...branding, panelMaxDaysAhead: bad },
+        ),
+      ).rejects.toMatchObject({
+        fields: { panelMaxDaysAhead: expect.any(String) },
+      });
+    }
     await expect(
       tenants.updateBranding(
         { tenant, userId: "u2", role: "member" },

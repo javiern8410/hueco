@@ -19,6 +19,7 @@ const tenant: TenantContext = {
   slug: "clinica-sol",
   timeZone: "Europe/Madrid",
   notifyEmail: "hola@clinica.test",
+  panelMaxDaysAhead: 90,
 };
 const now = new Date("2027-01-01T12:00:00Z");
 
@@ -191,7 +192,7 @@ describe("bookings made and managed by the team", () => {
   let typeId: string;
   beforeEach(async () => {
     ctx = setup();
-    // Hidden from the public page and with a day of notice: the team ignores both.
+    // A day of notice and a 7-day horizon online: the team uses its own rules.
     const type = await ctx.eventTypes.create(tenant.id, {
       title: "Sesión",
       slug: "sesion",
@@ -204,7 +205,7 @@ describe("bookings made and managed by the team", () => {
       minNoticeMinutes: 1440,
       maxDaysAhead: 7,
       slotIntervalMinutes: "",
-      active: false,
+      active: true,
     });
     typeId = type.id;
   });
@@ -232,6 +233,17 @@ describe("bookings made and managed by the team", () => {
     // Two months ahead, beyond the 7 days clients get.
     expect(
       await ctx.booking.staffSlots(tenant, type, "2027-03-01"),
+    ).toHaveLength(8);
+    // Beyond the business's 90 days: nothing, unless it allows more.
+    expect(await ctx.booking.staffSlots(tenant, type, "2027-04-05")).toEqual(
+      [],
+    );
+    expect(
+      await ctx.booking.staffSlots(
+        { ...tenant, panelMaxDaysAhead: 120 },
+        type,
+        "2027-04-05",
+      ),
     ).toHaveLength(8);
     // Weekend: closed.
     expect(await ctx.booking.staffSlots(tenant, type, "2027-01-02")).toEqual(
@@ -298,6 +310,31 @@ describe("bookings made and managed by the team", () => {
       expect.anything(),
       { attendee: false, business: false },
     );
+  });
+
+  it("does not book hidden services", async () => {
+    const hidden = await ctx.eventTypes.create(tenant.id, {
+      title: "Interna",
+      slug: "interna",
+      description: "",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 0,
+      maxDaysAhead: 30,
+      slotIntervalMinutes: "",
+      active: false,
+    });
+    const error = await ctx.booking
+      .bookByStaff(
+        tenant,
+        staff("2027-01-04T08:00:00.000Z", { eventTypeId: hidden.id }),
+      )
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(InvalidStaffBookingError);
+    expect(error.fields).toEqual({ eventTypeId: "Elige un servicio" });
   });
 
   it("explains what is missing", async () => {

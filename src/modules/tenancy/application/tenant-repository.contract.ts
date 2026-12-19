@@ -27,6 +27,7 @@ export function tenantRepositoryContract(
         timeZone: "Europe/Madrid",
         welcomeMessage: null,
         notifyEmail: null,
+        panelMaxDaysAhead: 90,
         createdAt: new Date("2026-12-01T10:00:00Z"),
       };
     };
@@ -69,6 +70,7 @@ export function tenantRepositoryContract(
         ...value,
         brandColor: "#E07445",
         welcomeMessage: "Hola",
+        panelMaxDaysAhead: 180,
       };
       await repository.update(updated);
       expect(await repository.findById(value.id)).toEqual(updated);

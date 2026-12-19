@@ -70,18 +70,19 @@ export interface StaffBookingInput {
   notifyAttendee: boolean;
 }
 
-/** How far ahead the team can book: further than clients, within reason. */
-export const STAFF_MAX_DAYS_AHEAD = 366;
-
 /**
- * The team books inside opening hours and never over another booking, but
- * without the online limits: no minimum notice, a longer horizon, and also
- * services hidden from the public page.
+ * The team books inside opening hours, never over another booking and only
+ * active services, without the minimum notice and up to the business's own
+ * horizon (Tenant.panelMaxDaysAhead, 90 days by default) instead of the
+ * service's.
  */
-const staffRules = (eventType: EventType): SlotRules => ({
+const staffRules = (
+  tenant: TenantContext,
+  eventType: EventType,
+): SlotRules => ({
   ...eventType,
   minNoticeMinutes: 0,
-  maxDaysAhead: STAFF_MAX_DAYS_AHEAD,
+  maxDaysAhead: tenant.panelMaxDaysAhead,
 });
 
 const isoInstant = z.iso
@@ -172,7 +173,12 @@ export function makeBooking(deps: BookingDeps) {
       busyExcept(tenant, eventType, start, end, exceptId),
     ]);
     return isSlotAvailable(
-      { schedule, rules: staffRules(eventType), busy, now: clock.now() },
+      {
+        schedule,
+        rules: staffRules(tenant, eventType),
+        busy,
+        now: clock.now(),
+      },
       start,
     );
   }
@@ -296,7 +302,7 @@ export function makeBooking(deps: BookingDeps) {
       ]);
       return computeSlots({
         schedule,
-        rules: staffRules(eventType),
+        rules: staffRules(tenant, eventType),
         busy,
         from,
         to,
@@ -310,9 +316,11 @@ export function makeBooking(deps: BookingDeps) {
       input: StaffBookingInput,
     ): Promise<Booking> {
       const fields: Partial<Record<StaffBookingField, string>> = {};
-      const eventType = input.eventTypeId
+      const found = input.eventTypeId
         ? await eventTypes.findById(tenant.id, input.eventTypeId)
         : null;
+      // Hidden services are not offered: not online, not from the panel.
+      const eventType = found?.active ? found : null;
       if (!eventType) fields.eventTypeId = "Elige un servicio";
       const parsedStart = isoInstant.safeParse(input.start);
       if (!parsedStart.success) fields.start = "Elige una hora";

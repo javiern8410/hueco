@@ -15,6 +15,7 @@ const toTenant = (row: Row): Tenant => ({
   timeZone: row.timeZone,
   welcomeMessage: row.welcomeMessage,
   notifyEmail: row.notifyEmail,
+  panelMaxDaysAhead: row.panelMaxDaysAhead,
   createdAt: row.createdAt,
 });
 

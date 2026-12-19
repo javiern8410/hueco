@@ -1,0 +1,1 @@
+ALTER TABLE "tenants" ADD COLUMN "panel_max_days_ahead" integer DEFAULT 90 NOT NULL;
