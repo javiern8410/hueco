@@ -124,8 +124,10 @@ export interface BookingNotifier {
     details: BookingDetails,
     audience: NoticeAudience,
   ): Promise<void>;
-  /** Only the attendee is told: the team made the change. */
-  bookingRescheduled(details: RescheduleDetails): Promise<void>;
+  bookingRescheduled(
+    details: RescheduleDetails,
+    audience: NoticeAudience,
+  ): Promise<void>;
 }
 
 /** What scheduling needs to know about the tenant (owned by the tenancy module). */

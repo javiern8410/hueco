@@ -270,7 +270,7 @@ describe("bookings made and managed by the team", () => {
     expect(card?.name).toBe("Carmen Ruiz");
     expect(ctx.notifier.bookingCreated).toHaveBeenCalledWith(
       expect.objectContaining({ booking: booked }),
-      { attendee: true, business: false },
+      { attendee: true, business: true },
     );
 
     // Same time again: taken. Outside hours: refused.
@@ -308,7 +308,7 @@ describe("bookings made and managed by the team", () => {
     expect(ctx.notifier.bookingCreated).toHaveBeenNthCalledWith(
       1,
       expect.anything(),
-      { attendee: false, business: false },
+      { attendee: false, business: true },
     );
   });
 
@@ -400,14 +400,19 @@ describe("bookings made and managed by the team", () => {
       expect.objectContaining({
         previousStartsAt: new Date("2027-01-04T08:00:00.000Z"),
       }),
+      { attendee: true, business: true },
     );
+    // Without telling the client, the business still gets its copy.
     await ctx.booking.reschedule(
       tenant,
       booked.id,
       "2027-01-04T12:00:00.000Z",
       false,
     );
-    expect(ctx.notifier.bookingRescheduled).toHaveBeenCalledTimes(1);
+    expect(ctx.notifier.bookingRescheduled).toHaveBeenLastCalledWith(
+      expect.anything(),
+      { attendee: false, business: true },
+    );
     await expect(
       ctx.booking.reschedule(
         { ...tenant, id: "t2" },

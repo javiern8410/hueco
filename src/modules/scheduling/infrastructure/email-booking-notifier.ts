@@ -113,11 +113,27 @@ export function createEmailBookingNotifier(
             subject: `Nueva cita: ${eventType.title} · ${booking.attendee.name}`,
             replyTo: attendeeEmail ?? undefined,
             lines: [
-              `${booking.attendee.name}${contact ? ` (${contact})` : ""} ha reservado ${eventType.title}.`,
+              booking.source === "panel"
+                ? `Se ha creado desde el panel una cita de ${eventType.title} para ${booking.attendee.name}${contact ? ` (${contact})` : ""}.`
+                : `${booking.attendee.name}${contact ? ` (${contact})` : ""} ha reservado ${eventType.title}.`,
               `Cuándo: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
               ...(booking.notes ? [`Notas: ${booking.notes}`] : []),
+              ...(booking.source === "panel"
+                ? [
+                    audience.attendee && attendeeEmail
+                      ? "Hemos enviado la confirmación al cliente."
+                      : "No hemos enviado confirmación al cliente.",
+                  ]
+                : []),
             ],
-            link: { label: "Abrir el panel", href: panelUrl },
+            link: {
+              label:
+                booking.source === "panel" ? "Abrir la cita" : "Abrir el panel",
+              href:
+                booking.source === "panel"
+                  ? `${panelUrl}/citas/${booking.id}`
+                  : panelUrl,
+            },
           }),
         );
       }
@@ -162,33 +178,55 @@ export function createEmailBookingNotifier(
       await Promise.all(tasks);
     },
 
-    async bookingRescheduled({
-      booking,
-      eventType,
-      tenant,
-      previousStartsAt,
-      previousEndsAt,
-    }) {
-      if (!booking.attendee.email) return;
+    async bookingRescheduled(
+      { booking, eventType, tenant, previousStartsAt, previousEndsAt },
+      audience,
+    ) {
+      const tasks: Promise<void>[] = [];
       const tz = booking.attendeeTimeZone;
       const where = describeLocation(eventType);
-      await send({
-        to: booking.attendee.email,
-        subject: `Cita cambiada: ${eventType.title} con ${tenant.name}`,
-        replyTo: tenant.notifyEmail ?? undefined,
-        lines: [
-          `Hola, ${booking.attendee.name}:`,
-          `${tenant.name} ha cambiado la hora de tu cita.`,
-          `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
-          `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tz)}.`,
-          ...(where ? [`Lugar: ${where}`] : []),
-          "Si no te viene bien, cancela desde el enlace o responde a este correo.",
-        ],
-        link: {
-          label: "Ver o cancelar la cita",
-          href: manageUrl(config.appUrl, booking.id, booking.manageToken),
-        },
-      });
+      if (audience.attendee && booking.attendee.email) {
+        tasks.push(
+          send({
+            to: booking.attendee.email,
+            subject: `Cita cambiada: ${eventType.title} con ${tenant.name}`,
+            replyTo: tenant.notifyEmail ?? undefined,
+            lines: [
+              `Hola, ${booking.attendee.name}:`,
+              `${tenant.name} ha cambiado la hora de tu cita.`,
+              `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+              `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tz)}.`,
+              ...(where ? [`Lugar: ${where}`] : []),
+              "Si no te viene bien, cancela desde el enlace o responde a este correo.",
+            ],
+            link: {
+              label: "Ver o cancelar la cita",
+              href: manageUrl(config.appUrl, booking.id, booking.manageToken),
+            },
+          }),
+        );
+      }
+      if (audience.business && tenant.notifyEmail) {
+        tasks.push(
+          send({
+            to: tenant.notifyEmail,
+            subject: `Cita cambiada: ${eventType.title} · ${booking.attendee.name}`,
+            lines: [
+              `Se ha cambiado desde el panel la cita de ${booking.attendee.name}.`,
+              `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
+              `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tenant.timeZone)}.`,
+              audience.attendee && booking.attendee.email
+                ? "Hemos avisado al cliente por correo."
+                : "No hemos avisado al cliente: hazlo tú si hace falta.",
+            ],
+            link: {
+              label: "Abrir la cita",
+              href: `${panelUrl}/citas/${booking.id}`,
+            },
+          }),
+        );
+      }
+      await Promise.all(tasks);
     },
   };
 }

@@ -36,7 +36,7 @@ Estimación en días de trabajo de agente, orientativa. Se revisa el orden con l
 | --- | ----------------------------------------------------------------------------------------------------------------------- | --------- |
 | 2.1 | Crear una cita a mano desde Citas o desde la ficha (`/panel/citas/nueva`): cliente existente o nuevo, solo horas libres | Hecho     |
 | 2.2 | Solo servicios visibles y hasta 90 días vista, configurable por negocio en "Marca y ajustes" (petición de Javier)       | Hecho     |
-| 2.3 | Aviso opcional al cliente por correo al crearla (si tiene correo); el negocio no recibe aviso de lo que hace él mismo   | Hecho     |
+| 2.3 | Aviso opcional al cliente por correo al crearla o cambiarla; el negocio recibe siempre copia (petición de Javier)       | Hecho     |
 | 2.4 | Página de cada cita (`/panel/citas/[id]`): detalles, origen (online o panel), cambiar hora, cancelar, asistencia y nota | Hecho     |
 | 2.5 | Reprogramar desde el panel (`/panel/citas/[id]/cambiar`), con aviso opcional al cliente con la hora nueva y la anterior | Hecho     |
 | 2.6 | Marcar una cita pasada como **"No vino"** y deshacerlo; ausencias en la ficha, en la lista de clientes y en el CSV      | Hecho     |

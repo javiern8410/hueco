@@ -16,9 +16,9 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ### Avisos de las citas creadas o cambiadas desde el panel
 
-- **Decisión:** al crear o cambiar una cita desde el panel, el aviso al cliente es opcional (marcado por defecto si tiene correo) y el negocio no recibe correo de lo que él mismo hace. Al cambiar la hora, el correo lleva la hora nueva, la anterior y el enlace para cancelar. Cancelar desde el panel sigue avisando como antes.
-- **Motivo:** el cliente que ha llamado ya sabe la hora, pero el correo le deja el enlace para cancelar y el recordatorio; el negocio no necesita un correo de su propia acción.
-- **Quién:** desarrollo.
+- **Decisión:** al crear o cambiar una cita desde el panel, el aviso al cliente es opcional (marcado por defecto si tiene correo) y el negocio recibe siempre una copia en su correo de avisos: qué se creó o cambió, la hora anterior si se cambió, si se avisó o no al cliente y el enlace a la cita. La nota interna nunca va en los correos. Cancelar desde el panel sigue avisando como antes.
+- **Motivo:** Javier pidió (2026-12-19) que el cambio llegue al correo también cuando lo hace el propio negocio: en un negocio con varias personas o con el correo de avisos en otro buzón, así todos se enteran. La primera versión no enviaba copia al negocio.
+- **Quién:** Javier.
 
 ### "No vino" como estado de la cita, nota interna aparte de la del cliente
 

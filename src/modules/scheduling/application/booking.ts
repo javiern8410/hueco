@@ -394,7 +394,8 @@ export function makeBooking(deps: BookingDeps) {
       await notify(() =>
         notifier.bookingCreated(
           { booking, eventType, tenant },
-          { attendee: input.notifyAttendee, business: false },
+          // The business always gets a copy, so the team stays informed.
+          { attendee: input.notifyAttendee, business: true },
         ),
       );
       return booking;
@@ -422,17 +423,18 @@ export function makeBooking(deps: BookingDeps) {
       if (!(await staffAvailable(tenant, eventType, moved.startsAt, id)))
         throw new SlotUnavailableError();
       await bookings.update(moved);
-      if (notifyAttendee) {
-        await notify(() =>
-          notifier.bookingRescheduled({
+      await notify(() =>
+        notifier.bookingRescheduled(
+          {
             booking: moved,
             eventType,
             tenant,
             previousStartsAt: booking.startsAt,
             previousEndsAt: booking.endsAt,
-          }),
-        );
-      }
+          },
+          { attendee: notifyAttendee, business: true },
+        ),
+      );
       return moved;
     },
 

@@ -53,6 +53,10 @@ export function RescheduleForm({
             </span>
           </span>
         </label>
+        <p className="hint">
+          A tu negocio le llega siempre una copia al correo de avisos (Marca y
+          ajustes).
+        </p>
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <SubmitButton pendingLabel="Cambiando…">

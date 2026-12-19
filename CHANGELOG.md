@@ -15,10 +15,10 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 - **CRM · Resumen en la ficha:** citas realizadas, próximas y canceladas, cliente desde, próxima cita o última visita.
 - **CRM · Exportar clientes a CSV** (botón "Exportar CSV", solo propietarios y administradores). Se abre bien en Excel en español: separado por punto y coma, con tildes y sin fórmulas peligrosas.
 - La búsqueda de clientes también encuentra por teléfono.
-- **CRM · Crear citas desde el panel** ("Nueva cita" en Citas y en la ficha del cliente): para quien llama o viene en persona. Se elige servicio (solo los visibles), día y una de las horas libres dentro del horario, sin la antelación mínima y hasta 90 días vista, y un cliente de la lista o uno nuevo (con correo o solo teléfono). Opcionalmente le llega la confirmación por correo.
+- **CRM · Crear citas desde el panel** ("Nueva cita" en Citas y en la ficha del cliente): para quien llama o viene en persona. Se elige servicio (solo los visibles), día y una de las horas libres dentro del horario, sin la antelación mínima y hasta 90 días vista, y un cliente de la lista o uno nuevo (con correo o solo teléfono). Opcionalmente le llega la confirmación por correo; al negocio le llega siempre una copia al correo de avisos.
 - **Ajustes · Días vista para citas desde el panel** (por defecto, 90): hasta cuándo puede dar cita el equipo. Cada negocio lo cambia en "Marca y ajustes".
 - **CRM · Página de cada cita** con sus detalles, de dónde vino (tu página o el panel) y lo que se puede hacer con ella.
-- **CRM · Cambiar la hora de una cita** desde el panel, entre las horas libres. Opcionalmente se avisa al cliente por correo con la hora nueva, la anterior y el enlace para cancelar.
+- **CRM · Cambiar la hora de una cita** desde el panel, entre las horas libres. Opcionalmente se avisa al cliente por correo con la hora nueva, la anterior y el enlace para cancelar; el negocio recibe siempre una copia.
 - **CRM · "No vino":** las citas pasadas se pueden marcar como ausencia (y deshacerlo). Las ausencias se cuentan en la ficha, en la lista de clientes y en el CSV.
 - **CRM · Nota interna por cita** (lo que se hizo en la sesión): se ve en las citas pasadas y en el historial de la ficha. Nunca se envía al cliente.
 - **Desarrollo · Base de datos local sin Docker** (`pnpm db:local`, PGlite; los datos se guardan en `.local-db/`).
