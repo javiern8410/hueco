@@ -401,6 +401,13 @@ export function makeBooking(deps: BookingDeps) {
       return booking;
     },
 
+    /**
+     * Upcoming bookings of a service, to warn before hiding it: hiding stops
+     * new bookings but keeps these.
+     */
+    pendingForEventType: (tenantId: string, eventTypeId: string) =>
+      bookings.countPending(tenantId, eventTypeId, clock.now()),
+
     /** A booking of the tenant, with its service, for the panel. */
     async get(tenant: TenantContext, id: string) {
       const booking = await bookingInTenant(tenant, id);

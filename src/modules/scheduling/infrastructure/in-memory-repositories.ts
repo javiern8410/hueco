@@ -114,6 +114,14 @@ export function createInMemoryRepositories() {
         )
         .slice(0, limit)
         .map(withTitle),
+    countPending: async (tenantId, eventTypeId, now) =>
+      [...bookingRows.values()].filter(
+        (b) =>
+          b.tenantId === tenantId &&
+          b.eventTypeId === eventTypeId &&
+          b.status === "confirmed" &&
+          b.endsAt > now,
+      ).length,
     listByContact: async (tenantId, contactId) =>
       [...bookingRows.values()]
         .filter((b) => b.tenantId === tenantId && b.contactId === contactId)

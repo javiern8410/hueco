@@ -286,6 +286,10 @@ export function schedulingRepositoriesContract(
       expect(cancelledList.map((b) => b.id)).toEqual([cancelled.id]);
       expect(cancelledList[0].cancelReason).toBe("Enfermo");
 
+      // Pending = confirmed and not ended: next and later, not past or cancelled.
+      expect(await repos.bookings.countPending(tenant, type.id, now)).toBe(2);
+      expect(await repos.bookings.countPending(other, type.id, now)).toBe(0);
+
       expect(await repos.bookings.findById(next.id)).toEqual(next);
       expect(await repos.bookings.findInTenant(tenant, next.id)).toEqual(next);
       expect(await repos.bookings.findInTenant(other, next.id)).toBeNull();

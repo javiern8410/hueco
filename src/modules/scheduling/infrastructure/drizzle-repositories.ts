@@ -291,6 +291,20 @@ export const drizzleBookingRepository: BookingRepository = {
       .limit(limit);
     return rows.map(toListItem);
   },
+  async countPending(tenantId, eventTypeId, now) {
+    const [row] = await db()
+      .select({ value: sql<number>`count(*)` })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.tenantId, tenantId),
+          eq(bookings.eventTypeId, eventTypeId),
+          eq(bookings.status, "confirmed"),
+          gt(bookings.endsAt, now),
+        ),
+      );
+    return Number(row?.value ?? 0);
+  },
   async listByContact(tenantId, contactId) {
     const rows = await db()
       .select(withTitle)

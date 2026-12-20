@@ -64,6 +64,12 @@ export interface BookingRepository {
     tenantId: string,
     contactId: string,
   ): Promise<BookingListItem[]>;
+  /** Confirmed bookings of a service that have not ended yet. */
+  countPending(
+    tenantId: string,
+    eventTypeId: string,
+    now: Date,
+  ): Promise<number>;
 }
 
 export interface ContactListOptions {

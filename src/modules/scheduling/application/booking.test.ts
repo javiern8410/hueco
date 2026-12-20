@@ -312,6 +312,16 @@ describe("bookings made and managed by the team", () => {
     );
   });
 
+  it("counts a service's pending bookings, which survive hiding it", async () => {
+    await ctx.booking.bookByStaff(tenant, staff("2027-01-04T08:00:00.000Z"));
+    await ctx.booking.bookByStaff(tenant, staff("2027-01-04T09:00:00.000Z"));
+    expect(await ctx.booking.pendingForEventType(tenant.id, typeId)).toBe(2);
+    const type = await ctx.eventTypes.get(tenant.id, typeId);
+    await ctx.repos.eventTypes.save({ ...type, active: false });
+    expect(await ctx.booking.pendingForEventType(tenant.id, typeId)).toBe(2);
+    expect(await ctx.booking.pendingForEventType("t2", typeId)).toBe(0);
+  });
+
   it("does not book hidden services", async () => {
     const hidden = await ctx.eventTypes.create(tenant.id, {
       title: "Interna",

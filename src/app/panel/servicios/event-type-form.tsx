@@ -54,9 +54,12 @@ const initial: EventTypeFormState = { status: "idle" };
 export function EventTypeForm({
   defaults,
   publicBase,
+  pendingBookings = 0,
 }: {
   defaults: EventTypeFormValues;
   publicBase: string;
+  /** Upcoming bookings of this service (when editing), to warn before hiding. */
+  pendingBookings?: number;
 }) {
   const [state, action] = useActionState(saveEventTypeAction, initial);
   const v = { ...defaults, ...(state.values ?? {}) } as Record<
@@ -68,6 +71,13 @@ export function EventTypeForm({
     str("locationType") || "in_person",
   );
   const errors = state.fields ?? {};
+  const [visible, setVisible] = useState(
+    v.active === true || v.active === "on",
+  );
+  const citas =
+    pendingBookings === 1
+      ? "1 cita pendiente"
+      : `${pendingBookings} citas pendientes`;
   const location = locationLabels[locationType] ?? locationLabels.in_person;
 
   return (
@@ -198,11 +208,26 @@ export function EventTypeForm({
           <input
             type="checkbox"
             name="active"
-            defaultChecked={v.active === true || v.active === "on"}
+            checked={visible}
+            onChange={(event) => setVisible(event.target.checked)}
             className="size-5"
           />
           Visible en mi página
         </label>
+        {!visible && pendingBookings > 0 ? (
+          <div
+            role="alert"
+            className="col-span-full rounded-lg bg-sun-100 px-4 py-3 text-sm text-ink"
+          >
+            <p className="font-semibold">Este servicio tiene {citas}.</p>
+            <p className="mt-1">
+              Si lo ocultas, nadie podrá reservarlo: ni tus clientes en tu
+              página ni tu equipo desde el panel. Las {citas} no se cancelan:
+              siguen en tu agenda y puedes cambiarlas de hora o cancelarlas una
+              a una desde Citas.
+            </p>
+          </div>
+        ) : null}
       </fieldset>
 
       <div className="flex gap-3">
