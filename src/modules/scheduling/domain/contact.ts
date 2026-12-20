@@ -11,8 +11,27 @@ export interface Contact {
   readonly notes: string | null;
   /** Free labels chosen by the business ("Bono 10", "Prefiere tardes"). */
   readonly tags: readonly string[];
+  /** Consent to marketing emails, apart from booking notices (LSSI-CE art. 21). */
+  readonly marketingConsent: MarketingConsent;
   readonly createdAt: Date;
 }
+
+export interface MarketingConsent {
+  readonly given: boolean;
+  /** When it was given or withdrawn. Null if never asked. */
+  readonly at: Date | null;
+  /** online: ticked when booking; panel: recorded by the team. */
+  readonly source: "online" | "panel" | null;
+}
+
+/** Name kept on the bookings of an erased client. */
+export const ERASED_NAME = "Cliente eliminado";
+
+export const NO_CONSENT: MarketingConsent = {
+  given: false,
+  at: null,
+  source: null,
+};
 
 export interface ContactSummary extends Contact {
   /** Confirmed bookings, past and upcoming. */
@@ -39,6 +58,29 @@ export class ContactNotFoundError extends Error {
 }
 
 /** Another contact of the same tenant already uses this email. */
+/** Erasing needs the client's name typed back, so it is never a slip. */
+export class ErasureNotConfirmedError extends Error {
+  constructor() {
+    super("Erasure not confirmed");
+    this.name = "ErasureNotConfirmedError";
+  }
+}
+
+/** Pending bookings are cancelled first, one by one, telling the client. */
+export class ContactHasPendingBookingsError extends Error {
+  constructor(readonly pending: number) {
+    super(`Contact has ${pending} pending bookings`);
+    this.name = "ContactHasPendingBookingsError";
+  }
+}
+
+export class InvalidMergeError extends Error {
+  constructor() {
+    super("Pick another card of this business");
+    this.name = "InvalidMergeError";
+  }
+}
+
 export class ContactEmailTakenError extends Error {
   constructor(readonly existingId: string | null = null) {
     super("Contact email already in use");
@@ -121,4 +163,58 @@ export function parseContactDetails(
     fields[key] ??= issue.message;
   }
   return { ok: false, fields };
+}
+
+/**
+ * The card that results from merging `remove` into `keep`: keep's data wins,
+ * the gaps are filled from the other card, tags are joined and notes appended.
+ * Consent follows the latest decision recorded on either card.
+ */
+export function mergeContacts(keep: Contact, remove: Contact): Contact {
+  const notes = [keep.notes, remove.notes]
+    .filter((n): n is string => Boolean(n?.trim()))
+    .join("\n\n")
+    .slice(0, MAX_NOTES_LENGTH);
+  const decisions = [keep.marketingConsent, remove.marketingConsent].filter(
+    (c) => c.at !== null,
+  );
+  const latest = decisions.sort(
+    (a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0),
+  )[0];
+  return {
+    ...keep,
+    email: keep.email ?? remove.email,
+    phone: keep.phone ?? remove.phone,
+    notes: notes || null,
+    tags: normalizeTags([...keep.tags, ...remove.tags]),
+    marketingConsent: latest ?? NO_CONSENT,
+    createdAt: new Date(
+      Math.min(remove.createdAt.getTime(), keep.createdAt.getTime()),
+    ),
+  };
+}
+
+/** Typing the client's name confirms erasing them (case and spaces aside). */
+export function confirmsErasure(typed: string, name: string): boolean {
+  const norm = (value: string) =>
+    value.replace(/\s+/g, " ").trim().toLocaleLowerCase("es");
+  return norm(typed) !== "" && norm(typed) === norm(name);
+}
+
+/** Cards that look like the same person: same email, phone digits or name. */
+export function likelyDuplicate(a: Contact, b: Contact): boolean {
+  const digits = (phone: string | null) =>
+    phone ? phone.replace(/\D/g, "").slice(-9) : "";
+  const name = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  return (
+    (a.email !== null && a.email === b.email) ||
+    (digits(a.phone).length >= 9 && digits(a.phone) === digits(b.phone)) ||
+    name(a.name) === name(b.name)
+  );
 }

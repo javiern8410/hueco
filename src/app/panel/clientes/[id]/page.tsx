@@ -4,10 +4,17 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
 import { formatShortDateTime } from "@/lib/format";
-import { ContactNotFoundError, contacts } from "@/modules/scheduling";
+import {
+  ACTIVITY_LABELS,
+  ContactNotFoundError,
+  contacts,
+} from "@/modules/scheduling";
+import { canManage } from "@/modules/tenancy";
 import { statusOf } from "../../citas/status";
 import { PageHeader } from "../../page-header";
+import { setConsentAction } from "../actions";
 import { NotesForm } from "../notes-form";
+import { EraseForm } from "./erase-form";
 
 export const metadata: Metadata = { title: "Ficha de cliente" };
 
@@ -26,19 +33,24 @@ export default async function ContactPage({
   await connection();
   const { membership } = await requireMembership();
   const { id } = await params;
-  const { guardado } = await searchParams;
-  const { contact, bookings } = await contacts
-    .get(membership.tenant.id, id)
+  const { guardado, fusionada } = await searchParams;
+  const tenantId = membership.tenant.id;
+  const { contact, bookings, activity } = await contacts
+    .get(tenantId, id)
     .catch((error) => {
       if (error instanceof ContactNotFoundError) notFound();
       throw error;
     });
+  const manager = canManage(membership.role);
+  const duplicates = manager ? await contacts.duplicatesOf(tenantId, id) : [];
   const tz = membership.tenant.timeZone;
   const now = new Date();
 
   const confirmed = bookings.filter((b) => b.status === "confirmed");
   const done = confirmed.filter((b) => b.startsAt <= now);
   const upcoming = confirmed.filter((b) => b.startsAt > now);
+  const pending = confirmed.filter((b) => b.endsAt > now).length;
+  const consent = contact.marketingConsent;
   const noShows = bookings.filter((b) => b.status === "no_show").length;
   const cancelled = bookings.filter((b) => b.status === "cancelled").length;
   const lastVisit = done[0]?.startsAt ?? null; // history is newest first
@@ -107,6 +119,39 @@ export default async function ContactPage({
           Datos guardados.
         </p>
       ) : null}
+      {fusionada ? (
+        <p
+          role="status"
+          className="mb-4 rounded-lg bg-mint-100 px-3 py-2 text-sm text-success"
+        >
+          Fichas fusionadas. Todas sus citas están ahora en esta ficha.
+        </p>
+      ) : null}
+      {duplicates.length > 0 ? (
+        <div
+          role="note"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sun-100 px-4 py-3 text-sm"
+        >
+          <p>
+            Puede que esta persona tenga otra ficha:{" "}
+            {duplicates.map((d, i) => (
+              <span key={d.id}>
+                {i > 0 ? ", " : null}
+                <Link href={`/panel/clientes/${d.id}`} className="link">
+                  {d.name}
+                </Link>
+              </span>
+            ))}
+            .
+          </p>
+          <Link
+            href={`/panel/clientes/${contact.id}/fusionar`}
+            className="btn btn-secondary btn-sm"
+          >
+            Revisar y fusionar
+          </Link>
+        </div>
+      ) : null}
       {contact.tags.length > 0 ? (
         <ul
           aria-label="Etiquetas"
@@ -145,7 +190,7 @@ export default async function ContactPage({
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <section className="card p-5">
+        <section className="card self-start p-5">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl">Historial de citas</h2>
             <p className="text-sm text-ink-soft">
@@ -190,10 +235,128 @@ export default async function ContactPage({
             </ul>
           )}
         </section>
-        <section className="card p-5">
-          <NotesForm id={contact.id} notes={contact.notes ?? ""} />
-        </section>
+        <div className="space-y-6">
+          <section className="card p-5">
+            <NotesForm id={contact.id} notes={contact.notes ?? ""} />
+          </section>
+
+          <section className="card p-5" aria-labelledby="consent-title">
+            <h2 id="consent-title" className="text-lg">
+              Comunicaciones comerciales
+            </h2>
+            <p className="mt-2 text-sm">
+              {consent.given ? (
+                <>
+                  <span className="badge badge-success">Acepta</span>{" "}
+                  {consent.at
+                    ? `desde el ${day.format(consent.at)}, ${consent.source === "online" ? "al reservar online" : "registrado por tu equipo"}.`
+                    : null}
+                </>
+              ) : (
+                <>
+                  <span className="badge badge-muted">No acepta</span>{" "}
+                  {consent.at
+                    ? `Retirado el ${day.format(consent.at)}.`
+                    : "No ha dado permiso."}
+                </>
+              )}
+            </p>
+            <form action={setConsentAction} className="mt-3">
+              <input type="hidden" name="id" value={contact.id} />
+              <input
+                type="hidden"
+                name="given"
+                value={consent.given ? "0" : "1"}
+              />
+              <button type="submit" className="btn btn-secondary btn-sm">
+                {consent.given
+                  ? "Registrar que se da de baja"
+                  : "Registrar que acepta"}
+              </button>
+            </form>
+            <p className="hint mt-2">
+              Novedades, ofertas o boletines solo a quien acepta. Regístralo
+              solo si el cliente te lo ha dicho. Los avisos de sus citas le
+              llegan siempre.
+            </p>
+          </section>
+
+          <section className="card p-5" aria-labelledby="activity-title">
+            <h2 id="activity-title" className="text-lg">
+              Actividad
+            </h2>
+            {activity.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-soft">
+                Aquí verás quién crea, cambia o cancela algo de este cliente.
+              </p>
+            ) : (
+              <ol className="mt-2 divide-y divide-line text-sm">
+                {activity.map((entry) => (
+                  <li key={entry.id} className="py-2">
+                    <p>
+                      <strong>{ACTIVITY_LABELS[entry.action]}</strong>
+                      {entry.detail ? ` · ${entry.detail}` : null}
+                    </p>
+                    <p className="text-ink-soft">
+                      {formatShortDateTime(entry.createdAt, tz)} ·{" "}
+                      {entry.actor?.name ?? "El cliente"}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       </div>
+
+      {manager ? (
+        <details className="card mt-10 p-5">
+          <summary className="cursor-pointer font-semibold">
+            Datos y privacidad
+          </summary>
+          <div className="mt-3 grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="font-semibold">Fusionar con otra ficha</h3>
+              <p className="mt-1 text-sm text-ink-soft">
+                Si esta persona está dos veces (por ejemplo, una ficha con
+                correo y otra solo con teléfono), júntalas en una.
+              </p>
+              <Link
+                href={`/panel/clientes/${contact.id}/fusionar`}
+                className="btn btn-secondary btn-sm mt-3"
+              >
+                Elegir la otra ficha
+              </Link>
+            </div>
+            <div>
+              <h3 className="font-semibold text-danger">
+                Eliminar cliente y sus datos
+              </h3>
+              <p className="mt-1 text-sm text-ink-soft">
+                Para cuando el cliente pide que borres sus datos. Se borran la
+                ficha, las notas y la actividad. Sus citas pasadas se quedan sin
+                nombre, correo, teléfono ni notas, para que tus cifras cuadren.
+                No se puede deshacer.
+              </p>
+              {pending > 0 ? (
+                <p
+                  role="note"
+                  className="mt-3 rounded-lg bg-sun-100 px-3 py-2 text-sm"
+                >
+                  Tiene{" "}
+                  {pending === 1
+                    ? "1 cita pendiente"
+                    : `${pending} citas pendientes`}
+                  . Cancélalas primero desde el historial de arriba (el cliente
+                  recibe el aviso) y luego vuelve aquí.
+                </p>
+              ) : (
+                <EraseForm id={contact.id} name={contact.name} />
+              )}
+            </div>
+          </div>
+        </details>
+      ) : null}
     </>
   );
 }

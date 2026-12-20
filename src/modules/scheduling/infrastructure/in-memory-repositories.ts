@@ -1,13 +1,19 @@
 import type {
+  ActivityRepository,
   BookingListItem,
   BookingRepository,
   ContactRepository,
   EventTypeRepository,
   ScheduleRepository,
 } from "../application/ports";
+import type { ActivityEntry } from "../domain/activity";
 import type { WeeklySchedule } from "../domain/availability";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
-import { type Contact, ContactEmailTakenError } from "../domain/contact";
+import {
+  type Contact,
+  ContactEmailTakenError,
+  ERASED_NAME,
+} from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 
 /** In-memory adapters for unit tests. They share state like one database. */
@@ -16,6 +22,7 @@ export function createInMemoryRepositories() {
   const scheduleRows = new Map<string, WeeklySchedule>();
   const bookingRows = new Map<string, Booking>();
   const contactRows = new Map<string, Contact>();
+  const activityRows: ActivityEntry[] = [];
 
   const withTitle = (booking: Booking): BookingListItem => ({
     ...booking,
@@ -217,6 +224,40 @@ export function createInMemoryRepositories() {
       if (found?.tenantId === tenantId)
         contactRows.set(id, { ...found, notes });
     },
+    setConsent: async (tenantId, id, consent) => {
+      const found = contactRows.get(id);
+      if (found?.tenantId === tenantId)
+        contactRows.set(id, { ...found, marketingConsent: consent });
+    },
+    merge: async (tenantId, merged, removeId) => {
+      const removed = contactRows.get(removeId);
+      if (removed?.tenantId !== tenantId) return;
+      for (const b of bookingRows.values())
+        if (b.tenantId === tenantId && b.contactId === removeId)
+          bookingRows.set(b.id, { ...b, contactId: merged.id });
+      activityRows.forEach((entry, i) => {
+        if (entry.tenantId === tenantId && entry.contactId === removeId)
+          activityRows[i] = { ...entry, contactId: merged.id };
+      });
+      contactRows.delete(removeId);
+      contactRows.set(merged.id, merged);
+    },
+    erase: async (tenantId, id) => {
+      if (contactRows.get(id)?.tenantId !== tenantId) return;
+      for (const b of bookingRows.values())
+        if (b.tenantId === tenantId && b.contactId === id)
+          bookingRows.set(b.id, {
+            ...b,
+            contactId: null,
+            attendee: { name: ERASED_NAME, email: null, phone: null },
+            notes: null,
+            internalNote: null,
+            cancelReason: null,
+          });
+      for (let i = activityRows.length - 1; i >= 0; i--)
+        if (activityRows[i].contactId === id) activityRows.splice(i, 1);
+      contactRows.delete(id);
+    },
     listTags: async (tenantId) => {
       const tags = new Map<
         string,
@@ -240,5 +281,16 @@ export function createInMemoryRepositories() {
     },
   };
 
-  return { eventTypes, schedules, bookings, contacts };
+  const activity: ActivityRepository = {
+    record: async (entry) => {
+      activityRows.push(entry);
+    },
+    listByContact: async (tenantId, contactId, limit) =>
+      activityRows
+        .filter((e) => e.tenantId === tenantId && e.contactId === contactId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit),
+  };
+
+  return { eventTypes, schedules, bookings, contacts, activity };
 }

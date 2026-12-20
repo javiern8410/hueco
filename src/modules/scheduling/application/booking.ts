@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type ActivityAction, formatWhen } from "../domain/activity";
 import { defaultSchedule } from "../domain/availability";
 import {
   type Booking,
@@ -15,6 +16,7 @@ import {
 import {
   type Contact,
   type ContactField,
+  NO_CONSENT,
   parseContactDetails,
 } from "../domain/contact";
 import type { EventType } from "../domain/event-type";
@@ -26,6 +28,7 @@ import {
   zonedToUtc,
 } from "../domain/time";
 import type {
+  ActivityRepository,
   BookingNotifier,
   BookingRepository,
   Clock,
@@ -94,6 +97,7 @@ export interface BookingDeps {
   schedules: ScheduleRepository;
   bookings: BookingRepository;
   contacts: ContactRepository;
+  activity: ActivityRepository;
   notifier: BookingNotifier;
   clock: Clock;
   ids: IdGenerator;
@@ -103,6 +107,34 @@ export interface BookingDeps {
 
 export function makeBooking(deps: BookingDeps) {
   const { eventTypes, schedules, bookings, contacts, notifier, clock } = deps;
+
+  /** Adds an entry to the client's activity. Bookings of erased clients have none. */
+  async function log(
+    tenant: TenantContext,
+    booking: Booking,
+    action: ActivityAction,
+    detail: string,
+  ) {
+    if (!booking.contactId) return;
+    await deps.activity.record({
+      id: deps.ids.next(),
+      tenantId: tenant.id,
+      contactId: booking.contactId,
+      actor: tenant.actor ?? null,
+      action,
+      detail,
+      createdAt: clock.now(),
+    });
+  }
+
+  /** For the log only: a deleted service must not block the action. */
+  const titleOf = async (tenant: TenantContext, booking: Booking) =>
+    (await eventTypes.findById(tenant.id, booking.eventTypeId))?.title ??
+    "Cita";
+
+  /** "Sesión · lun 4 ene, 9:00", in the business's time zone. */
+  const describe = (tenant: TenantContext, title: string, at: Date) =>
+    `${title} · ${formatWhen(at, tenant.timeZone)}`;
 
   async function scheduleOf(tenant: TenantContext) {
     return (
@@ -247,8 +279,17 @@ export function makeBooking(deps: BookingDeps) {
         phone: request.phone,
         notes: null,
         tags: [],
+        marketingConsent: NO_CONSENT,
         createdAt: now,
       });
+      // Not ticking it is not a withdrawal: only a "yes" is recorded here.
+      if (request.marketingConsent && !contact.marketingConsent.given) {
+        await contacts.setConsent(tenant.id, contact.id, {
+          given: true,
+          at: now,
+          source: "online",
+        });
+      }
 
       const booking: Booking = {
         id: deps.ids.next(),
@@ -273,6 +314,15 @@ export function makeBooking(deps: BookingDeps) {
         createdAt: now,
       };
       await bookings.create(booking);
+      await log(
+        tenant,
+        booking,
+        "booked_online",
+        describe(tenant, eventType.title, booking.startsAt),
+      );
+      if (request.marketingConsent && !contact.marketingConsent.given) {
+        await log(tenant, booking, "consent_given", "Al reservar online");
+      }
       await notify(() =>
         notifier.bookingCreated(
           { booking, eventType, tenant },
@@ -359,9 +409,19 @@ export function makeBooking(deps: BookingDeps) {
             tenantId: tenant.id,
             ...details,
             notes: null,
+            marketingConsent: NO_CONSENT,
             createdAt: now,
           };
           await contacts.create(existing);
+          await deps.activity.record({
+            id: deps.ids.next(),
+            tenantId: tenant.id,
+            contactId: existing.id,
+            actor: tenant.actor ?? null,
+            action: "contact_created",
+            detail: "Al dar una cita en el panel",
+            createdAt: now,
+          });
         }
       }
       if (!existing) throw new InvalidStaffBookingError(fields);
@@ -391,6 +451,12 @@ export function makeBooking(deps: BookingDeps) {
         createdAt: now,
       };
       await bookings.create(booking);
+      await log(
+        tenant,
+        booking,
+        "booking_created",
+        describe(tenant, eventType.title, booking.startsAt),
+      );
       await notify(() =>
         notifier.bookingCreated(
           { booking, eventType, tenant },
@@ -430,6 +496,12 @@ export function makeBooking(deps: BookingDeps) {
       if (!(await staffAvailable(tenant, eventType, moved.startsAt, id)))
         throw new SlotUnavailableError();
       await bookings.update(moved);
+      await log(
+        tenant,
+        moved,
+        "booking_rescheduled",
+        `${eventType.title} · de ${formatWhen(booking.startsAt, tenant.timeZone)} a ${formatWhen(moved.startsAt, tenant.timeZone)}`,
+      );
       await notify(() =>
         notifier.bookingRescheduled(
           {
@@ -447,18 +519,31 @@ export function makeBooking(deps: BookingDeps) {
 
     /** The client did not come. */
     async markNoShow(tenant: TenantContext, id: string): Promise<Booking> {
-      const updated = markNoShow(
-        await bookingInTenant(tenant, id),
-        clock.now(),
-      );
+      const booking = await bookingInTenant(tenant, id);
+      const updated = markNoShow(booking, clock.now());
       await bookings.update(updated);
+      const title = await titleOf(tenant, booking);
+      await log(
+        tenant,
+        updated,
+        "booking_no_show",
+        describe(tenant, title, booking.startsAt),
+      );
       return updated;
     },
 
     /** Undo "did not come". */
     async markAttended(tenant: TenantContext, id: string): Promise<Booking> {
-      const updated = markAttended(await bookingInTenant(tenant, id));
+      const booking = await bookingInTenant(tenant, id);
+      const updated = markAttended(booking);
       await bookings.update(updated);
+      const title = await titleOf(tenant, booking);
+      await log(
+        tenant,
+        updated,
+        "booking_attended",
+        describe(tenant, title, booking.startsAt),
+      );
       return updated;
     },
 
@@ -469,7 +554,16 @@ export function makeBooking(deps: BookingDeps) {
     ): Promise<Booking> {
       const booking = await bookingInTenant(tenant, id);
       const updated = { ...booking, internalNote: normalizeInternalNote(note) };
+      if (updated.internalNote === booking.internalNote) return booking;
       await bookings.update(updated);
+      const title = await titleOf(tenant, booking);
+      // That it changed, not what it says.
+      await log(
+        tenant,
+        updated,
+        "booking_note",
+        describe(tenant, title, booking.startsAt),
+      );
       return updated;
     },
 
@@ -520,6 +614,13 @@ export function makeBooking(deps: BookingDeps) {
     const cancelled = cancelBooking(booking, clock.now(), reason);
     await bookings.update(cancelled);
     const eventType = await eventTypes.findById(tenant.id, booking.eventTypeId);
+    await log(
+      tenant,
+      cancelled,
+      "booking_cancelled",
+      describe(tenant, eventType?.title ?? "Cita", booking.startsAt) +
+        (tenant.actor ? "" : " · por el cliente"),
+    );
     if (eventType) {
       await notify(() =>
         notifier.bookingCancelled(

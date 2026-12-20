@@ -100,6 +100,54 @@ describe("booking flow", () => {
     expect(after).toHaveLength(7);
   });
 
+  it("records marketing consent only when ticked, and logs the booking", async () => {
+    const first = await ctx.booking.book(tenant, "visita", {
+      ...request("2027-01-04T08:00:00.000Z"),
+      marketingConsent: true,
+    });
+    const contactId = first.contactId ?? "";
+    const saved = await ctx.repos.contacts.findById(tenant.id, contactId);
+    expect(saved?.marketingConsent).toEqual({
+      given: true,
+      at: now,
+      source: "online",
+    });
+    // Booking again without ticking it keeps the earlier "yes".
+    await ctx.booking.book(
+      tenant,
+      "visita",
+      request("2027-01-04T10:00:00.000Z"),
+    );
+    const again = await ctx.repos.contacts.findById(tenant.id, contactId);
+    expect(again?.marketingConsent.given).toBe(true);
+
+    const log = await ctx.repos.activity.listByContact(
+      tenant.id,
+      contactId,
+      10,
+    );
+    expect(log.map((e) => [e.action, e.actor])).toEqual(
+      expect.arrayContaining([
+        ["booked_online", null],
+        ["consent_given", null],
+      ]),
+    );
+    expect(log.find((e) => e.action === "booked_online")?.detail).toBe(
+      "Primera visita · lun 4 ene, 09:00",
+    );
+
+    // The team cancels: the log names who.
+    await ctx.booking.cancelByTenant(
+      { ...tenant, actor: { userId: "u1", name: "Javi" } },
+      first.id,
+      null,
+    );
+    const cancelled = (
+      await ctx.repos.activity.listByContact(tenant.id, contactId, 10)
+    ).find((e) => e.action === "booking_cancelled");
+    expect(cancelled?.actor?.name).toBe("Javi");
+  });
+
   it("refuses a taken slot, a slot outside hours and inactive services", async () => {
     await ctx.booking.book(
       tenant,

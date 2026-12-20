@@ -64,9 +64,21 @@ export function BookingForm(props: {
         defaultValue={v.notes}
         error={errors.notes}
       />
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="marketingConsent"
+          defaultChecked={v.marketingConsent === "on"}
+          className="mt-0.5 size-5 shrink-0"
+        />
+        <span>
+          Quiero recibir novedades y ofertas de {props.tenantName} por correo.
+          Es opcional y puedo darme de baja cuando quiera.
+        </span>
+      </label>
       <p className="hint">
-        {props.tenantName} usará estos datos solo para gestionar tu cita y
-        avisarte de cambios.
+        {props.tenantName} usará estos datos para gestionar tu cita y avisarte
+        de cambios y, solo si marcas la casilla, para enviarte novedades.
       </p>
       <SubmitButton
         className="btn btn-primary w-full"

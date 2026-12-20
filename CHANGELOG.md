@@ -9,6 +9,11 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **CRM · Eliminar un cliente y sus datos** (derecho de supresión), en "Datos y privacidad" de la ficha: se escribe su nombre para confirmar. Se borran la ficha, las notas y la actividad; sus citas pasadas se quedan sin datos personales para que las cifras cuadren. Si tiene citas pendientes, hay que cancelarlas antes. Solo propietarios y administradores.
+- **CRM · Fusionar fichas duplicadas:** la ficha avisa si hay otra parecida (mismo correo, teléfono o nombre). Se ve cómo quedará antes de confirmar; las citas y la actividad pasan a la ficha que se queda.
+- **CRM · Permiso para comunicaciones comerciales:** casilla opcional y sin marcar en la reserva online, y botón en la ficha para registrar lo que el cliente diga al equipo. Se guardan la fecha y el origen, y sale en el CSV. Los avisos de las citas no dependen de él.
+- **CRM · Actividad en la ficha:** quién creó, cambió, canceló o marcó cada cosa y cuándo (una persona del equipo o el propio cliente).
+
 - **CRM · Alta de clientes desde el panel** (`/panel/clientes/nuevo`): nombre, correo, teléfono, etiquetas y notas. Para quien llama o viene sin reservar online. Basta con el correo o el teléfono.
 - **CRM · Editar los datos de un cliente** desde su ficha ("Editar datos"), con aviso si el correo ya está en otra ficha y enlace a ella.
 - **CRM · Etiquetas de cliente** ("Bono 10", "VIP"…): se escriben separadas por comas, se ven en la lista y en la ficha, y la lista se filtra por etiqueta con un toque. Hasta 10 por cliente, de 30 caracteres.
@@ -28,7 +33,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 ### Cambiado
 
 - El correo del cliente pasa a ser opcional en la base de datos (migración `0002_contacts_crm`). Las reservas online lo siguen pidiendo.
-- Las citas guardan su origen, su nota interna y pueden no tener correo si el cliente solo dio teléfono (migración `0003_bookings_backoffice`). Los negocios guardan sus días vista del panel (migración `0004_tenant_panel_horizon`).
+- Las citas guardan su origen, su nota interna y pueden no tener correo si el cliente solo dio teléfono (migración `0003_bookings_backoffice`). Los negocios guardan sus días vista del panel (migración `0004_tenant_panel_horizon`). Permiso comercial de cada cliente y tabla de actividad (migración `0005_contact_privacy`).
 - En el historial de la ficha, "Cancelada" pasa a gris y el rojo queda para "No vino". Cada cita del historial abre su página.
 - La exportación CSV añade la columna "Ausencias".
 - El estado vacío de Clientes explica cómo añadir uno a mano; si hay más de 200 clientes, avisa de que se muestran los 200 primeros.

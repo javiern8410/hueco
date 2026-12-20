@@ -42,6 +42,7 @@ export async function bookAction(
         notes: values.notes ?? "",
         start: values.start ?? "",
         timeZone: values.timeZone ?? "",
+        marketingConsent: values.marketingConsent === "on",
       },
     );
     id = created.id;

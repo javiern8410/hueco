@@ -1,9 +1,11 @@
+import type { ActivityEntry, Actor } from "../domain/activity";
 import type { WeeklySchedule } from "../domain/availability";
 import type { Booking } from "../domain/booking";
 import type {
   Contact,
   ContactDetails,
   ContactSummary,
+  MarketingConsent,
 } from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 import type { BusyInterval } from "../domain/slots";
@@ -101,6 +103,32 @@ export interface ContactRepository {
   ): Promise<void>;
   /** Every tag in use in the tenant, sorted, with how many contacts carry it. */
   listTags(tenantId: string): Promise<{ tag: string; count: number }[]>;
+  setConsent(
+    tenantId: string,
+    id: string,
+    consent: MarketingConsent,
+  ): Promise<void>;
+  /**
+   * Atomically: moves the bookings and activity of `removeId` to `merged.id`,
+   * deletes `removeId` and saves `merged` (the combined card).
+   */
+  merge(tenantId: string, merged: Contact, removeId: string): Promise<void>;
+  /**
+   * Right to erasure, atomically: strips personal data from the contact's
+   * bookings (they stay as anonymous history, with no contact) and deletes
+   * the card and its activity. The caller checks there are no pending ones.
+   */
+  erase(tenantId: string, id: string): Promise<void>;
+}
+
+export interface ActivityRepository {
+  record(entry: ActivityEntry): Promise<void>;
+  /** Newest first. */
+  listByContact(
+    tenantId: string,
+    contactId: string,
+    limit: number,
+  ): Promise<ActivityEntry[]>;
 }
 
 export interface BookingDetails {
@@ -146,6 +174,8 @@ export interface TenantContext {
   readonly notifyEmail: string | null;
   /** How many days ahead the team can book from the panel. */
   readonly panelMaxDaysAhead: number;
+  /** Who is acting, for the activity log. Absent: the client or the system. */
+  readonly actor?: Actor | null;
 }
 
 export interface Clock {

@@ -291,3 +291,75 @@ test("the team books a client who phoned, moves the booking and notes it", async
     .locator(".card", { hasText: "Próximas" });
   await expect(upcoming).toContainText("2");
 });
+
+test("the team records consent, merges a duplicate card and erases a client", async ({
+  page,
+}) => {
+  const field = (label: string) =>
+    page.getByLabel(label, { exact: true }).filter({ visible: true });
+  const visible = (text: string | RegExp) =>
+    page.getByText(text).filter({ visible: true });
+  const id = Date.now().toString(36);
+  await page.goto("/registro");
+  await field("Tu nombre").fill("Pilar Gómez");
+  await field("Correo electrónico").fill(`privacy-${id}@example.com`);
+  await field("Contraseña").fill("una-clave-larga-123");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+  await field("Nombre del negocio").fill("Estética Pilar");
+  await page
+    .getByLabel("Dirección de tu página de reservas")
+    .fill(`pilar-${id}`);
+  await page.getByRole("button", { name: "Crear mi agenda" }).click();
+  await expect(page).toHaveURL(/\/panel\/servicios/);
+
+  const addClient = async (name: string, email: string, phone: string) => {
+    await page.goto("/panel/clientes/nuevo");
+    await field("Nombre y apellidos").fill(name);
+    await field("Correo electrónico").fill(email);
+    await field("Teléfono").fill(phone);
+    await page.getByRole("button", { name: "Crear cliente" }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  };
+  await addClient("Nuria Vidal", "", "633 44 55 66");
+  await addClient("Nuria Vidal Soler", "nuria@example.com", "+34 633 445 566");
+
+  // Consent, told to the team.
+  await page.getByRole("button", { name: "Registrar que acepta" }).click();
+  await expect(visible("registrado por tu equipo")).toBeVisible();
+  await expect(visible("Acepta comunicaciones comerciales")).toBeVisible();
+
+  // The same phone on another card: offered for merging.
+  await expect(
+    visible("Puede que esta persona tenga otra ficha"),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Revisar y fusionar" }).click();
+  await field("Otra ficha de esta persona").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Ver cómo quedaría" }).click();
+  await expect(visible("Así quedará")).toBeVisible();
+  await page.getByRole("button", { name: "Fusionar fichas" }).click();
+  await expect(page).toHaveURL(/fusionada=1/, { timeout: 20_000 });
+  await expect(visible("Fichas fusionadas.")).toBeVisible();
+  await expect(visible("Con la ficha «Nuria Vidal»")).toBeVisible();
+  await page.goto("/panel/clientes");
+  await expect(
+    page.getByRole("table").getByRole("link", { name: /^Nuria Vidal/ }),
+  ).toHaveCount(1);
+
+  // Right to erasure, with the name typed back.
+  await page
+    .getByRole("table")
+    .getByRole("link", { name: /^Nuria Vidal/ })
+    .click();
+  await page.getByText("Datos y privacidad").filter({ visible: true }).click();
+  await field("Escribe «Nuria Vidal Soler» para confirmar").fill("Nuria");
+  await page.getByRole("button", { name: "Eliminar para siempre" }).click();
+  await expect(visible("El nombre no coincide.")).toBeVisible();
+  await field("Escribe «Nuria Vidal Soler» para confirmar").fill(
+    "nuria vidal soler",
+  );
+  await page.getByRole("button", { name: "Eliminar para siempre" }).click();
+  await expect(page).toHaveURL(/eliminado=1/, { timeout: 20_000 });
+  await expect(visible("Cliente eliminado.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});

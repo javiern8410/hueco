@@ -20,7 +20,7 @@ export default async function ContactsPage({
   searchParams,
 }: PageProps<"/panel/clientes">) {
   const { membership } = await requireMembership();
-  const { q, etiqueta } = await searchParams;
+  const { q, etiqueta, eliminado } = await searchParams;
   const search = typeof q === "string" ? q : "";
   const tag = typeof etiqueta === "string" ? etiqueta : "";
   const tenantId = membership.tenant.id;
@@ -53,6 +53,14 @@ export default async function ContactsPage({
           </>
         }
       />
+      {eliminado ? (
+        <p
+          role="status"
+          className="mb-4 rounded-lg bg-mint-100 px-3 py-2 text-sm text-success"
+        >
+          Cliente eliminado. Sus citas pasadas quedan sin datos personales.
+        </p>
+      ) : null}
       <form className="mb-4 flex max-w-md gap-2">
         <label htmlFor="q" className="sr-only">
           Buscar cliente

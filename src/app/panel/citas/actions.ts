@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireMembership } from "@/auth/session";
 import { type FormState, formValues } from "@/lib/form";
-import { tenantContext } from "@/lib/tenant-context";
+import { panelContext } from "@/lib/panel-context";
 import {
   BookingNotFoundError,
   BookingStateError,
@@ -16,10 +15,7 @@ import {
 
 export type StaffBookingFormState = FormState<StaffBookingField>;
 
-async function context() {
-  const { membership } = await requireMembership();
-  return tenantContext(membership.tenant);
-}
+const context = panelContext;
 
 function refresh(bookingId: string, contactId?: string | null) {
   revalidatePath("/panel");

@@ -36,6 +36,13 @@
       "when": 1797721100793,
       "tag": "0004_tenant_panel_horizon",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797773503125,
+      "tag": "0005_contact_privacy",
+      "breakpoints": true
     }
   ]
 }

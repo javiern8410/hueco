@@ -117,6 +117,8 @@ const bookingRequestSchema = z.object({
     .datetime({ offset: true, message: "Elige una hora" })
     .transform((value) => new Date(value)),
   timeZone: z.string().refine(isValidTimeZone, "Zona horaria no válida"),
+  // Optional and unticked by default (LSSI-CE art. 21, RGPD art. 7).
+  marketingConsent: z.boolean().default(false),
 });
 
 export type BookingRequestInput = z.input<typeof bookingRequestSchema>;

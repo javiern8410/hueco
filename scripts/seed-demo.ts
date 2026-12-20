@@ -9,6 +9,7 @@
 //
 // TEST CREDENTIALS (local only, not a real account): see DEMO below.
 import { config } from "dotenv";
+import type { Actor } from "@/modules/scheduling";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
@@ -97,6 +98,25 @@ async function main() {
     return true;
   };
 
+  /**
+   * Privacy data (CRM iteration 3): a client who accepts marketing emails and
+   * a second card of the same person, to try merging. Added once.
+   */
+  const addPrivacyData = async (tenantId: string, actor: Actor) => {
+    const all = await contacts.exportAll(tenantId);
+    if (all.some((c) => c.marketingConsent.at !== null)) return false;
+    const andres = all.find((c) => c.name === "Andrés Molina");
+    if (andres) await contacts.setConsent(tenantId, andres.id, true, actor);
+    // Lucía has a card with email; she also phoned once and got another one.
+    await contacts.create(
+      tenantId,
+      { name: "lucia fernandez", email: null, phone: "611 55 66 77", tags: [] },
+      "Llamó para preguntar por el bono.",
+      actor,
+    );
+    return true;
+  };
+
   const [existing] = await db()
     .select({ id: user.id })
     .from(user)
@@ -104,10 +124,13 @@ async function main() {
     .limit(1);
   if (existing) {
     const tenant = await tenants.bySlug(DEMO.slug);
-    const added = await addBackOfficeData(tenant.id);
+    const actor = { userId: existing.id, name: DEMO.name };
+    const backOffice = await addBackOfficeData(tenant.id);
+    const privacy = await addPrivacyData(tenant.id, actor);
+    const added = backOffice || privacy;
     console.log(
       added
-        ? `Demo user already exists (${DEMO.email}). Added back-office data.`
+        ? `Demo user already exists (${DEMO.email}). Added the newer demo data.`
         : `Demo user already exists (${DEMO.email}). Nothing to do.`,
     );
     return;
@@ -254,6 +277,7 @@ async function main() {
   await pastFor("andres.molina@example.com", [35, 21, 7]);
   await pastFor("luis.garcia@example.com", [14]);
   await addBackOfficeData(tenant.id);
+  await addPrivacyData(tenant.id, { userId: owner.id, name: DEMO.name });
 
   console.log("Demo data ready.");
   console.log(`  Business page: /${DEMO.slug}`);

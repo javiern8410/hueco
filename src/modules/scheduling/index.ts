@@ -5,6 +5,7 @@ import { makeBooking } from "./application/booking";
 import { makeContacts } from "./application/contacts";
 import { makeEventTypes } from "./application/event-types";
 import {
+  drizzleActivityRepository,
   drizzleBookingRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
@@ -47,6 +48,7 @@ export const availability = makeAvailability({
 export const contacts = makeContacts({
   contacts: drizzleContactRepository,
   bookings: drizzleBookingRepository,
+  activity: drizzleActivityRepository,
   clock,
   ids,
 });
@@ -60,6 +62,7 @@ export function booking() {
     schedules: drizzleScheduleRepository,
     bookings: drizzleBookingRepository,
     contacts: drizzleContactRepository,
+    activity: drizzleActivityRepository,
     notifier: notifier(),
     clock,
     ids,
@@ -92,6 +95,12 @@ export type {
   TenantContext,
 } from "./application/ports";
 export {
+  ACTIVITY_LABELS,
+  type ActivityAction,
+  type ActivityEntry,
+  type Actor,
+} from "./domain/activity";
+export {
   InvalidScheduleError,
   type ScheduleInput,
   WEEKDAYS,
@@ -114,9 +123,14 @@ export {
   type ContactDetails,
   ContactEmailTakenError,
   type ContactField,
+  ContactHasPendingBookingsError,
   ContactNotFoundError,
   type ContactSummary,
+  ERASED_NAME,
+  ErasureNotConfirmedError,
+  InvalidMergeError,
   MAX_TAGS,
+  type MarketingConsent,
   parseContactDetails,
 } from "./domain/contact";
 export {

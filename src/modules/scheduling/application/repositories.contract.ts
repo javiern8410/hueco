@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { defaultSchedule } from "../domain/availability";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
-import { ContactEmailTakenError } from "../domain/contact";
+import {
+  type Contact,
+  ContactEmailTakenError,
+  ERASED_NAME,
+  NO_CONSENT,
+} from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 import type {
+  ActivityRepository,
   BookingRepository,
   ContactRepository,
   EventTypeRepository,
@@ -15,6 +21,7 @@ export interface SchedulingRepositories {
   schedules: ScheduleRepository;
   bookings: BookingRepository;
   contacts: ContactRepository;
+  activity: ActivityRepository;
   /** Creates a tenant the adapters accept and returns its id. */
   createTenant(): Promise<string>;
 }
@@ -310,6 +317,7 @@ export function schedulingRepositoriesContract(
         phone: "600 000 000",
         notes: null,
         tags: [],
+        marketingConsent: NO_CONSENT,
         createdAt: at("2026-11-01T10:00:00Z"),
       });
       // A phone-only client booked by the team: no email.
@@ -413,6 +421,7 @@ export function schedulingRepositoriesContract(
         phone: "600000000",
         notes: null,
         tags: [],
+        marketingConsent: NO_CONSENT,
         createdAt: created,
       });
       const again = await repos.contacts.upsertByEmail({
@@ -423,6 +432,7 @@ export function schedulingRepositoriesContract(
         phone: null,
         notes: null,
         tags: [],
+        marketingConsent: NO_CONSENT,
         createdAt: created,
       });
       expect(again.id).toBe(first.id);
@@ -437,6 +447,7 @@ export function schedulingRepositoriesContract(
         phone: null,
         notes: null,
         tags: [],
+        marketingConsent: NO_CONSENT,
         createdAt: created,
       });
       expect(elsewhere.id).not.toBe(first.id);
@@ -505,7 +516,11 @@ export function schedulingRepositoriesContract(
       const tenant = await repos.createTenant();
       const other = await repos.createTenant();
       const now = at("2026-12-19T12:00:00Z");
-      const base = { notes: null, createdAt: now };
+      const base = {
+        notes: null,
+        marketingConsent: NO_CONSENT,
+        createdAt: now,
+      };
 
       const phoneOnly = id();
       await repos.contacts.create({
@@ -606,6 +621,129 @@ export function schedulingRepositoriesContract(
       expect(await repos.contacts.listTags(other)).toEqual([
         { tag: "VIP", count: 1 },
       ]);
+    });
+
+    it("records consent, merges cards and erases a client, per tenant", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const type = eventType(tenant);
+      await repos.eventTypes.save(type);
+      const contact = (overrides: Partial<Contact>): Contact => ({
+        id: id(),
+        tenantId: tenant,
+        email: null,
+        name: "Carmen",
+        phone: null,
+        notes: null,
+        tags: [],
+        marketingConsent: NO_CONSENT,
+        createdAt: at("2026-11-01T10:00:00Z"),
+        ...overrides,
+      });
+      const log = (tenantId: string, contactId: string, minute: number) =>
+        repos.activity.record({
+          id: id(),
+          tenantId,
+          contactId,
+          actor: minute % 2 ? { userId: "", name: "Javi" } : null,
+          action: "contact_updated",
+          detail: `cambio ${minute}`,
+          createdAt: at(`2026-12-01T10:0${minute}:00Z`),
+        });
+
+      // Consent
+      const withMail = contact({ email: "carmen@example.com" });
+      await repos.contacts.create(withMail);
+      const consent = {
+        given: true,
+        at: at("2026-12-02T10:00:00Z"),
+        source: "panel" as const,
+      };
+      await repos.contacts.setConsent(other, withMail.id, consent);
+      expect(
+        (await repos.contacts.findById(tenant, withMail.id))?.marketingConsent,
+      ).toEqual(NO_CONSENT);
+      await repos.contacts.setConsent(tenant, withMail.id, consent);
+      expect(
+        (await repos.contacts.findById(tenant, withMail.id))?.marketingConsent,
+      ).toEqual(consent);
+
+      // Activity: newest first, per tenant
+      await log(tenant, withMail.id, 1);
+      await log(tenant, withMail.id, 2);
+      const entries = await repos.activity.listByContact(
+        tenant,
+        withMail.id,
+        10,
+      );
+      expect(entries.map((e) => e.detail)).toEqual(["cambio 2", "cambio 1"]);
+      expect(entries[1].actor?.name).toBe("Javi");
+      expect(entries[0].actor).toBeNull();
+      expect(
+        await repos.activity.listByContact(other, withMail.id, 10),
+      ).toEqual([]);
+
+      // Merge a phone-only card into the one with email
+      const phoneOnly = contact({ phone: "600 111 222" });
+      await repos.contacts.create(phoneOnly);
+      const past = booking(
+        tenant,
+        type.id,
+        phoneOnly.id,
+        "2026-11-10T09:00:00Z",
+        "2026-11-10T09:30:00Z",
+      );
+      await repos.bookings.create(past);
+      await log(tenant, phoneOnly.id, 3);
+      // Another tenant cannot merge them.
+      await repos.contacts.merge(other, { ...withMail }, phoneOnly.id);
+      expect(
+        await repos.contacts.findById(tenant, phoneOnly.id),
+      ).not.toBeNull();
+
+      const merged = {
+        ...withMail,
+        phone: "600 111 222",
+        marketingConsent: consent,
+      };
+      await repos.contacts.merge(tenant, merged, phoneOnly.id);
+      expect(await repos.contacts.findById(tenant, phoneOnly.id)).toBeNull();
+      expect(await repos.contacts.findById(tenant, withMail.id)).toEqual(
+        merged,
+      );
+      expect((await repos.bookings.findById(past.id))?.contactId).toBe(
+        withMail.id,
+      );
+      expect(
+        (await repos.activity.listByContact(tenant, withMail.id, 10)).length,
+      ).toBe(3);
+
+      // Erase: another tenant cannot; then the bookings stay, anonymous
+      await repos.contacts.erase(other, withMail.id);
+      expect(await repos.contacts.findById(tenant, withMail.id)).not.toBeNull();
+      await repos.bookings.update({
+        ...past,
+        contactId: withMail.id,
+        status: "cancelled",
+        cancelledAt: at("2026-11-09T10:00:00Z"),
+        cancelReason: "Me llamo Carmen y no puedo",
+        internalNote: "Dolor de espalda",
+      });
+      await repos.contacts.erase(tenant, withMail.id);
+      expect(await repos.contacts.findById(tenant, withMail.id)).toBeNull();
+      expect(
+        await repos.activity.listByContact(tenant, withMail.id, 10),
+      ).toEqual([]);
+      const anonymous = await repos.bookings.findById(past.id);
+      expect(anonymous).toMatchObject({
+        contactId: null,
+        attendee: { name: ERASED_NAME, email: null, phone: null },
+        notes: null,
+        internalNote: null,
+        cancelReason: null,
+        status: "cancelled",
+      });
     });
   });
 }

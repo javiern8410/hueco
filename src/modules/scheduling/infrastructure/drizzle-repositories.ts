@@ -14,16 +14,28 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, contacts, eventTypes, schedules } from "@/db/schema";
+import {
+  bookings,
+  contactActivity,
+  contacts,
+  eventTypes,
+  schedules,
+} from "@/db/schema";
 import type {
+  ActivityRepository,
   BookingListItem,
   BookingRepository,
   ContactRepository,
   EventTypeRepository,
   ScheduleRepository,
 } from "../application/ports";
+import type { ActivityEntry } from "../domain/activity";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
-import { type Contact, ContactEmailTakenError } from "../domain/contact";
+import {
+  type Contact,
+  ContactEmailTakenError,
+  ERASED_NAME,
+} from "../domain/contact";
 import type { EventType } from "../domain/event-type";
 
 // ─── Event types ────────────────────────────────────────────────────────────
@@ -328,7 +340,26 @@ const toContact = (row: typeof contacts.$inferSelect): Contact => ({
   phone: row.phone,
   notes: row.notes,
   tags: row.tags,
+  marketingConsent: {
+    given: row.marketingConsent,
+    at: row.marketingConsentAt,
+    source: row.marketingConsentSource,
+  },
   createdAt: row.createdAt,
+});
+
+const toContactRow = (contact: Contact): typeof contacts.$inferInsert => ({
+  id: contact.id,
+  tenantId: contact.tenantId,
+  email: contact.email,
+  name: contact.name,
+  phone: contact.phone,
+  notes: contact.notes,
+  tags: [...contact.tags],
+  marketingConsent: contact.marketingConsent.given,
+  marketingConsentAt: contact.marketingConsent.at,
+  marketingConsentSource: contact.marketingConsent.source,
+  createdAt: contact.createdAt,
 });
 
 /** Postgres unique_violation on contacts_tenant_email_idx. */
@@ -349,7 +380,7 @@ export const drizzleContactRepository: ContactRepository = {
   async upsertByEmail(contact) {
     const [row] = await db()
       .insert(contacts)
-      .values({ ...contact, tags: [...contact.tags] })
+      .values(toContactRow(contact))
       .onConflictDoUpdate({
         target: [contacts.tenantId, contacts.email],
         // Latest booking wins for name; keep a known phone if the new one is empty.
@@ -363,9 +394,7 @@ export const drizzleContactRepository: ContactRepository = {
   },
   async create(contact) {
     try {
-      await db()
-        .insert(contacts)
-        .values({ ...contact, tags: [...contact.tags] });
+      await db().insert(contacts).values(toContactRow(contact));
     } catch (error) {
       if (isEmailTaken(error)) throw new ContactEmailTakenError();
       throw error;
@@ -470,6 +499,122 @@ export const drizzleContactRepository: ContactRepository = {
     return result.rows.map((row) => ({
       tag: row.tag,
       count: Number(row.count),
+    }));
+  },
+  async setConsent(tenantId, id, consent) {
+    await db()
+      .update(contacts)
+      .set({
+        marketingConsent: consent.given,
+        marketingConsentAt: consent.at,
+        marketingConsentSource: consent.source,
+      })
+      .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
+  },
+  async merge(tenantId, merged, removeId) {
+    await db().transaction(async (tx) => {
+      const [removed] = await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, removeId)))
+        .limit(1);
+      if (!removed) return;
+      await tx
+        .update(bookings)
+        .set({ contactId: merged.id })
+        .where(
+          and(
+            eq(bookings.tenantId, tenantId),
+            eq(bookings.contactId, removeId),
+          ),
+        );
+      await tx
+        .update(contactActivity)
+        .set({ contactId: merged.id })
+        .where(
+          and(
+            eq(contactActivity.tenantId, tenantId),
+            eq(contactActivity.contactId, removeId),
+          ),
+        );
+      // Delete first: the merged card may take over the removed card's email.
+      await tx
+        .delete(contacts)
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, removeId)));
+      const { id, tenantId: _t, ...values } = toContactRow(merged);
+      await tx
+        .update(contacts)
+        .set(values)
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
+    });
+  },
+  async erase(tenantId, id) {
+    await db().transaction(async (tx) => {
+      const mine = and(
+        eq(bookings.tenantId, tenantId),
+        eq(bookings.contactId, id),
+      );
+      await tx
+        .update(bookings)
+        .set({
+          contactId: null,
+          attendeeName: ERASED_NAME,
+          attendeeEmail: null,
+          attendeePhone: null,
+          notes: null,
+          internalNote: null,
+          // The client may have written personal details here too.
+          cancelReason: null,
+        })
+        .where(mine);
+      // The activity rows go with the card (on delete cascade).
+      await tx
+        .delete(contacts)
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
+    });
+  },
+};
+
+// ─── Activity ───────────────────────────────────────────────────────────────
+
+export const drizzleActivityRepository: ActivityRepository = {
+  async record(entry) {
+    await db()
+      .insert(contactActivity)
+      .values({
+        id: entry.id,
+        tenantId: entry.tenantId,
+        contactId: entry.contactId,
+        actorUserId: entry.actor?.userId || null,
+        actorName: entry.actor?.name ?? null,
+        action: entry.action,
+        detail: entry.detail,
+        createdAt: entry.createdAt,
+      });
+  },
+  async listByContact(tenantId, contactId, limit) {
+    const rows = await db()
+      .select()
+      .from(contactActivity)
+      .where(
+        and(
+          eq(contactActivity.tenantId, tenantId),
+          eq(contactActivity.contactId, contactId),
+        ),
+      )
+      .orderBy(desc(contactActivity.createdAt))
+      .limit(limit);
+    return rows.map((row) => ({
+      id: row.id,
+      tenantId: row.tenantId,
+      contactId: row.contactId,
+      actor:
+        row.actorName !== null
+          ? { userId: row.actorUserId ?? "", name: row.actorName }
+          : null,
+      action: row.action as ActivityEntry["action"],
+      detail: row.detail,
+      createdAt: row.createdAt,
     }));
   },
 };

@@ -177,10 +177,52 @@ export const contacts = pgTable(
     phone: text("phone"),
     notes: text("notes"),
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    // Consent to marketing emails (LSSI-CE art. 21), apart from booking notices.
+    marketingConsent: boolean("marketing_consent").notNull().default(false),
+    marketingConsentAt: timestamp("marketing_consent_at", {
+      withTimezone: true,
+    }),
+    // online: ticked by the client when booking; panel: recorded by the team.
+    marketingConsentSource: text("marketing_consent_source", {
+      enum: ["online", "panel"],
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [
     uniqueIndex("contacts_tenant_email_idx").on(table.tenantId, table.email),
+  ],
+);
+
+/**
+ * What happened to a client's card and bookings, and who did it. Deleted with
+ * the card (it holds personal data), so an erased client leaves no trace here.
+ */
+export const contactActivity = pgTable(
+  "contact_activity",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    contactId: text("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    // Null when the client did it (online booking or cancellation).
+    actorUserId: text("actor_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    // Kept as written then, so the log still reads well if the user leaves.
+    actorName: text("actor_name"),
+    action: text("action").notNull(),
+    detail: text("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("contact_activity_contact_idx").on(
+      table.tenantId,
+      table.contactId,
+      table.createdAt,
+    ),
   ],
 );
 

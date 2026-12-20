@@ -34,6 +34,8 @@ export async function GET() {
       "Última cita",
       "Próxima cita",
       "Cliente desde",
+      "Acepta comunicaciones",
+      "Fecha del permiso",
       "Notas",
     ],
     ...list.map((c) => [
@@ -46,6 +48,8 @@ export async function GET() {
       localDateTime(c.lastBookingAt, timeZone),
       localDateTime(c.nextBookingAt, timeZone),
       localDateTime(c.createdAt, timeZone).slice(0, 10),
+      c.marketingConsent.given ? "Sí" : "No",
+      localDateTime(c.marketingConsent.at, timeZone),
       c.notes,
     ]),
   ]);

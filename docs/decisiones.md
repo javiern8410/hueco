@@ -5,6 +5,35 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-20
+
+### Suprimir un cliente: se borra la ficha y las citas pasadas quedan anónimas; las pendientes, antes se cancelan
+
+- **Decisión:** "Eliminar cliente y sus datos" borra la ficha, sus notas y su actividad, y deja sus citas pasadas o canceladas como "Cliente eliminado", sin correo, teléfono, notas, nota interna ni motivo de cancelación. Si tiene citas pendientes, no deja eliminar hasta cancelarlas una a una (el cliente recibe el aviso). Hay que escribir su nombre para confirmar y solo pueden propietarios y administradores.
+- **Motivo:** el derecho de supresión (RGPD art. 17) pide borrar los datos personales, pero el negocio necesita sus cifras (citas hechas, ausencias). Cancelar a escondidas las citas futuras iría contra lo que Javier pidió al ocultar servicios: nada se cancela sin que se vea.
+- **Descartado:** borrar también las citas (descuadra las cifras); cancelar automáticamente las pendientes al eliminar; conservar un registro de que el cliente existió (sería guardar datos que pidió borrar).
+- **Quién:** desarrollo (se puede revisar; falta la revisión de `legal`).
+
+### Fusionar fichas: se queda la ficha abierta y se completan sus huecos
+
+- **Decisión:** al fusionar, se queda el nombre, el correo y el teléfono de la ficha desde la que se fusiona, y lo que le falte se toma de la otra; las etiquetas y las notas se suman, y el permiso comercial es la decisión más reciente de las dos. Las citas y la actividad pasan a esa ficha y la otra se borra, todo en una transacción. Se proponen como parecidas las fichas con el mismo correo, los mismos 9 últimos dígitos de teléfono o el mismo nombre sin tildes ni mayúsculas.
+- **Motivo:** es el caso típico (una ficha de cuando llamó y otra de cuando reservó online), y decidir campo a campo sería lento en el móvil. La vista previa enseña el resultado antes de confirmar.
+- **Descartado:** elegir campo a campo; fusionar automáticamente sin preguntar.
+- **Quién:** desarrollo (se puede revisar).
+
+### Permiso comercial separado de los avisos de la cita
+
+- **Decisión:** el permiso para novedades y ofertas es una casilla opcional y sin marcar en la reserva online y un botón en la ficha para registrar lo que el cliente diga al equipo; se guardan sí/no, fecha y origen (online o equipo). No marcar la casilla al reservar otra vez no retira un "sí" anterior. Los avisos de las citas se envían siempre, porque son parte del servicio.
+- **Motivo:** LSSI-CE art. 21 pide consentimiento expreso para comunicaciones comerciales por correo, y el RGPD (art. 7) que sea libre y demostrable; una casilla premarcada no vale.
+- **Descartado:** la excepción del art. 21.2 (clientes con relación previa y productos similares): depende de cada negocio y es más fácil equivocarse; dar de baja desde el panel con un simple desmarcar sin fecha.
+- **Quién:** desarrollo (se puede revisar; falta la revisión de `legal`).
+
+### Registro de actividad: quién y qué, nunca el contenido
+
+- **Decisión:** cada ficha guarda quién (persona del equipo, con su nombre de entonces, o el cliente) creó, cambió, canceló o marcó algo y cuándo, con un detalle corto ("nombre, teléfono", "Sesión · lun 4 ene, 09:00"). No copia valores antiguos ni el texto de las notas. Se borra con la ficha.
+- **Motivo:** cuando haya equipo, sirve para saber quién hizo qué sin duplicar datos personales en otro sitio (minimización, RGPD art. 5).
+- **Quién:** desarrollo (se puede revisar).
+
 ## 2026-12-19
 
 ### Citas desde el panel: horario, servicios visibles y 90 días vista configurables

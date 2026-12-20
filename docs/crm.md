@@ -45,12 +45,19 @@ Estimación en días de trabajo de agente, orientativa. Se revisa el orden con l
 
 La 2.8 se queda para la fase 1 del plan general (página de gestión de la cita del cliente): hoy el cliente cancela y vuelve a reservar.
 
-### Iteración 3 · Protección de datos y limpieza (2-3 días)
+### Iteración 3 · Protección de datos y limpieza (hecha, 2026-12-20)
 
-- Suprimir un cliente (derecho de supresión): borra la ficha y anonimiza sus citas pasadas, con confirmación escrita.
-- Fusionar fichas duplicadas (el mismo cliente con y sin correo).
-- Consentimiento para comunicaciones comerciales, separado de los avisos de la cita (LSSI-CE art. 21). Revisión del agente `legal`.
-- Registro de actividad de la ficha (quién cambió qué y cuándo), útil cuando haya equipo.
+| #   | Tarea                                                                                                                                                                                        | Estado    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| 3.1 | Suprimir un cliente (RGPD art. 17) desde "Datos y privacidad" de la ficha: se escribe su nombre para confirmar; solo propietarios y administradores                                          | Hecho     |
+| 3.2 | Al suprimir, sus citas pasadas quedan sin nombre, correo, teléfono, notas ni motivo de cancelación; si tiene citas pendientes, hay que cancelarlas antes                                     | Hecho     |
+| 3.3 | Fusionar fichas duplicadas (`/panel/clientes/[id]/fusionar`): aviso en la ficha si hay otra parecida (correo, teléfono o nombre), vista previa y confirmación                                | Hecho     |
+| 3.4 | Consentimiento para comunicaciones comerciales, separado de los avisos: casilla sin marcar en la reserva online y registro por el equipo en la ficha, con fecha y origen; columnas en el CSV | Hecho     |
+| 3.5 | Registro de actividad en la ficha: quién (persona del equipo o el cliente) creó, cambió, canceló o marcó qué y cuándo, sin copiar el contenido de las notas                                  | Hecho     |
+| 3.6 | Revisión de textos y flujo por el agente `legal` (casilla, información de la reserva, supresión)                                                                                             | Pendiente |
+| 3.7 | Enlace de baja en cada correo comercial (LSSI-CE art. 22) y baja desde ese enlace                                                                                                            | Pendiente |
+
+La 3.7 va con el primer envío de correos comerciales: hoy Hueco no envía ninguno, solo guarda el permiso.
 
 ### Iteración 4 · Vista del negocio (2-3 días)
 
