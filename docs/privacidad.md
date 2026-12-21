@@ -56,6 +56,7 @@ Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemo
 **Hecho y en el código:**
 
 - **Separación entre negocios:** cada consulta filtra por negocio, y los tests lo comprueban en memoria y en Postgres.
+- **Acceso al panel:** ninguna página ni acción funciona sin iniciar sesión. Se comprueba la sesión en cada una, no solo al entrar, y un test (`e2e/panel-access.spec.ts`) recorre todas las páginas, también las que se añadan. La sesión dura 30 días y se conserva al cerrar el navegador; "Cerrar sesión" la anula.
 - **Permisos:** todo el equipo trabaja con clientes y notas. Exportar, fusionar y eliminar, solo propietarios y administradores.
 - **Enlace del cliente:** secreto, aleatorio y distinto por cita; la página pide a los buscadores que no la indexen.
 - **Página pública:** muestra horas libres, nunca quién ocupa las demás.
