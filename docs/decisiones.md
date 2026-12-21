@@ -44,9 +44,9 @@ Encargo de Javier: "Planifica y resuelve los aspectos legales y haz que el siste
 
 ### Sin sector sanitario en la primera versión
 
-- **Decisión:** el negocio declara que no lo es. **Pendiente de que Javier lo confirme.**
+- **Decisión:** Hueco no admite centros ni profesionales sanitarios. El negocio declara al darse de alta que no lo es.
 - **Motivo:** una cita de fisioterapia ya puede ser un dato de salud (RGPD art. 9) y la documentación clínica tiene plazos incompatibles con el borrado automático.
-- **Quién:** `legal` lo propone.
+- **Quién:** Javier (2026-12-21), a propuesta de `legal`.
 
 ### Producción cerrada hasta que esté todo
 

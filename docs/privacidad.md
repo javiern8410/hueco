@@ -11,7 +11,7 @@ Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemo
 - **Cuentas de acceso** del equipo del negocio: el responsable es Expancube.
 - **Contrato** (RGPD art. 28): el propietario lo acepta en el alta, con sus datos legales. Sin él no se abre el panel ni la página pública. Se guardan el texto íntegro, la versión, la fecha y quién aceptó; recibe copia por correo y puede descargarlo. Al subir `CONTRACT_VERSION`, el panel vuelve a pedirlo.
 - **Proveedores previstos:** Vercel (aplicación), Neon, de Databricks (base de datos, Fráncfort), Resend (correos) y Google (solo si se entra con Google). Todos son de Estados Unidos: hay transferencias internacionales aunque la base de datos esté en la UE.
-- **Sector sanitario excluido:** el negocio declara al darse de alta que no es un centro ni un profesional sanitario. Pendiente de que Javier lo confirme.
+- **Sector sanitario excluido:** el negocio declara al darse de alta que no es un centro ni un profesional sanitario. Lo decidió Javier el 2026-12-21.
 
 ## 2. Qué datos guardamos
 
@@ -102,8 +102,7 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 
 1. Datos del titular (nombre o razón social, NIF, domicilio, correo) y alta fiscal antes de cobrar.
 2. Vercel Pro (su contrato de encargado no cubre el plan gratuito) y aceptar y archivar los contratos de Vercel, Neon y Resend.
-3. Confirmar que se excluye el sector sanitario.
-4. Revisión de los textos por un abogado. Después, quitar "borrador" y subir la versión.
+3. Revisión de los textos por un abogado. Después, quitar "borrador" y subir la versión.
 
 ### Código y operación
 
