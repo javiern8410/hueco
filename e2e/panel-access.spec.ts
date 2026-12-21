@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { expect, test } from "@playwright/test";
+import { openBusiness } from "./helpers";
 
 // Read from the folder, so a new panel page is covered without touching this.
 const appDir = join(process.cwd(), "src", "app");
@@ -41,4 +42,31 @@ test("a made-up session cookie does not open the panel either", async ({
     await page.goto(route);
     await expect(page, route).toHaveURL(/\/entrar/);
   }
+});
+
+test("whoever is signed in goes from the sign-in pages to the panel", async ({
+  page,
+}) => {
+  const id = Date.now().toString(36);
+  await openBusiness(
+    page,
+    { name: "Noa Prat", email: `sesion-${id}@example.com` },
+    { name: "Estudio Noa", slug: `sesion-${id}` },
+  );
+  for (const route of ["/entrar", "/registro"]) {
+    await page.goto(route);
+    await expect(page, route).toHaveURL(/\/panel$/);
+  }
+  await page.goto("/entrar?next=/panel/clientes");
+  await expect(page).toHaveURL(/\/panel\/clientes$/);
+  await page.goto("/entrar?next=https://example.com");
+  await expect(page).toHaveURL(/\/panel$/);
+
+  // Signing out does not bounce back.
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await page.goto("/registro");
+  await expect(
+    page.getByRole("button", { name: "Crear cuenta" }),
+  ).toBeVisible();
 });

@@ -45,6 +45,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Cambiado
 
+- Si ya tienes la sesión iniciada, "Entrar" y "Crear cuenta" te llevan directamente al panel.
 - Los correos al negocio ya no llevan el nombre ni los datos del cliente, solo servicio, fecha y enlace al panel. Los del cliente no llevan notas ni motivos.
 - Los permisos comerciales anteriores se retiran (migración `0006_legal_compliance`): no se guardó qué texto se aceptó. Hay que volver a pedirlos.
 - Los servicios sin precio no se pueden reservar online hasta que se les ponga.

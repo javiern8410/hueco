@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { googleEnabled } from "@/auth/server";
+import { currentUser } from "@/auth/session";
 import { FormMessage } from "@/components/ui/form-message";
+import { safeNext } from "@/lib/form";
 import { AuthForm } from "../auth-form";
 import { GoogleButton, OrDivider } from "../google-button";
 
@@ -14,6 +17,7 @@ async function SignIn({
 }) {
   const { next, error, revisa, verificado, cambiada } = await searchParams;
   const target = typeof next === "string" ? next : undefined;
+  if (await currentUser()) redirect(safeNext(target, "/panel"));
   const notice = revisa
     ? "Te hemos enviado un correo. Ábrelo y confirma tu dirección para entrar."
     : cambiada

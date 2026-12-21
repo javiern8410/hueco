@@ -9,6 +9,12 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 Encargo de Javier: "Planifica y resuelve los aspectos legales y haz que el sistema funcione según lo que indica la ley estrictamente". Análisis del agente `legal` en `cubecompany/docs/legal/hueco/dictamen.md`; sin revisar por un abogado.
 
+### Con la sesión iniciada, entrar y registro llevan al panel
+
+- **Decisión:** `/entrar` y `/registro` redirigen al panel si la sesión es válida. Se comprueba la sesión, no solo que haya cookie, para no crear un bucle con cookies caducadas.
+- **Motivo:** ver el formulario con la sesión abierta hacía pensar que el panel no estaba protegido.
+- **Quién:** Javier.
+
 ### Sin contrato aceptado no se abre nada
 
 - **Decisión:** datos legales y contrato de encargado en el alta, comprobados en el servidor en cada página y acción. Se guarda el texto íntegro aceptado.

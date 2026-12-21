@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { googleEnabled } from "@/auth/server";
+import { currentUser } from "@/auth/session";
 import { signUpOpen } from "@/lib/env";
 import { AuthForm } from "../auth-form";
 import { GoogleButton, OrDivider } from "../google-button";
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: "Crear cuenta" };
 
 async function SignUp() {
   await connection();
+  if (await currentUser()) redirect("/panel");
   if (!signUpOpen())
     return (
       <p>
