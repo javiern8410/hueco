@@ -5,6 +5,15 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-21
+
+### Un solo documento para comunicaciones y datos personales
+
+- **Decisión:** `docs/privacidad.md` reúne qué datos se guardan, qué correos salen y a quién, las decisiones tomadas y lo pendiente. Se actualiza en el mismo commit que cualquier cambio que toque datos personales o correos.
+- **Motivo:** Javier pidió registrarlo todo; hasta ahora estaba repartido entre decisiones, plan y arquitectura.
+- **Al escribirlo ha salido:** la supresión del 2026-12-20 no contempla el bloqueo de la LOPDGDD (art. 32) ni la conservación de documentación clínica (Ley 41/2002, art. 17). Queda abierta hasta que la revise `legal`.
+- **Quién:** Javier (registrarlo); desarrollo (formato).
+
 ## 2026-12-20
 
 ### Suprimir un cliente: se borra la ficha y las citas pasadas quedan anónimas; las pendientes, antes se cancelan
@@ -23,7 +32,7 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ### Permiso comercial separado de los avisos de la cita
 
-- **Decisión:** el permiso para novedades y ofertas es una casilla opcional y sin marcar en la reserva online y un botón en la ficha para registrar lo que el cliente diga al equipo; se guardan sí/no, fecha y origen (online o equipo). No marcar la casilla al reservar otra vez no retira un "sí" anterior. Los avisos de las citas se envían siempre, porque son parte del servicio.
+- **Decisión:** el permiso para novedades y ofertas es una casilla opcional y sin marcar en la reserva online y un botón en la ficha para registrar lo que el cliente diga al equipo; se guardan sí/no, fecha y origen (online o equipo). No marcar la casilla al reservar otra vez no retira un "sí" anterior. Los avisos de las citas no dependen de este permiso, porque son parte del servicio (al crear o cambiar una cita desde el panel, el equipo elige si se avisa al cliente).
 - **Motivo:** LSSI-CE art. 21 pide consentimiento expreso para comunicaciones comerciales por correo, y el RGPD (art. 7) que sea libre y demostrable; una casilla premarcada no vale.
 - **Descartado:** la excepción del art. 21.2 (clientes con relación previa y productos similares): depende de cada negocio y es más fácil equivocarse; dar de baja desde el panel con un simple desmarcar sin fecha.
 - **Quién:** desarrollo (se puede revisar; falta la revisión de `legal`).

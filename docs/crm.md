@@ -1,6 +1,7 @@
 # CRM y backoffice de Hueco: plan
 
 _Agente: desarrollo · Inicio: 2026-12-19 · Pedido por Javier: "comienza a desarrollar la parte del CRM, planifica las tareas y comencemos a implementar features del backoffice"._
+_Datos personales y comunicaciones: `docs/privacidad.md`._
 _Cambios hechos: `CHANGELOG.md`. Decisiones y su porqué: `docs/decisiones.md`._
 
 ## Para quién y qué problema resuelve
