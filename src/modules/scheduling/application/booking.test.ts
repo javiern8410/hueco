@@ -32,10 +32,12 @@ function setup() {
     bookingCreated: vi.fn(async () => {}),
     bookingCancelled: vi.fn(async () => {}),
     bookingRescheduled: vi.fn(async () => {}),
+    consentRequested: vi.fn(async () => {}),
   };
   const onNotifyError = vi.fn();
   const booking = makeBooking({
     ...repos,
+    sealer: { seal: (plain) => plain },
     notifier,
     clock,
     ids,
@@ -67,6 +69,7 @@ describe("booking flow", () => {
       title: "Primera visita",
       slug: "visita",
       description: "",
+      price: "30 €",
       durationMinutes: 60,
       locationType: "in_person",
       locationValue: "",
@@ -100,26 +103,24 @@ describe("booking flow", () => {
     expect(after).toHaveLength(7);
   });
 
-  it("records marketing consent only when ticked, and logs the booking", async () => {
+  it("asks to confirm marketing emails only when ticked, and logs the booking", async () => {
     const first = await ctx.booking.book(tenant, "visita", {
       ...request("2027-01-04T08:00:00.000Z"),
       marketingConsent: true,
     });
     const contactId = first.contactId ?? "";
     const saved = await ctx.repos.contacts.findById(tenant.id, contactId);
-    expect(saved?.marketingConsent).toEqual({
-      given: true,
-      at: now,
-      source: "online",
+    // Ticking it is not enough: anyone can type any email.
+    expect(saved?.marketingConsent.given).toBe(false);
+    // Booking again the same day does not send another request.
+    await ctx.booking.book(tenant, "visita", {
+      ...request("2027-01-04T10:00:00.000Z"),
+      name: "Otra persona",
+      marketingConsent: true,
     });
-    // Booking again without ticking it keeps the earlier "yes".
-    await ctx.booking.book(
-      tenant,
-      "visita",
-      request("2027-01-04T10:00:00.000Z"),
-    );
+    expect(ctx.notifier.consentRequested).toHaveBeenCalledTimes(1);
     const again = await ctx.repos.contacts.findById(tenant.id, contactId);
-    expect(again?.marketingConsent.given).toBe(true);
+    expect(again?.name).toBe("Ana");
 
     const log = await ctx.repos.activity.listByContact(
       tenant.id,
@@ -129,7 +130,7 @@ describe("booking flow", () => {
     expect(log.map((e) => [e.action, e.actor])).toEqual(
       expect.arrayContaining([
         ["booked_online", null],
-        ["consent_given", null],
+        ["consent_requested", null],
       ]),
     );
     expect(log.find((e) => e.action === "booked_online")?.detail).toBe(
@@ -245,6 +246,7 @@ describe("bookings made and managed by the team", () => {
       title: "Sesión",
       slug: "sesion",
       description: "",
+      price: "30 €",
       durationMinutes: 60,
       locationType: "in_person",
       locationValue: "",
@@ -375,6 +377,7 @@ describe("bookings made and managed by the team", () => {
       title: "Interna",
       slug: "interna",
       description: "",
+      price: "30 €",
       durationMinutes: 60,
       locationType: "in_person",
       locationValue: "",

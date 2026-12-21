@@ -14,6 +14,7 @@ const eventInput = {
   title: "Primera visita",
   slug: "",
   description: "",
+  price: "30 €",
   durationMinutes: "30",
   locationType: "in_person" as const,
   locationValue: "Calle Mayor 1, Valencia",

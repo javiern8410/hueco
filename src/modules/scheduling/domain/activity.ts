@@ -10,9 +10,13 @@ export type ActivityAction =
   | "contact_created"
   | "contact_updated"
   | "notes_updated"
+  | "consent_requested"
   | "consent_given"
   | "consent_withdrawn"
   | "contact_merged"
+  | "contact_restricted"
+  | "contact_unrestricted"
+  | "data_exported"
   | "booked_online"
   | "booking_created"
   | "booking_rescheduled"
@@ -52,9 +56,13 @@ export const ACTIVITY_LABELS: Record<ActivityAction, string> = {
   contact_created: "Ficha creada",
   contact_updated: "Datos cambiados",
   notes_updated: "Notas cambiadas",
+  consent_requested: "Permiso comercial pedido, sin confirmar",
   consent_given: "Acepta comunicaciones comerciales",
   consent_withdrawn: "Retira el permiso de comunicaciones",
   contact_merged: "Ficha fusionada",
+  contact_restricted: "Uso de los datos limitado",
+  contact_unrestricted: "Fin de la limitación",
+  data_exported: "Descargados los datos del cliente",
   booked_online: "Reserva online",
   booking_created: "Cita creada en el panel",
   booking_rescheduled: "Cita cambiada de hora",

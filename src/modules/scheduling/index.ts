@@ -1,12 +1,17 @@
 import "server-only";
-import { env } from "@/lib/env";
+import { sendEmail } from "@/lib/email";
+import { blockedDataKey, env } from "@/lib/env";
+import { seal } from "@/lib/sealed";
 import { makeAvailability } from "./application/availability";
 import { makeBooking } from "./application/booking";
+import { makeConsent } from "./application/consent";
 import { makeContacts } from "./application/contacts";
 import { makeEventTypes } from "./application/event-types";
 import {
   drizzleActivityRepository,
+  drizzleBlockedDataRepository,
   drizzleBookingRepository,
+  drizzleConsentRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
   drizzleScheduleRepository,
@@ -24,16 +29,16 @@ import {
 const clock = { now: () => new Date() };
 const ids = { next: () => crypto.randomUUID() };
 
-function notifier() {
-  const {
-    RESEND_API_KEY: apiKey,
-    EMAIL_FROM: from,
-    NEXT_PUBLIC_APP_URL: appUrl,
-  } = env();
-  return apiKey
-    ? createEmailBookingNotifier({ apiKey, from, appUrl })
+const sealer = { seal: (plain: string) => seal(blockedDataKey(), plain) };
+const tokens = { next: () => randomToken() };
+
+const notifier = () =>
+  env().RESEND_API_KEY
+    ? createEmailBookingNotifier({
+        appUrl: env().NEXT_PUBLIC_APP_URL,
+        send: sendEmail,
+      })
     : logBookingNotifier;
-}
 
 export const eventTypes = makeEventTypes({
   eventTypes: drizzleEventTypeRepository,
@@ -49,9 +54,28 @@ export const contacts = makeContacts({
   contacts: drizzleContactRepository,
   bookings: drizzleBookingRepository,
   activity: drizzleActivityRepository,
+  consents: drizzleConsentRepository,
+  blocked: drizzleBlockedDataRepository,
+  sealer,
   clock,
   ids,
 });
+
+let consentInstance: ReturnType<typeof makeConsent> | undefined;
+
+/** Consent to marketing emails: asked, confirmed by email, withdrawn. */
+export function consent() {
+  consentInstance ??= makeConsent({
+    contacts: drizzleContactRepository,
+    consents: drizzleConsentRepository,
+    activity: drizzleActivityRepository,
+    notifier: notifier(),
+    clock,
+    ids,
+    tokens,
+  });
+  return consentInstance;
+}
 
 let bookingInstance: ReturnType<typeof makeBooking> | undefined;
 
@@ -63,10 +87,13 @@ export function booking() {
     bookings: drizzleBookingRepository,
     contacts: drizzleContactRepository,
     activity: drizzleActivityRepository,
+    consents: drizzleConsentRepository,
+    blocked: drizzleBlockedDataRepository,
+    sealer,
     notifier: notifier(),
     clock,
     ids,
-    tokens: { next: () => randomToken() },
+    tokens,
     onNotifyError: (error) =>
       console.error("[scheduling] notification failed", error),
   });
@@ -115,9 +142,18 @@ export {
   BookingStateError,
   type BookingStatus,
   InvalidBookingError,
+  MANAGE_LINK_DAYS,
   MAX_INTERNAL_NOTE_LENGTH,
   SlotUnavailableError,
 } from "./domain/booking";
+export {
+  CONSENT_REQUEST_DAYS,
+  type ConsentEvent,
+  ConsentLinkError,
+  ConsentRequestError,
+  consentText,
+  requestExpired,
+} from "./domain/consent";
 export {
   type Contact,
   type ContactDetails,
@@ -125,6 +161,7 @@ export {
   type ContactField,
   ContactHasPendingBookingsError,
   ContactNotFoundError,
+  ContactRestrictedError,
   type ContactSummary,
   ERASED_NAME,
   ErasureNotConfirmedError,

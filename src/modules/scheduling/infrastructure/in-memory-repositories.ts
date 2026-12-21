@@ -1,20 +1,27 @@
 import type {
   ActivityRepository,
+  BlockedDataRepository,
   BookingListItem,
   BookingRepository,
+  ConsentRepository,
   ContactRepository,
   EventTypeRepository,
   ScheduleRepository,
 } from "../application/ports";
 import type { ActivityEntry } from "../domain/activity";
 import type { WeeklySchedule } from "../domain/availability";
+import type { BlockedRecord } from "../domain/blocking";
 import { type Booking, SlotUnavailableError } from "../domain/booking";
+import type { ConsentEvent } from "../domain/consent";
 import {
   type Contact,
   ContactEmailTakenError,
   ERASED_NAME,
 } from "../domain/contact";
 import type { EventType } from "../domain/event-type";
+
+const startOfUtcDay = (date: Date) =>
+  new Date(`${date.toISOString().slice(0, 10)}T00:00:00Z`);
 
 /** In-memory adapters for unit tests. They share state like one database. */
 export function createInMemoryRepositories() {
@@ -23,6 +30,10 @@ export function createInMemoryRepositories() {
   const bookingRows = new Map<string, Booking>();
   const contactRows = new Map<string, Contact>();
   const activityRows: ActivityEntry[] = [];
+  const consentRows: ConsentEvent[] = [];
+  const blockedRows: BlockedRecord[] = [];
+  /** Booking id → the sealed copy of its erased client. */
+  const erasedBookings = new Map<string, string>();
 
   const withTitle = (booking: Booking): BookingListItem => ({
     ...booking,
@@ -151,8 +162,7 @@ export function createInMemoryRepositories() {
       const saved = existing
         ? {
             ...existing,
-            name: contact.name,
-            phone: contact.phone ?? existing.phone,
+            phone: existing.phone ?? contact.phone,
           }
         : contact;
       contactRows.set(saved.id, saved);
@@ -163,12 +173,25 @@ export function createInMemoryRepositories() {
         throw new ContactEmailTakenError();
       contactRows.set(contact.id, contact);
     },
-    update: async (tenantId, id, details) => {
+    update: async (tenantId, id, details, blocked) => {
       const found = contactRows.get(id);
       if (found?.tenantId !== tenantId) return;
       if (sameEmail(tenantId, details.email, id))
         throw new ContactEmailTakenError();
       contactRows.set(id, { ...found, ...details });
+      for (const b of bookingRows.values())
+        if (b.tenantId === tenantId && b.contactId === id) {
+          const { name, email, phone } = b.attendee;
+          bookingRows.set(b.id, {
+            ...b,
+            attendee: {
+              name: name === found.name ? details.name : name,
+              email: email === found.email ? details.email : email,
+              phone: phone === found.phone ? details.phone : phone,
+            },
+          });
+        }
+      if (blocked) blockedRows.push(blocked);
     },
     list: async (tenantId, { search, tag, now, limit }) =>
       [...contactRows.values()]
@@ -219,19 +242,30 @@ export function createInMemoryRepositories() {
       [...contactRows.values()].find(
         (c) => c.tenantId === tenantId && c.email === email,
       ) ?? null,
-    updateNotes: async (tenantId, id, notes) => {
+    updateNotes: async (tenantId, id, notes, blocked) => {
+      const found = contactRows.get(id);
+      if (found?.tenantId !== tenantId) return;
+      contactRows.set(id, { ...found, notes });
+      if (blocked) blockedRows.push(blocked);
+    },
+    setRestricted: async (tenantId, id, at) => {
       const found = contactRows.get(id);
       if (found?.tenantId === tenantId)
-        contactRows.set(id, { ...found, notes });
+        contactRows.set(id, { ...found, restrictedAt: at });
     },
     setConsent: async (tenantId, id, consent) => {
       const found = contactRows.get(id);
       if (found?.tenantId === tenantId)
         contactRows.set(id, { ...found, marketingConsent: consent });
     },
-    merge: async (tenantId, merged, removeId) => {
+    merge: async (tenantId, merged, removeId, blocked) => {
       const removed = contactRows.get(removeId);
       if (removed?.tenantId !== tenantId) return;
+      blockedRows.push(blocked);
+      consentRows.forEach((event, i) => {
+        if (event.contactId === removeId)
+          consentRows[i] = { ...event, contactId: merged.id };
+      });
       for (const b of bookingRows.values())
         if (b.tenantId === tenantId && b.contactId === removeId)
           bookingRows.set(b.id, { ...b, contactId: merged.id });
@@ -242,10 +276,26 @@ export function createInMemoryRepositories() {
       contactRows.delete(removeId);
       contactRows.set(merged.id, merged);
     },
-    erase: async (tenantId, id) => {
+    listInactive: async (tenantId, before, limit) =>
+      [...contactRows.values()]
+        .filter(
+          (c) =>
+            c.tenantId === tenantId &&
+            c.createdAt < before &&
+            !c.restrictedAt &&
+            ![...bookingRows.values()].some(
+              (b) => b.contactId === c.id && b.startsAt >= before,
+            ),
+        )
+        .slice(0, limit),
+    erase: async (tenantId, id, blocked) => {
       if (contactRows.get(id)?.tenantId !== tenantId) return;
+      blockedRows.push(blocked);
+      for (let i = consentRows.length - 1; i >= 0; i--)
+        if (consentRows[i].contactId === id) consentRows.splice(i, 1);
       for (const b of bookingRows.values())
-        if (b.tenantId === tenantId && b.contactId === id)
+        if (b.tenantId === tenantId && b.contactId === id) {
+          erasedBookings.set(b.id, blocked.id);
           bookingRows.set(b.id, {
             ...b,
             contactId: null,
@@ -253,7 +303,12 @@ export function createInMemoryRepositories() {
             notes: null,
             internalNote: null,
             cancelReason: null,
+            manageToken: crypto.randomUUID(),
+            attendeeTimeZone: "UTC",
+            createdAt: startOfUtcDay(b.startsAt),
+            cancelledAt: b.cancelledAt && startOfUtcDay(b.startsAt),
           });
+        }
       for (let i = activityRows.length - 1; i >= 0; i--)
         if (activityRows[i].contactId === id) activityRows.splice(i, 1);
       contactRows.delete(id);
@@ -292,5 +347,44 @@ export function createInMemoryRepositories() {
         .slice(0, limit),
   };
 
-  return { eventTypes, schedules, bookings, contacts, activity };
+  const consents: ConsentRepository = {
+    record: async (event) => {
+      consentRows.push(event);
+    },
+    listByContact: async (tenantId, contactId) =>
+      consentRows
+        .filter((e) => e.tenantId === tenantId && e.contactId === contactId)
+        .reverse()
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    findByToken: async (token) =>
+      consentRows.find((e) => e.token === token) ?? null,
+  };
+
+  const blocked: BlockedDataRepository = {
+    add: async (record) => {
+      blockedRows.push(record);
+    },
+    count: async (tenantId) =>
+      blockedRows.filter((r) => r.tenantId === tenantId).length,
+    destroyExpired: async (now) => {
+      const before = blockedRows.length;
+      const kept = blockedRows.filter((r) => r.destroyAt > now);
+      blockedRows.splice(0, before, ...kept);
+      for (const [bookingId, recordId] of erasedBookings)
+        if (!kept.some((r) => r.id === recordId)) bookingRows.delete(bookingId);
+      return before - kept.length;
+    },
+  };
+
+  return {
+    eventTypes,
+    schedules,
+    bookings,
+    contacts,
+    activity,
+    consents,
+    blocked,
+    /** For unit tests: what was sealed. */
+    blockedRows,
+  };
 }

@@ -4,18 +4,25 @@ import {
   desc,
   eq,
   gt,
+  gte,
   ilike,
   inArray,
+  isNull,
   lt,
+  lte,
   max,
   min,
   ne,
+  notExists,
   or,
   sql,
 } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
+  blockedRecords,
   bookings,
+  consentEvents,
   contactActivity,
   contacts,
   eventTypes,
@@ -23,8 +30,10 @@ import {
 } from "@/db/schema";
 import type {
   ActivityRepository,
+  BlockedDataRepository,
   BookingListItem,
   BookingRepository,
+  ConsentRepository,
   ContactRepository,
   EventTypeRepository,
   ScheduleRepository,
@@ -46,6 +55,7 @@ const toEventType = (row: typeof eventTypes.$inferSelect): EventType => ({
   title: row.title,
   slug: row.slug,
   description: row.description,
+  price: row.price,
   durationMinutes: row.durationMinutes,
   locationType: row.locationType,
   locationValue: row.locationValue,
@@ -345,6 +355,7 @@ const toContact = (row: typeof contacts.$inferSelect): Contact => ({
     at: row.marketingConsentAt,
     source: row.marketingConsentSource,
   },
+  restrictedAt: row.restrictedAt,
   createdAt: row.createdAt,
 });
 
@@ -359,6 +370,7 @@ const toContactRow = (contact: Contact): typeof contacts.$inferInsert => ({
   marketingConsent: contact.marketingConsent.given,
   marketingConsentAt: contact.marketingConsent.at,
   marketingConsentSource: contact.marketingConsent.source,
+  restrictedAt: contact.restrictedAt,
   createdAt: contact.createdAt,
 });
 
@@ -383,11 +395,8 @@ export const drizzleContactRepository: ContactRepository = {
       .values(toContactRow(contact))
       .onConflictDoUpdate({
         target: [contacts.tenantId, contacts.email],
-        // Latest booking wins for name; keep a known phone if the new one is empty.
-        set: {
-          name: contact.name,
-          phone: sql`coalesce(excluded.phone, ${contacts.phone})`,
-        },
+        // The email is not proof of who is booking: only fill a gap.
+        set: { phone: sql`coalesce(${contacts.phone}, excluded.phone)` },
       })
       .returning();
     return toContact(row);
@@ -400,17 +409,36 @@ export const drizzleContactRepository: ContactRepository = {
       throw error;
     }
   },
-  async update(tenantId, id, details) {
+  async update(tenantId, id, details, blocked) {
+    const { name, email, phone } = details;
     try {
-      await db()
-        .update(contacts)
-        .set({
-          name: details.name,
-          email: details.email,
-          phone: details.phone,
-          tags: [...details.tags],
-        })
-        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
+      await db().transaction(async (tx) => {
+        const mine = and(eq(contacts.tenantId, tenantId), eq(contacts.id, id));
+        const [before] = await tx.select().from(contacts).where(mine).limit(1);
+        if (!before) return;
+        await tx
+          .update(contacts)
+          .set({ name, email, phone, tags: [...details.tags] })
+          .where(mine);
+        // Bookings made for someone else with this email keep that name.
+        const fixed = (
+          column: AnyPgColumn,
+          old: string | null,
+          value: string | null,
+        ) =>
+          sql`case when ${column} is not distinct from ${old}::text then ${value}::text else ${column} end`;
+        await tx
+          .update(bookings)
+          .set({
+            attendeeName: fixed(bookings.attendeeName, before.name, name),
+            attendeeEmail: fixed(bookings.attendeeEmail, before.email, email),
+            attendeePhone: fixed(bookings.attendeePhone, before.phone, phone),
+          })
+          .where(
+            and(eq(bookings.tenantId, tenantId), eq(bookings.contactId, id)),
+          );
+        if (blocked) await tx.insert(blockedRecords).values(blocked);
+      });
     } catch (error) {
       if (isEmailTaken(error)) throw new ContactEmailTakenError();
       throw error;
@@ -480,10 +508,21 @@ export const drizzleContactRepository: ContactRepository = {
       .limit(1);
     return row ? toContact(row) : null;
   },
-  async updateNotes(tenantId, id, notes) {
+  async updateNotes(tenantId, id, notes, blocked) {
+    await db().transaction(async (tx) => {
+      const changed = await tx
+        .update(contacts)
+        .set({ notes })
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)))
+        .returning({ id: contacts.id });
+      if (blocked && changed.length > 0)
+        await tx.insert(blockedRecords).values(blocked);
+    });
+  },
+  async setRestricted(tenantId, id, at) {
     await db()
       .update(contacts)
-      .set({ notes })
+      .set({ restrictedAt: at })
       .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
   },
   async listTags(tenantId) {
@@ -511,7 +550,7 @@ export const drizzleContactRepository: ContactRepository = {
       })
       .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
   },
-  async merge(tenantId, merged, removeId) {
+  async merge(tenantId, merged, removeId, blocked) {
     await db().transaction(async (tx) => {
       const [removed] = await tx
         .select({ id: contacts.id })
@@ -519,6 +558,16 @@ export const drizzleContactRepository: ContactRepository = {
         .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, removeId)))
         .limit(1);
       if (!removed) return;
+      await tx.insert(blockedRecords).values(blocked);
+      await tx
+        .update(consentEvents)
+        .set({ contactId: merged.id })
+        .where(
+          and(
+            eq(consentEvents.tenantId, tenantId),
+            eq(consentEvents.contactId, removeId),
+          ),
+        );
       await tx
         .update(bookings)
         .set({ contactId: merged.id })
@@ -548,8 +597,15 @@ export const drizzleContactRepository: ContactRepository = {
         .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
     });
   },
-  async erase(tenantId, id) {
+  async erase(tenantId, id, blocked) {
     await db().transaction(async (tx) => {
+      const [card] = await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)))
+        .limit(1);
+      if (!card) return;
+      await tx.insert(blockedRecords).values(blocked);
       const mine = and(
         eq(bookings.tenantId, tenantId),
         eq(bookings.contactId, id),
@@ -558,6 +614,7 @@ export const drizzleContactRepository: ContactRepository = {
         .update(bookings)
         .set({
           contactId: null,
+          blockedRecordId: blocked.id,
           attendeeName: ERASED_NAME,
           attendeeEmail: null,
           attendeePhone: null,
@@ -565,6 +622,12 @@ export const drizzleContactRepository: ContactRepository = {
           internalNote: null,
           // The client may have written personal details here too.
           cancelReason: null,
+          // What could tie the booking back to a person: the link in their
+          // inbox, their time zone and the exact moment they booked.
+          manageToken: sql`gen_random_uuid()::text`,
+          attendeeTimeZone: "UTC",
+          createdAt: sql`date_trunc('day', ${bookings.startsAt}, 'UTC')`,
+          cancelledAt: sql`case when ${bookings.cancelledAt} is null then null else date_trunc('day', ${bookings.startsAt}, 'UTC') end`,
         })
         .where(mine);
       // The activity rows go with the card (on delete cascade).
@@ -572,6 +635,79 @@ export const drizzleContactRepository: ContactRepository = {
         .delete(contacts)
         .where(and(eq(contacts.tenantId, tenantId), eq(contacts.id, id)));
     });
+  },
+  async listInactive(tenantId, before, limit) {
+    const rows = await db()
+      .select()
+      .from(contacts)
+      .where(
+        and(
+          eq(contacts.tenantId, tenantId),
+          lt(contacts.createdAt, before),
+          isNull(contacts.restrictedAt),
+          notExists(
+            db()
+              .select({ id: bookings.id })
+              .from(bookings)
+              .where(
+                and(
+                  eq(bookings.contactId, contacts.id),
+                  gte(bookings.startsAt, before),
+                ),
+              ),
+          ),
+        ),
+      )
+      .limit(limit);
+    return rows.map(toContact);
+  },
+};
+
+// ─── Consent and blocked data ───────────────────────────────────────────────
+
+export const drizzleConsentRepository: ConsentRepository = {
+  async record(event) {
+    await db().insert(consentEvents).values(event);
+  },
+  async listByContact(tenantId, contactId) {
+    return db()
+      .select()
+      .from(consentEvents)
+      .where(
+        and(
+          eq(consentEvents.tenantId, tenantId),
+          eq(consentEvents.contactId, contactId),
+        ),
+      )
+      .orderBy(desc(consentEvents.createdAt));
+  },
+  async findByToken(token) {
+    const [row] = await db()
+      .select()
+      .from(consentEvents)
+      .where(eq(consentEvents.token, token))
+      .limit(1);
+    return row ?? null;
+  },
+};
+
+export const drizzleBlockedDataRepository: BlockedDataRepository = {
+  async add(record) {
+    await db().insert(blockedRecords).values(record);
+  },
+  count: (tenantId) =>
+    db().$count(blockedRecords, eq(blockedRecords.tenantId, tenantId)),
+  async destroyExpired(now) {
+    const rows = await db()
+      .delete(blockedRecords)
+      .where(
+        and(
+          lte(blockedRecords.destroyAt, now),
+          isNull(blockedRecords.holdReason),
+        ),
+      )
+      .returning({ id: blockedRecords.id });
+    return rows.length;
   },
 };
 

@@ -13,6 +13,8 @@ export interface Contact {
   readonly tags: readonly string[];
   /** Consent to marketing emails, apart from booking notices (LSSI-CE art. 21). */
   readonly marketingConsent: MarketingConsent;
+  /** Set while its use is limited (RGPD art. 18): kept, but not used. */
+  readonly restrictedAt: Date | null;
   readonly createdAt: Date;
 }
 
@@ -20,12 +22,12 @@ export interface MarketingConsent {
   readonly given: boolean;
   /** When it was given or withdrawn. Null if never asked. */
   readonly at: Date | null;
-  /** online: ticked when booking; panel: recorded by the team. */
-  readonly source: "online" | "panel" | null;
+  /** online: when booking; panel: through the team; email: their own link. */
+  readonly source: "online" | "panel" | "email" | null;
 }
 
-/** Name kept on the bookings of an erased client. */
-export const ERASED_NAME = "Cliente eliminado";
+/** Instead of the name, on the bookings of an erased client. Not "anonymous". */
+export const ERASED_NAME = "Sin datos del cliente";
 
 export const NO_CONSENT: MarketingConsent = {
   given: false,
@@ -71,6 +73,14 @@ export class ContactHasPendingBookingsError extends Error {
   constructor(readonly pending: number) {
     super(`Contact has ${pending} pending bookings`);
     this.name = "ContactHasPendingBookingsError";
+  }
+}
+
+/** The card is on hold until the client's request is settled. */
+export class ContactRestrictedError extends Error {
+  constructor() {
+    super("The use of this contact is limited");
+    this.name = "ContactRestrictedError";
   }
 }
 
@@ -168,26 +178,26 @@ export function parseContactDetails(
 /**
  * The card that results from merging `remove` into `keep`: keep's data wins,
  * the gaps are filled from the other card, tags are joined and notes appended.
- * Consent follows the latest decision recorded on either card.
+ * Consent belongs to an email address: it is kept only with that address, and
+ * a later "no" on either card wins.
  */
 export function mergeContacts(keep: Contact, remove: Contact): Contact {
   const notes = [keep.notes, remove.notes]
     .filter((n): n is string => Boolean(n?.trim()))
     .join("\n\n")
     .slice(0, MAX_NOTES_LENGTH);
-  const decisions = [keep.marketingConsent, remove.marketingConsent].filter(
-    (c) => c.at !== null,
-  );
-  const latest = decisions.sort(
-    (a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0),
-  )[0];
+  const [own, other] = keep.email
+    ? [keep.marketingConsent, remove.marketingConsent]
+    : [remove.marketingConsent, keep.marketingConsent];
+  const laterNo =
+    !other.given && (other.at?.getTime() ?? 0) > (own.at?.getTime() ?? 0);
   return {
     ...keep,
     email: keep.email ?? remove.email,
     phone: keep.phone ?? remove.phone,
     notes: notes || null,
     tags: normalizeTags([...keep.tags, ...remove.tags]),
-    marketingConsent: latest ?? NO_CONSENT,
+    marketingConsent: laterNo ? other : own,
     createdAt: new Date(
       Math.min(remove.createdAt.getTime(), keep.createdAt.getTime()),
     ),

@@ -1,16 +1,25 @@
 import {
   AlreadyMemberError,
   type BrandingInput,
+  CONTRACT_VERSION,
   canManage,
   DEFAULT_BRAND_COLOR,
   DEFAULT_PANEL_MAX_DAYS_AHEAD,
+  DEFAULT_RETENTION_MONTHS,
   ForbiddenError,
   InvalidTenantError,
+  type LegalDataInput,
+  type LegalInput,
+  logoMime,
+  MAX_LOGO_BYTES,
   type Membership,
   type NewTenantInput,
   parseBranding,
+  parseLegal,
+  parseLegalData,
   parseNewTenant,
   type Tenant,
+  type TenantLegal,
   TenantNotFoundError,
 } from "../domain/tenant";
 import type { Clock, IdGenerator, TenantRepository } from "./ports";
@@ -21,6 +30,21 @@ export function makeTenants(deps: {
   ids: IdGenerator;
 }) {
   const { tenants, clock, ids } = deps;
+
+  const identity = (data: ReturnType<typeof parseLegalData>) => ({
+    name: data.legalName,
+    taxId: data.taxId,
+    address: data.legalAddress,
+    privacyEmail: data.privacyEmail,
+    extra: data.legalExtra,
+    dpo: data.dpoContact,
+  });
+
+  /** It binds the business: only the owner. */
+  const assertOwner = (membership: Membership) => {
+    if (membership.role !== "owner") throw new ForbiddenError();
+  };
+
   return {
     /** Onboarding: a signed-up user creates their business. */
     async create(userId: string, input: NewTenantInput): Promise<Tenant> {
@@ -42,6 +66,8 @@ export function makeTenants(deps: {
         welcomeMessage: null,
         notifyEmail: null,
         panelMaxDaysAhead: DEFAULT_PANEL_MAX_DAYS_AHEAD,
+        legal: null,
+        retentionMonths: DEFAULT_RETENTION_MONTHS,
         createdAt: now,
       };
       await tenants.createWithOwner(tenant, userId, now);
@@ -77,6 +103,96 @@ export function makeTenants(deps: {
       await tenants.update(updated);
       return updated;
     },
+
+    /** Checks the form without saving, so the contract can be written out. */
+    checkLegal(membership: Membership, input: LegalInput) {
+      assertOwner(membership);
+      return identity(parseLegal(input));
+    },
+
+    /** The business's identity and its acceptance of the contract with us. */
+    async acceptContract(
+      membership: Membership,
+      by: string,
+      input: LegalInput,
+      /** Everything accepted, word for word. */
+      text: string,
+    ): Promise<Tenant> {
+      assertOwner(membership);
+      const data = parseLegal(input);
+      const at = clock.now();
+      const updated = {
+        ...membership.tenant,
+        retentionMonths: data.retentionMonths,
+        legal: {
+          ...identity(data),
+          contractVersion: CONTRACT_VERSION,
+          contractAcceptedAt: at,
+          contractAcceptedBy: by,
+        },
+      };
+      await tenants.saveLegal(updated, {
+        id: ids.next(),
+        userId: membership.userId,
+        by,
+        at,
+        text,
+      });
+      return updated;
+    },
+
+    /** Corrects the identity or the retention period, kept in the history. */
+    async updateLegal(
+      membership: Membership & { tenant: { legal: TenantLegal } },
+      by: string,
+      input: LegalDataInput,
+    ): Promise<void> {
+      assertOwner(membership);
+      const data = parseLegalData(input);
+      await tenants.saveLegal(
+        {
+          ...membership.tenant,
+          retentionMonths: data.retentionMonths,
+          legal: { ...membership.tenant.legal, ...identity(data) },
+        },
+        {
+          id: ids.next(),
+          userId: membership.userId,
+          by,
+          at: clock.now(),
+          text: null,
+        },
+      );
+    },
+
+    /** The contract as it was accepted. */
+    contractOf: (tenantId: string) => tenants.findContract(tenantId),
+
+    /** An image, or null to remove it. */
+    async saveLogo(membership: Membership, data: Uint8Array | null) {
+      if (!canManage(membership.role)) throw new ForbiddenError();
+      const { tenant } = membership;
+      if (!data) {
+        await tenants.saveLogo(tenant.id, null);
+        await tenants.update({ ...tenant, logoUrl: null });
+        return;
+      }
+      if (data.length > MAX_LOGO_BYTES)
+        throw new InvalidTenantError({ logoUrl: "Máximo 300 KB" });
+      const mime = logoMime(data);
+      if (!mime)
+        throw new InvalidTenantError({
+          logoUrl: "Usa una imagen PNG, JPG o WebP",
+        });
+      await tenants.saveLogo(tenant.id, { mime, data });
+      // The version busts caches when the image changes.
+      const logoUrl = `/logo/${tenant.id}?v=${clock.now().getTime()}`;
+      await tenants.update({ ...tenant, logoUrl });
+    },
+
+    logo: (tenantId: string) => tenants.findLogo(tenantId),
+
+    all: () => tenants.listAll(),
 
     /** Where booking notices go: the tenant's address or the owner's. */
     async notifyEmailOf(tenant: Tenant): Promise<string | null> {

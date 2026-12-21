@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PoweredBy, TenantHeader } from "@/components/tenant-header";
+import { TenantFooter, TenantHeader } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
 import { formatRange, timeZoneLabel } from "@/lib/format";
 import { describeLocation } from "@/modules/scheduling";
@@ -11,6 +11,8 @@ import { bookingForAttendee } from "./data";
 
 export const metadata: Metadata = {
   title: "Tu cita",
+  // The address is the key to the booking: never send it to another site.
+  referrer: "no-referrer",
   robots: { index: false, follow: false },
 };
 
@@ -87,10 +89,11 @@ async function ManageBooking({
           ) : null}
         </div>
         <p className="hint mt-4 text-center">
-          Guarda este enlace: es la forma de consultar o cancelar tu cita.
+          Guarda este enlace: es la forma de consultar o cancelar tu cita. Deja
+          de funcionar 30 días después.
         </p>
       </main>
-      <PoweredBy />
+      <TenantFooter tenant={tenant} />
     </TenantTheme>
   );
 }

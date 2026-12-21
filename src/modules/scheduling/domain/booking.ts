@@ -89,6 +89,13 @@ export class BookingStateError extends Error {
   }
 }
 
+/** Days after the appointment during which the client's link still works. */
+export const MANAGE_LINK_DAYS = 30;
+
+export const manageLinkExpired = (booking: Booking, now: Date) =>
+  now.getTime() - booking.endsAt.getTime() >
+  MANAGE_LINK_DAYS * 24 * 60 * 60 * 1000;
+
 export const MAX_INTERNAL_NOTE_LENGTH = 2000;
 
 const bookingRequestSchema = z.object({

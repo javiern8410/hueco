@@ -4,18 +4,24 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireMembership } from "@/auth/session";
 import { type FormState, formValues } from "@/lib/form";
-import { actorOf } from "@/lib/panel-context";
+import { actorOf, panelContext } from "@/lib/panel-context";
 import {
+  ConsentRequestError,
   ContactEmailTakenError,
   type ContactField,
   ContactHasPendingBookingsError,
   ContactNotFoundError,
+  ContactRestrictedError,
+  consent,
   contacts,
   ErasureNotConfirmedError,
   InvalidMergeError,
   parseContactDetails,
 } from "@/modules/scheduling";
 import { canManage } from "@/modules/tenancy";
+
+const LIMITED =
+  "El uso de los datos de este cliente está limitado. Quita la limitación para cambiarlos.";
 
 export type ContactFormState = FormState<ContactField> & {
   /** Set when the email belongs to another client, to link to their card. */
@@ -28,12 +34,18 @@ export async function saveNotesAction(
 ): Promise<FormState> {
   const { user, membership } = await requireMembership();
   const id = String(formData.get("id") ?? "");
-  await contacts.updateNotes(
-    membership.tenant.id,
-    id,
-    String(formData.get("notes") ?? ""),
-    actorOf(user),
-  );
+  try {
+    await contacts.updateNotes(
+      membership.tenant.id,
+      id,
+      String(formData.get("notes") ?? ""),
+      actorOf(user),
+    );
+  } catch (error) {
+    if (error instanceof ContactRestrictedError)
+      return { status: "error", message: LIMITED };
+    throw error;
+  }
   revalidatePath(`/panel/clientes/${id}`);
   return { status: "ok", message: "Notas guardadas." };
 }
@@ -68,6 +80,8 @@ export async function saveContactAction(
     else
       id = await contacts.create(tenantId, parsed.value, values.notes, actor);
   } catch (error) {
+    if (error instanceof ContactRestrictedError)
+      return { status: "error", message: LIMITED, values };
     if (error instanceof ContactEmailTakenError) {
       return {
         status: "error",
@@ -92,15 +106,54 @@ async function manager() {
   return { tenantId: membership.tenant.id, actor: actorOf(user) };
 }
 
-/** Records the client's yes or no to marketing emails, told to the team. */
-export async function setConsentAction(formData: FormData) {
-  const { user, membership } = await requireMembership();
+/**
+ * The client told the team they want marketing emails (they confirm from their
+ * own inbox) or that they no longer do (it counts at once).
+ */
+export async function consentAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const tenant = await panelContext();
   const id = String(formData.get("id") ?? "");
-  await contacts.setConsent(
-    membership.tenant.id,
+  const withdraw = formData.get("do") === "withdraw";
+  try {
+    if (withdraw) await consent().withdrawByTeam(tenant, id);
+    else await consent().requestByTeam(tenant, id);
+  } catch (error) {
+    if (error instanceof ConsentRequestError)
+      return {
+        status: "error",
+        message: {
+          no_email: "Este cliente no tiene correo en su ficha.",
+          asked_recently:
+            "Ya se lo hemos preguntado este mes. Espera a que responda.",
+          already_given: "Este cliente ya había aceptado.",
+        }[error.reason],
+      };
+    if (error instanceof ContactRestrictedError)
+      return { status: "error", message: LIMITED };
+    throw error;
+  }
+  revalidatePath(`/panel/clientes/${id}`);
+  revalidatePath("/panel/clientes");
+  return {
+    status: "ok",
+    message: withdraw
+      ? "Baja registrada."
+      : "Le hemos enviado un correo para que lo confirme.",
+  };
+}
+
+/** Limits the use of a client's data, or lifts it (RGPD art. 18). */
+export async function restrictContactAction(formData: FormData) {
+  const { tenantId, actor } = await manager();
+  const id = String(formData.get("id") ?? "");
+  await contacts.setRestricted(
+    tenantId,
     id,
-    formData.get("given") === "1",
-    actorOf(user),
+    formData.get("restricted") === "1",
+    actor,
   );
   revalidatePath(`/panel/clientes/${id}`);
   revalidatePath("/panel/clientes");
@@ -118,6 +171,7 @@ export async function mergeContactsAction(formData: FormData) {
     if (
       !(
         error instanceof InvalidMergeError ||
+        error instanceof ContactRestrictedError ||
         error instanceof ContactNotFoundError
       )
     )

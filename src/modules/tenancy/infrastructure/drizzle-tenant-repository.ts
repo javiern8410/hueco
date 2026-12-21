@@ -1,6 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
-import { memberships, tenants, user } from "@/db/schema";
+import {
+  memberships,
+  tenantContracts,
+  tenantLogos,
+  tenants,
+  user,
+} from "@/db/schema";
 import type { TenantRepository } from "../application/ports";
 import type { Tenant } from "../domain/tenant";
 
@@ -11,18 +17,40 @@ const toTenant = (row: Row): Tenant => ({
   name: row.name,
   slug: row.slug,
   brandColor: row.brandColor,
-  logoUrl: row.logoUrl,
+  // Links to other sites (before logos were uploaded here) are not shown.
+  logoUrl: row.logoUrl?.startsWith("/logo/") ? row.logoUrl : null,
   timeZone: row.timeZone,
   welcomeMessage: row.welcomeMessage,
   notifyEmail: row.notifyEmail,
   panelMaxDaysAhead: row.panelMaxDaysAhead,
+  legal:
+    row.legalName &&
+    row.taxId &&
+    row.legalAddress &&
+    row.privacyEmail &&
+    row.contractVersion &&
+    row.contractAcceptedAt
+      ? {
+          name: row.legalName,
+          taxId: row.taxId,
+          address: row.legalAddress,
+          privacyEmail: row.privacyEmail,
+          extra: row.legalExtra,
+          dpo: row.dpoContact,
+          contractVersion: row.contractVersion,
+          contractAcceptedAt: row.contractAcceptedAt,
+          contractAcceptedBy: row.contractAcceptedBy ?? "",
+        }
+      : null,
+  retentionMonths: row.retentionMonths,
   createdAt: row.createdAt,
 });
 
 export const drizzleTenantRepository: TenantRepository = {
   async createWithOwner(tenant, ownerUserId, at) {
     await db().transaction(async (tx) => {
-      await tx.insert(tenants).values(tenant);
+      const { legal: _legal, ...values } = tenant;
+      await tx.insert(tenants).values(values);
       await tx.insert(memberships).values({
         tenantId: tenant.id,
         userId: ownerUserId,
@@ -86,8 +114,81 @@ export const drizzleTenantRepository: TenantRepository = {
   },
 
   async update(tenant) {
-    const { id, createdAt: _createdAt, ...values } = tenant;
+    const { id, createdAt: _createdAt, legal: _legal, ...values } = tenant;
     await db().update(tenants).set(values).where(eq(tenants.id, id));
+  },
+
+  async saveLegal({ id, legal, retentionMonths }, change) {
+    await db().transaction(async (tx) => {
+      await tx
+        .update(tenants)
+        .set({
+          legalName: legal.name,
+          taxId: legal.taxId,
+          legalAddress: legal.address,
+          privacyEmail: legal.privacyEmail,
+          legalExtra: legal.extra,
+          dpoContact: legal.dpo,
+          contractVersion: legal.contractVersion,
+          contractAcceptedAt: legal.contractAcceptedAt,
+          contractAcceptedBy: legal.contractAcceptedBy,
+          retentionMonths,
+        })
+        .where(eq(tenants.id, id));
+      await tx.insert(tenantContracts).values({
+        id: change.id,
+        tenantId: id,
+        version: legal.contractVersion,
+        legalName: legal.name,
+        taxId: legal.taxId,
+        legalAddress: legal.address,
+        text: change.text,
+        retentionMonths,
+        acceptedByUserId: change.userId,
+        acceptedBy: change.by,
+        acceptedAt: change.at,
+      });
+    });
+  },
+
+  async findContract(tenantId) {
+    const [row] = await db()
+      .select({ text: tenantContracts.text })
+      .from(tenantContracts)
+      .where(
+        and(
+          eq(tenantContracts.tenantId, tenantId),
+          isNotNull(tenantContracts.text),
+        ),
+      )
+      .orderBy(desc(tenantContracts.acceptedAt))
+      .limit(1);
+    return row?.text ?? null;
+  },
+
+  async saveLogo(tenantId, logo) {
+    if (!logo) {
+      await db().delete(tenantLogos).where(eq(tenantLogos.tenantId, tenantId));
+      return;
+    }
+    const values = { mime: logo.mime, data: Buffer.from(logo.data) };
+    await db()
+      .insert(tenantLogos)
+      .values({ tenantId, ...values })
+      .onConflictDoUpdate({ target: tenantLogos.tenantId, set: values });
+  },
+
+  async findLogo(tenantId) {
+    const [row] = await db()
+      .select({ mime: tenantLogos.mime, data: tenantLogos.data })
+      .from(tenantLogos)
+      .where(eq(tenantLogos.tenantId, tenantId))
+      .limit(1);
+    return row ?? null;
+  },
+
+  async listAll() {
+    return (await db().select().from(tenants)).map(toTenant);
   },
 
   async listMembers(tenantId) {

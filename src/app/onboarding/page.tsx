@@ -4,14 +4,19 @@ import { Suspense } from "react";
 import { requireUser } from "@/auth/session";
 import { AuthShell } from "@/components/auth-shell";
 import { env } from "@/lib/env";
-import { tenants } from "@/modules/tenancy";
+import { legalReady, tenants } from "@/modules/tenancy";
+import { LegalStep } from "./legal-step";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata: Metadata = { title: "Da de alta tu negocio" };
 
 async function Onboarding() {
   const user = await requireUser();
-  if (await tenants.membershipOf(user.id)) redirect("/panel");
+  const membership = await tenants.membershipOf(user.id);
+  if (membership) {
+    if (legalReady(membership.tenant)) redirect("/panel");
+    return <LegalStep email={user.email} membership={membership} />;
+  }
   const host = new URL(env().NEXT_PUBLIC_APP_URL).host;
   return (
     <>

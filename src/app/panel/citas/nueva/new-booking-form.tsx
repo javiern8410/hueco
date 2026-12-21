@@ -140,7 +140,7 @@ export function NewBookingForm({
           name="internalNote"
           defaultValue={v.internalNote}
           maxLength={2000}
-          hint="Solo la ve tu equipo, nunca el cliente."
+          hint="Solo la ve tu equipo. No escribas datos de salud ni otra información delicada."
         />
         <label className="flex items-start gap-3">
           <input
@@ -161,6 +161,10 @@ export function NewBookingForm({
             </span>
           </span>
         </label>
+        <p className="hint">
+          Si no le envías el correo, dile de palabra que guardas sus datos para
+          gestionar la cita y que tu página de reservas explica cómo.
+        </p>
         <p className="hint">
           A tu negocio le llega siempre una copia al correo de avisos (Marca y
           ajustes).

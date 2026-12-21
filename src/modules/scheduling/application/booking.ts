@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { type ActivityAction, formatWhen } from "../domain/activity";
 import { defaultSchedule } from "../domain/availability";
+import { dropsText } from "../domain/blocking";
 import {
   type Booking,
   BookingNotFoundError,
   type BookingRequestInput,
   cancelBooking,
+  manageLinkExpired,
   markAttended,
   markNoShow,
   normalizeInternalNote,
@@ -27,15 +29,20 @@ import {
   MS_PER_MINUTE,
   zonedToUtc,
 } from "../domain/time";
+import { makeBlocker } from "./blocker";
+import { makeConsent } from "./consent";
 import type {
   ActivityRepository,
+  BlockedDataRepository,
   BookingNotifier,
   BookingRepository,
   Clock,
+  ConsentRepository,
   ContactRepository,
   EventTypeRepository,
   IdGenerator,
   ScheduleRepository,
+  Sealer,
   TenantContext,
   TokenGenerator,
 } from "./ports";
@@ -98,6 +105,9 @@ export interface BookingDeps {
   bookings: BookingRepository;
   contacts: ContactRepository;
   activity: ActivityRepository;
+  consents: ConsentRepository;
+  blocked: BlockedDataRepository;
+  sealer: Sealer;
   notifier: BookingNotifier;
   clock: Clock;
   ids: IdGenerator;
@@ -107,6 +117,8 @@ export interface BookingDeps {
 
 export function makeBooking(deps: BookingDeps) {
   const { eventTypes, schedules, bookings, contacts, notifier, clock } = deps;
+  const consent = makeConsent(deps);
+  const block = makeBlocker(deps);
 
   /** Adds an entry to the client's activity. Bookings of erased clients have none. */
   async function log(
@@ -144,7 +156,9 @@ export function makeBooking(deps: BookingDeps) {
 
   async function activeEventType(tenant: TenantContext, slug: string) {
     const eventType = await eventTypes.findBySlug(tenant.id, slug);
-    if (!eventType?.active) throw new EventTypeUnavailableError();
+    // Without a price it cannot be offered to consumers (RDL 1/2007 art. 97).
+    if (!eventType?.active || !eventType.price)
+      throw new EventTypeUnavailableError();
     return eventType;
   }
 
@@ -280,16 +294,9 @@ export function makeBooking(deps: BookingDeps) {
         notes: null,
         tags: [],
         marketingConsent: NO_CONSENT,
+        restrictedAt: null,
         createdAt: now,
       });
-      // Not ticking it is not a withdrawal: only a "yes" is recorded here.
-      if (request.marketingConsent && !contact.marketingConsent.given) {
-        await contacts.setConsent(tenant.id, contact.id, {
-          given: true,
-          at: now,
-          source: "online",
-        });
-      }
 
       const booking: Booking = {
         id: deps.ids.next(),
@@ -320,15 +327,15 @@ export function makeBooking(deps: BookingDeps) {
         "booked_online",
         describe(tenant, eventType.title, booking.startsAt),
       );
-      if (request.marketingConsent && !contact.marketingConsent.given) {
-        await log(tenant, booking, "consent_given", "Al reservar online");
-      }
       await notify(() =>
         notifier.bookingCreated(
           { booking, eventType, tenant },
           { attendee: true, business: true },
         ),
       );
+      // Not ticking it is not a withdrawal. A "yes" counts once confirmed.
+      if (request.marketingConsent)
+        await notify(() => consent.requestOnline(tenant, contact));
       return booking;
     },
 
@@ -410,6 +417,7 @@ export function makeBooking(deps: BookingDeps) {
             ...details,
             notes: null,
             marketingConsent: NO_CONSENT,
+            restrictedAt: null,
             createdAt: now,
           };
           await contacts.create(existing);
@@ -425,6 +433,10 @@ export function makeBooking(deps: BookingDeps) {
         }
       }
       if (!existing) throw new InvalidStaffBookingError(fields);
+      if (existing.restrictedAt)
+        throw new InvalidStaffBookingError({
+          contactId: "El uso de los datos de este cliente está limitado",
+        });
 
       const booking: Booking = {
         id: deps.ids.next(),
@@ -555,6 +567,17 @@ export function makeBooking(deps: BookingDeps) {
       const booking = await bookingInTenant(tenant, id);
       const updated = { ...booking, internalNote: normalizeInternalNote(note) };
       if (updated.internalNote === booking.internalNote) return booking;
+      // Sealed first: a failure in between leaves a copy too many, not one less.
+      if (
+        booking.internalNote &&
+        dropsText(booking.internalNote, updated.internalNote)
+      )
+        await deps.blocked.add(
+          block(tenant.id, "rectification", {
+            contact: booking.contactId ? { id: booking.contactId } : undefined,
+            bookingNote: { bookingId: id, internalNote: booking.internalNote },
+          }),
+        );
       await bookings.update(updated);
       const title = await titleOf(tenant, booking);
       // That it changed, not what it says.
@@ -570,7 +593,11 @@ export function makeBooking(deps: BookingDeps) {
     /** For the attendee's manage link. Token mismatch looks like "not found". */
     async findByToken(id: string, token: string): Promise<Booking> {
       const booking = await bookings.findById(id);
-      if (!booking || !safeEqual(booking.manageToken, token)) {
+      if (
+        !booking ||
+        !safeEqual(booking.manageToken, token) ||
+        manageLinkExpired(booking, clock.now())
+      ) {
         throw new BookingNotFoundError();
       }
       return booking;

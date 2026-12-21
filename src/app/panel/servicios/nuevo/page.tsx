@@ -18,6 +18,7 @@ export default async function NewEventTypePage() {
           title: "",
           slug: "",
           description: "",
+          price: "",
           durationMinutes: "30",
           locationType: "in_person",
           locationValue: "",

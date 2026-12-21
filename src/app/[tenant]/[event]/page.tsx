@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PoweredBy, TenantHeader } from "@/components/tenant-header";
+import { TenantFooter, TenantHeader } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
 import {
   durationLabel,
@@ -14,6 +14,7 @@ import { tenantContext } from "@/lib/tenant-context";
 import {
   addDays,
   booking,
+  consentText,
   describeLocation,
   EventTypeUnavailableError,
   groupSlotsByDate,
@@ -120,6 +121,8 @@ async function Booker({
         <h1 className="text-2xl">{eventType.title}</h1>
         <p className="text-ink-soft">
           {durationLabel(eventType.durationMinutes)}
+          <br />
+          {eventType.price}
           {location ? (
             <>
               <br />
@@ -157,6 +160,7 @@ async function Booker({
             <BookingForm
               tenant={tenant.slug}
               tenantName={tenant.name}
+              consentText={consentText(tenant.name)}
               event={eventType.slug}
               start={chosen.toISOString()}
               timeZone={tz}
@@ -302,7 +306,7 @@ async function Themed(props: PageProps<"/[tenant]/[event]">) {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 md:px-6 md:py-12">
         <Booker {...props} />
       </main>
-      <PoweredBy />
+      <TenantFooter tenant={tenant} />
     </TenantTheme>
   );
 }

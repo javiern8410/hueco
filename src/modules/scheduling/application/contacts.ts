@@ -1,10 +1,12 @@
 import type { ActivityAction, Actor } from "../domain/activity";
+import { addMonths, type BlockReason, dropsText } from "../domain/blocking";
 import {
   type Contact,
   type ContactDetails,
   ContactEmailTakenError,
   ContactHasPendingBookingsError,
   ContactNotFoundError,
+  ContactRestrictedError,
   confirmsErasure,
   ErasureNotConfirmedError,
   InvalidMergeError,
@@ -13,12 +15,16 @@ import {
   mergeContacts,
   NO_CONSENT,
 } from "../domain/contact";
+import { makeBlocker } from "./blocker";
 import type {
   ActivityRepository,
+  BlockedDataRepository,
   BookingRepository,
   Clock,
+  ConsentRepository,
   ContactRepository,
   IdGenerator,
+  Sealer,
 } from "./ports";
 
 /** Enough for any small business; the CSV export uses it too. */
@@ -44,10 +50,33 @@ export function makeContacts(deps: {
   contacts: ContactRepository;
   bookings: BookingRepository;
   activity: ActivityRepository;
+  consents: ConsentRepository;
+  blocked: BlockedDataRepository;
+  sealer: Sealer;
   clock: Clock;
   ids: IdGenerator;
 }) {
-  const { contacts, bookings, activity, clock, ids } = deps;
+  const { contacts, bookings, activity, consents, clock, ids } = deps;
+
+  const block = makeBlocker(deps);
+
+  /** All the app holds about a client. */
+  async function everything(contact: Contact) {
+    const { tenantId, id } = contact;
+    const [history, log, consent] = await Promise.all([
+      bookings.listByContact(tenantId, id),
+      activity.listByContact(tenantId, id, EXPORT_LIMIT),
+      consents.listByContact(tenantId, id),
+    ]);
+    return { contact, bookings: history, activity: log, consent };
+  }
+
+  const eraseAndBlock = async (contact: Contact, reason: BlockReason) =>
+    contacts.erase(
+      contact.tenantId,
+      contact.id,
+      block(contact.tenantId, reason, await everything(contact)),
+    );
 
   async function assertEmailFree(
     tenantId: string,
@@ -63,6 +92,13 @@ export function makeContacts(deps: {
   async function found(tenantId: string, id: string) {
     const contact = await contacts.findById(tenantId, id);
     if (!contact) throw new ContactNotFoundError();
+    return contact;
+  }
+
+  /** For anything that uses or changes the card, other than keeping it. */
+  async function usable(tenantId: string, id: string) {
+    const contact = await found(tenantId, id);
+    if (contact.restrictedAt) throw new ContactRestrictedError();
     return contact;
   }
 
@@ -107,11 +143,52 @@ export function makeContacts(deps: {
 
     async get(tenantId: string, id: string) {
       const contact = await found(tenantId, id);
-      const [history, log] = await Promise.all([
+      const [history, log, consent] = await Promise.all([
         bookings.listByContact(tenantId, id),
         activity.listByContact(tenantId, id, ACTIVITY_SHOWN),
+        consents.listByContact(tenantId, id),
       ]);
-      return { contact, bookings: history, activity: log };
+      return { contact, bookings: history, activity: log, consent };
+    },
+
+    /** One client's data, to answer a request for access or portability. */
+    async dataOf(tenantId: string, id: string, actor: Actor | null = null) {
+      const data = await everything(await found(tenantId, id));
+      await log(tenantId, id, actor, "data_exported");
+      return data;
+    },
+
+    /** Everything about every client, for leaving or moving elsewhere. */
+    async allData(tenantId: string) {
+      const list = await contacts.list(tenantId, {
+        now: clock.now(),
+        limit: EXPORT_LIMIT,
+      });
+      const all = [];
+      for (const contact of list) all.push(await everything(contact));
+      return all;
+    },
+
+    /** Limits the use of the card while a request is settled (RGPD art. 18). */
+    async setRestricted(
+      tenantId: string,
+      id: string,
+      restricted: boolean,
+      actor: Actor | null = null,
+    ) {
+      const contact = await found(tenantId, id);
+      if (Boolean(contact.restrictedAt) === restricted) return;
+      await contacts.setRestricted(
+        tenantId,
+        id,
+        restricted ? clock.now() : null,
+      );
+      await log(
+        tenantId,
+        id,
+        actor,
+        restricted ? "contact_restricted" : "contact_unrestricted",
+      );
     },
 
     /** A client added by hand (they called or came in). Returns the new id. */
@@ -129,6 +206,7 @@ export function makeContacts(deps: {
         ...details,
         notes: cleanNotes(notes),
         marketingConsent: NO_CONSENT,
+        restrictedAt: null,
         createdAt: clock.now(),
       });
       await log(tenantId, id, actor, "contact_created", "Añadida en el panel");
@@ -141,9 +219,51 @@ export function makeContacts(deps: {
       details: ContactDetails,
       actor: Actor | null = null,
     ) {
-      const contact = await found(tenantId, id);
+      const contact = await usable(tenantId, id);
       await assertEmailFree(tenantId, details.email, id);
-      await contacts.update(tenantId, id, details);
+      // Only what stops being true is blocked: filling a gap corrects nothing.
+      const old = {
+        ...(contact.name !== details.name && { name: contact.name }),
+        ...(contact.email &&
+          contact.email !== details.email && { email: contact.email }),
+        ...(contact.phone &&
+          contact.phone !== details.phone && { phone: contact.phone }),
+      };
+      await contacts.update(
+        tenantId,
+        id,
+        details,
+        Object.keys(old).length > 0
+          ? block(tenantId, "rectification", { contact: { id, ...old } })
+          : null,
+      );
+      // The permission was for the old address.
+      if (contact.marketingConsent.given && contact.email !== details.email) {
+        await contacts.setConsent(tenantId, id, {
+          given: false,
+          at: clock.now(),
+          source: "panel",
+        });
+        await consents.record({
+          id: ids.next(),
+          tenantId,
+          contactId: id,
+          kind: "withdrawn",
+          source: "panel",
+          text: null,
+          email: contact.email,
+          token: null,
+          actorName: actor?.name ?? null,
+          createdAt: clock.now(),
+        });
+        await log(
+          tenantId,
+          id,
+          actor,
+          "consent_withdrawn",
+          "Al cambiar el correo: hay que pedirlo de nuevo",
+        );
+      }
       const changed = changedFields(contact, details);
       if (changed) await log(tenantId, id, actor, "contact_updated", changed);
     },
@@ -154,37 +274,20 @@ export function makeContacts(deps: {
       notes: string,
       actor: Actor | null = null,
     ) {
-      const contact = await found(tenantId, id);
+      const contact = await usable(tenantId, id);
       const cleaned = cleanNotes(notes);
       if (cleaned === contact.notes) return;
-      await contacts.updateNotes(tenantId, id, cleaned);
-      await log(tenantId, id, actor, "notes_updated");
-    },
-
-    /**
-     * Records the client's answer about marketing emails, given to the team
-     * (in person, by phone or in writing). Online, they tick it when booking.
-     */
-    async setConsent(
-      tenantId: string,
-      id: string,
-      given: boolean,
-      actor: Actor | null = null,
-    ) {
-      const contact = await found(tenantId, id);
-      if (contact.marketingConsent.given === given) return;
-      await contacts.setConsent(tenantId, id, {
-        given,
-        at: clock.now(),
-        source: "panel",
-      });
-      await log(
+      await contacts.updateNotes(
         tenantId,
         id,
-        actor,
-        given ? "consent_given" : "consent_withdrawn",
-        "Registrado por el equipo",
+        cleaned,
+        dropsText(contact.notes, cleaned)
+          ? block(tenantId, "rectification", {
+              contact: { id, notes: contact.notes },
+            })
+          : null,
       );
+      await log(tenantId, id, actor, "notes_updated");
     },
 
     /** Other cards that look like the same person, for merging. */
@@ -201,10 +304,10 @@ export function makeContacts(deps: {
     async previewMerge(tenantId: string, keepId: string, removeId: string) {
       if (keepId === removeId) throw new InvalidMergeError();
       const [keep, remove] = await Promise.all([
-        found(tenantId, keepId),
+        usable(tenantId, keepId),
         contacts.findById(tenantId, removeId),
       ]);
-      if (!remove) throw new InvalidMergeError();
+      if (!remove || remove.restrictedAt) throw new InvalidMergeError();
       return { keep, remove, merged: mergeContacts(keep, remove) };
     },
 
@@ -223,7 +326,12 @@ export function makeContacts(deps: {
         keepId,
         removeId,
       );
-      await contacts.merge(tenantId, merged, removeId);
+      await contacts.merge(
+        tenantId,
+        merged,
+        removeId,
+        block(tenantId, "merge", { contact: remove }),
+      );
       // The other card's name only: it is the same person.
       await log(
         tenantId,
@@ -242,7 +350,8 @@ export function makeContacts(deps: {
      * Right to erasure (RGPD art. 17): deletes the card and its activity and
      * strips the client's data from their past bookings, which stay as
      * anonymous history for the business's figures. Upcoming bookings must be
-     * cancelled first. `typedName` must match the client's name.
+     * cancelled first. `typedName` must match the client's name. A sealed copy
+     * stays blocked until its destruction date (LOPDGDD art. 32).
      */
     async erase(tenantId: string, id: string, typedName: string) {
       const contact = await found(tenantId, id);
@@ -250,7 +359,34 @@ export function makeContacts(deps: {
         throw new ErasureNotConfirmedError();
       const pending = await pendingOf(tenantId, id);
       if (pending > 0) throw new ContactHasPendingBookingsError(pending);
-      await contacts.erase(tenantId, id);
+      await eraseAndBlock(contact, "erasure");
     },
+
+    /** Erases the clients with no bookings for longer than the business keeps. */
+    async applyRetention(tenantId: string, months: number): Promise<number> {
+      const inactive = await contacts.listInactive(
+        tenantId,
+        addMonths(clock.now(), -months),
+        500,
+      );
+      for (const contact of inactive) await eraseAndBlock(contact, "retention");
+      return inactive.length;
+    },
+
+    /** How many clients the automatic erasure reaches in the next 30 days. */
+    async soonErased(tenantId: string, months: number): Promise<number> {
+      const inAMonth = new Date(clock.now().getTime() + 30 * 86_400_000);
+      const list = await contacts.listInactive(
+        tenantId,
+        addMonths(inAMonth, -months),
+        EXPORT_LIMIT,
+      );
+      return list.length;
+    },
+
+    blockedCount: (tenantId: string) => deps.blocked.count(tenantId),
+
+    /** Final destruction of blocked data, across all businesses. */
+    destroyExpiredBlocked: () => deps.blocked.destroyExpired(clock.now()),
   };
 }

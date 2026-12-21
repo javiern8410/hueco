@@ -12,6 +12,7 @@ export interface EventTypeFormValues {
   title: string;
   slug: string;
   description: string;
+  price: string;
   durationMinutes: string;
   locationType: string;
   locationValue: string;
@@ -114,6 +115,16 @@ export function EventTypeForm({
           step={5}
           defaultValue={str("durationMinutes")}
           error={errors.durationMinutes}
+          required
+        />
+        <Field
+          label="Precio total, con impuestos"
+          name="price"
+          defaultValue={str("price")}
+          error={errors.price}
+          placeholder="35 €"
+          hint="Se ve antes de reservar. Si depende del trabajo, explica cómo se calcula. Si no cobras, pon «Gratis»."
+          className="md:col-span-2"
           required
         />
         <Field

@@ -72,8 +72,15 @@ export default async function EventTypesPage({
               </div>
               <p className="text-sm text-ink-soft">
                 {durationLabel(item.durationMinutes)}
+                {item.price ? ` · ${item.price}` : ""}
                 {describeLocation(item) ? ` · ${describeLocation(item)}` : ""}
               </p>
+              {item.active && !item.price ? (
+                <p className="rounded-lg bg-sun-100 px-3 py-2 text-sm">
+                  Falta el precio: hasta que lo pongas, tus clientes no pueden
+                  reservarlo.
+                </p>
+              ) : null}
               <p className="truncate text-sm text-ink-soft">
                 /{membership.tenant.slug}/{item.slug}
               </p>

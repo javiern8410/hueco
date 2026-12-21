@@ -11,6 +11,7 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { BookingScene } from "@/components/landing/booking-scene";
+import { LegalFooter } from "@/components/legal-footer";
 import { product } from "@/config/product";
 
 const features = [
@@ -47,21 +48,21 @@ const features = [
   {
     icon: ShieldIcon,
     tone: "bg-peach-100 text-peach-800",
-    title: "Datos en Europa",
-    text: "Servidores en Fráncfort y diseño pensado para el RGPD desde el primer día.",
+    title: "Privacidad en serio",
+    text: "Base de datos en Fráncfort, permiso comercial confirmado por correo y herramientas para atender los derechos de tus clientes.",
   },
 ];
 
 const businesses = [
-  ["Fisioterapia", "bg-mint-100 text-mint-700"],
+  ["Barbería", "bg-mint-100 text-mint-700"],
   ["Peluquería", "bg-rose-100 text-rose-700"],
   ["Estética", "bg-grape-100 text-grape-700"],
   ["Academias", "bg-sun-100 text-sun-700"],
   ["Asesorías", "bg-brand-100 text-brand-700"],
-  ["Psicología", "bg-peach-100 text-peach-800"],
+  ["Fotografía", "bg-peach-100 text-peach-800"],
   ["Talleres", "bg-mint-100 text-mint-700"],
   ["Veterinaria", "bg-grape-100 text-grape-700"],
-  ["Nutrición", "bg-rose-100 text-rose-700"],
+  ["Idiomas", "bg-rose-100 text-rose-700"],
   ["Entrenamiento personal", "bg-sun-100 text-sun-700"],
 ] as const;
 
@@ -88,10 +89,10 @@ const steps = [
 
 const brandSamples = [
   {
-    name: "Fisio Turia",
+    name: "Taller Turia",
     color: "#0F766E",
     text: "#FFFFFF",
-    service: "Sesión · 45 min",
+    service: "Revisión · 45 min",
     rotate: "-rotate-3",
   },
   {
@@ -176,16 +177,18 @@ export default function Home() {
               className="animate-enter mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft"
               style={{ animationDelay: "0.32s" }}
             >
-              {["Sin tarjeta", "Con tu logo y tu color", "Datos en Europa"].map(
-                (item) => (
-                  <li key={item} className="flex items-center gap-1.5">
-                    <span className="grid size-4 place-items-center rounded-full bg-mint-100 text-[0.6rem] font-bold text-mint-700">
-                      ✓
-                    </span>
-                    {item}
-                  </li>
-                ),
-              )}
+              {[
+                "Sin tarjeta",
+                "Con tu logo y tu color",
+                "Sin cookies al reservar",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <span className="grid size-4 place-items-center rounded-full bg-mint-100 text-[0.6rem] font-bold text-mint-700">
+                    ✓
+                  </span>
+                  {item}
+                </li>
+              ))}
             </ul>
           </div>
           <div className="animate-enter" style={{ animationDelay: "0.2s" }}>
@@ -355,9 +358,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-line py-6 text-center text-sm text-ink-soft">
-        {product.name} es un producto de {product.company}.
-      </footer>
+      <LegalFooter />
     </>
   );
 }

@@ -32,9 +32,17 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : {
-        command: "pnpm start",
-        url: baseURL,
-        reuseExistingServer: !process.env.CI,
-      },
+    : [
+        // The app must run with RESEND_API_KEY and RESEND_API_URL set to it.
+        {
+          command: "pnpm mail:local",
+          url: "http://127.0.0.1:3026",
+          reuseExistingServer: !process.env.CI,
+        },
+        {
+          command: "pnpm start",
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+        },
+      ],
 });

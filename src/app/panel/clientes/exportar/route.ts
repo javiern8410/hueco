@@ -36,6 +36,7 @@ export async function GET() {
       "Cliente desde",
       "Acepta comunicaciones",
       "Fecha del permiso",
+      "Uso limitado",
       "Notas",
     ],
     ...list.map((c) => [
@@ -50,6 +51,7 @@ export async function GET() {
       localDateTime(c.createdAt, timeZone).slice(0, 10),
       c.marketingConsent.given ? "Sí" : "No",
       localDateTime(c.marketingConsent.at, timeZone),
+      c.restrictedAt ? "Sí" : "No",
       c.notes,
     ]),
   ]);

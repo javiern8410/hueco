@@ -147,6 +147,9 @@ export default async function BookingPage({
                       className="input"
                       maxLength={500}
                     />
+                    <p className="hint">
+                      No escribas datos de salud ni otra información delicada.
+                    </p>
                     <SubmitButton
                       className="btn btn-danger btn-sm"
                       pendingLabel="Cancelando…"

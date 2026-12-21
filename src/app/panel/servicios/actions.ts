@@ -19,6 +19,7 @@ function toInput(values: Record<string, string>): EventTypeInput {
     title: values.title ?? "",
     slug: (values.slug ?? "").toLowerCase(),
     description: values.description ?? "",
+    price: values.price ?? "",
     durationMinutes: values.durationMinutes ?? "",
     locationType: (values.locationType ??
       "in_person") as EventTypeInput["locationType"],

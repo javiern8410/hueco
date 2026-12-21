@@ -58,7 +58,7 @@ export default async function ContactsPage({
           role="status"
           className="mb-4 rounded-lg bg-mint-100 px-3 py-2 text-sm text-success"
         >
-          Cliente eliminado. Sus citas pasadas quedan sin datos personales.
+          Cliente eliminado. Sus citas pasadas quedan sin sus datos.
         </p>
       ) : null}
       <form className="mb-4 flex max-w-md gap-2">

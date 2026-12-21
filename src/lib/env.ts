@@ -17,6 +17,20 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_ID: optional(z.string()),
   GOOGLE_CLIENT_SECRET: optional(z.string()),
   RESEND_API_KEY: optional(z.string()),
+  /** Local mailbox for development and e2e (pnpm mail:local). */
+  RESEND_API_URL: z
+    .string()
+    .optional()
+    .transform((value) => value || "https://api.resend.com"),
+  /** Seals blocked data. Never change it while there is blocked data. */
+  BLOCKED_DATA_KEY: optional(z.string().min(32)),
+  /** Vercel sends it with the daily clean-up (src/app/api/cron/privacy). */
+  CRON_SECRET: optional(z.string().min(16)),
+  /** The company behind Hueco, for its legal pages (LSSI-CE art. 10). */
+  LEGAL_NAME: optional(z.string()),
+  LEGAL_TAX_ID: optional(z.string()),
+  LEGAL_ADDRESS: optional(z.string()),
+  LEGAL_EMAIL: optional(z.email()),
   EMAIL_FROM: z
     .string()
     .optional()
@@ -42,3 +56,29 @@ export function env(): Env {
   cached ??= parseEnv(process.env);
   return cached;
 }
+
+/** In production it must be set: see missingForLaunch(). */
+export const blockedDataKey = () =>
+  env().BLOCKED_DATA_KEY ?? env().BETTER_AUTH_SECRET;
+
+/**
+ * What the law needs configured before anyone outside can sign up: who we are,
+ * a mailbox to verify accounts, the key for blocked data and its clean-up.
+ */
+export function missingForLaunch(config: Env = env()): string[] {
+  return (
+    [
+      "LEGAL_NAME",
+      "LEGAL_TAX_ID",
+      "LEGAL_ADDRESS",
+      "LEGAL_EMAIL",
+      "RESEND_API_KEY",
+      "BLOCKED_DATA_KEY",
+      "CRON_SECRET",
+    ] as const
+  ).filter((key) => !config[key]);
+}
+
+/** Sign-ups stay closed in production until nothing is missing. */
+export const signUpOpen = () =>
+  process.env.VERCEL_ENV !== "production" || missingForLaunch().length === 0;

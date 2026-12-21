@@ -1,27 +1,52 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { formatWhen } from "../domain/activity";
 import type { Booking } from "../domain/booking";
+import { ConsentLinkError } from "../domain/consent";
 import {
   ContactEmailTakenError,
   ContactHasPendingBookingsError,
   ContactNotFoundError,
+  ContactRestrictedError,
   ERASED_NAME,
   ErasureNotConfirmedError,
   InvalidMergeError,
 } from "../domain/contact";
 import { createInMemoryRepositories } from "../infrastructure/in-memory-repositories";
+import { makeConsent } from "./consent";
 import { makeContacts } from "./contacts";
+import type { BookingNotifier, TenantContext } from "./ports";
 
 function setup() {
   const repos = createInMemoryRepositories();
   let n = 0;
+  const clock = { current: new Date("2026-12-19T12:00:00Z") };
   const contacts = makeContacts({
     ...repos,
-    clock: { now: () => new Date("2026-12-19T12:00:00Z") },
+    sealer: { seal: (plain) => `sealed:${plain}` },
+    clock: { now: () => clock.current },
     ids: { next: () => `c-${++n}` },
   });
-  return { repos, contacts };
+  const consentRequested = vi.fn<BookingNotifier["consentRequested"]>(
+    async () => {},
+  );
+  const consent = makeConsent({
+    ...repos,
+    notifier: { consentRequested } as unknown as BookingNotifier,
+    clock: { now: () => clock.current },
+    ids: { next: () => `c-${++n}` },
+    tokens: { next: () => `t-${++n}` },
+  });
+  return { repos, contacts, consent, clock, consentRequested };
 }
+
+const tenant: TenantContext = {
+  id: "t1",
+  name: "Fisio Turia",
+  slug: "fisio-turia",
+  timeZone: "Europe/Madrid",
+  notifyEmail: null,
+  panelMaxDaysAhead: 90,
+};
 
 const details = (overrides = {}) => ({
   name: "Carmen",
@@ -141,28 +166,151 @@ describe("contacts (CRM)", () => {
     expect(JSON.stringify(activity)).not.toContain("Prefiere tardes");
   });
 
-  it("records consent given to the team and its withdrawal", async () => {
-    const { contacts } = setup();
-    const id = await contacts.create("t1", details());
-    expect((await contacts.get("t1", id)).contact.marketingConsent.given).toBe(
-      false,
-    );
-    await contacts.setConsent("t1", id, true, javi);
-    const given = (await contacts.get("t1", id)).contact.marketingConsent;
-    expect(given).toEqual({
-      given: true,
-      at: new Date("2026-12-19T12:00:00Z"),
-      source: "panel",
+  it("asks for consent by email and only counts the client's own answer", async () => {
+    const { contacts, consent, repos, clock, consentRequested } = setup();
+    const id = await contacts.create("t1", details({ email: "c@example.com" }));
+    const given = async () =>
+      (await contacts.get("t1", id)).contact.marketingConsent.given;
+
+    await consent.requestByTeam({ ...tenant, actor: javi }, id);
+    expect(await given()).toBe(false);
+    const { token } = consentRequested.mock.calls[0][0];
+    // Not twice within a month.
+    await expect(consent.requestByTeam(tenant, id)).rejects.toMatchObject({
+      reason: "asked_recently",
     });
-    await contacts.setConsent("t1", id, true, javi);
-    await contacts.setConsent("t1", id, false, javi);
-    const { contact, activity } = await contacts.get("t1", id);
-    expect(contact.marketingConsent.given).toBe(false);
-    expect(activity.map((e) => e.action)).toEqual(
-      expect.arrayContaining(["consent_given", "consent_withdrawn"]),
+
+    const link = await consent.forLink(token);
+    expect(link).toMatchObject({ given: false, canConfirm: true });
+    expect(link.text).toContain("Fisio Turia");
+    await consent.confirmByLink(token);
+    expect(await given()).toBe(true);
+
+    await consent.withdrawByLink(token);
+    expect(await given()).toBe(false);
+    // The old link cannot bring it back.
+    await expect(consent.confirmByLink(token)).rejects.toMatchObject({
+      reason: "expired",
+    });
+    const proof = await repos.consents.listByContact("t1", id);
+    expect(proof.map((e) => [e.kind, e.source])).toEqual([
+      ["withdrawn", "email"],
+      ["confirmed", "email"],
+      ["requested", "panel"],
+    ]);
+    expect(proof[1].text).toBe(link.text);
+
+    // An unanswered request expires after a week.
+    clock.current = new Date("2027-02-01T12:00:00Z");
+    await consent.requestByTeam(tenant, id);
+    const second = consentRequested.mock.calls[1][0].token;
+    clock.current = new Date("2027-02-09T12:00:00Z");
+    expect((await consent.forLink(second)).canConfirm).toBe(false);
+    await expect(consent.confirmByLink(second)).rejects.toBeInstanceOf(
+      ConsentLinkError,
     );
-    // Created, given, withdrawn: the repeated "yes" is not logged.
-    expect(activity).toHaveLength(3);
+    await expect(consent.forLink("nope")).rejects.toBeInstanceOf(
+      ConsentLinkError,
+    );
+  });
+
+  it("needs an email to ask, and a new address loses the old permission", async () => {
+    const { contacts, consent, consentRequested } = setup();
+    const phoneOnly = await contacts.create("t1", details());
+    await expect(
+      consent.requestByTeam(tenant, phoneOnly),
+    ).rejects.toMatchObject({ reason: "no_email" });
+    const id = await contacts.create("t1", details({ email: "a@example.com" }));
+    await consent.requestByTeam(tenant, id);
+    const { token } = consentRequested.mock.calls[0][0];
+    await consent.confirmByLink(token);
+    await contacts.update("t1", id, details({ email: "b@example.com" }), javi);
+    const card = await contacts.get("t1", id);
+    expect(card.contact.marketingConsent.given).toBe(false);
+    expect(card.consent[0]).toMatchObject({
+      kind: "withdrawn",
+      email: "a@example.com",
+    });
+    await expect(consent.forLink(token)).rejects.toMatchObject({
+      reason: "not_found",
+    });
+  });
+
+  it("blocks what is corrected, merged or erased, and destroys it after three years", async () => {
+    const { contacts, repos, clock } = setup();
+    const id = await contacts.create(
+      "t1",
+      details({ phone: null, email: "a@example.com" }),
+      "Prefiere tardes",
+    );
+    // Filling a gap corrects nothing.
+    await contacts.update("t1", id, details({ email: "a@example.com" }));
+    expect(repos.blockedRows).toHaveLength(0);
+    await contacts.update(
+      "t1",
+      id,
+      details({ email: "a@example.com", name: "Carmen Ruiz" }),
+    );
+    expect(repos.blockedRows[0]).toMatchObject({ reason: "rectification" });
+    expect(JSON.parse(repos.blockedRows[0].payload.slice(7))).toEqual({
+      contact: { id, name: "Carmen" },
+    });
+    await repos.bookings.create(bookingOf(id, "2026-12-01T09:00:00Z"));
+    await contacts.erase("t1", id, "Carmen Ruiz");
+    const [, erased] = repos.blockedRows;
+    expect(erased.destroyAt).toEqual(new Date("2029-12-19T12:00:00Z"));
+    expect(erased.payload).toContain("Prefiere tardes");
+    expect(erased.payload).toContain("Lumbalgia");
+    expect(erased.payload).not.toContain("tok");
+
+    expect(await contacts.destroyExpiredBlocked()).toBe(0);
+    clock.current = new Date("2029-12-19T12:00:00Z");
+    expect(await contacts.destroyExpiredBlocked()).toBe(2);
+    expect(await contacts.blockedCount("t1")).toBe(0);
+  });
+
+  it("erases clients with no bookings for longer than the business keeps", async () => {
+    const { contacts, repos, clock } = setup();
+    const quiet = await contacts.create("t1", details({ name: "Quieta" }));
+    const active = await contacts.create("t1", details({ name: "Activa" }));
+    const foreign = await contacts.create("t2", details());
+    await repos.bookings.create(bookingOf(active, "2027-06-01T09:00:00Z"));
+    clock.current = new Date("2027-12-18T12:00:00Z");
+    expect(await contacts.applyRetention("t1", 12)).toBe(0);
+    clock.current = new Date("2027-12-20T12:00:00Z");
+    expect(await contacts.applyRetention("t1", 12)).toBe(1);
+    await expect(contacts.get("t1", quiet)).rejects.toThrow(
+      ContactNotFoundError,
+    );
+    expect(await contacts.get("t1", active)).toBeTruthy();
+    expect(await contacts.get("t2", foreign)).toBeTruthy();
+    expect(repos.blockedRows[0].reason).toBe("retention");
+  });
+
+  it("keeps but does not use a card whose use is limited", async () => {
+    const { contacts, consent, clock } = setup();
+    const id = await contacts.create("t1", details({ email: "a@example.com" }));
+    await contacts.setRestricted("t1", id, true, javi);
+    for (const use of [
+      contacts.update("t1", id, details({ name: "Otra" })),
+      contacts.updateNotes("t1", id, "Nota"),
+      consent.requestByTeam(tenant, id),
+    ])
+      await expect(use).rejects.toBeInstanceOf(ContactRestrictedError);
+    clock.current = new Date("2031-01-01T12:00:00Z");
+    expect(await contacts.applyRetention("t1", 12)).toBe(0);
+    await contacts.setRestricted("t1", id, false, javi);
+    expect(await contacts.soonErased("t1", 12)).toBe(1);
+    expect(await contacts.applyRetention("t1", 12)).toBe(1);
+  });
+
+  it("blocks notes only when something in them is lost", async () => {
+    const { contacts, repos } = setup();
+    const id = await contacts.create("t1", details(), "Prefiere tardes");
+    await contacts.updateNotes("t1", id, "Prefiere tardes. Paga en efectivo.");
+    expect(repos.blockedRows).toHaveLength(0);
+    await contacts.updateNotes("t1", id, "");
+    expect(repos.blockedRows[0].payload).toContain("Paga en efectivo");
   });
 
   it("finds likely duplicates and merges them, moving the bookings", async () => {

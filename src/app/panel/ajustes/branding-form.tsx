@@ -43,7 +43,9 @@ export function BrandingForm({
   const v = { ...defaults, ...(state.values ?? {}) } as Record<string, string>;
   const [color, setColor] = useState(v.brandColor);
   const [name, setName] = useState(v.name);
-  const [logo, setLogo] = useState(v.logoUrl);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const logo = removed ? "" : (picked ?? defaults.logoUrl);
   const errors = state.fields ?? {};
 
   return (
@@ -84,14 +86,30 @@ export function BrandingForm({
           ) : null}
         </div>
         <Field
-          label="Logo (enlace a la imagen)"
-          name="logoUrl"
-          value={logo}
-          onChange={(e) => setLogo(e.currentTarget.value)}
-          placeholder="https://…/logo.png"
-          hint="De momento, un enlace https. Pronto podrás subirlo desde aquí."
+          label="Logo (opcional)"
+          name="logo"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            setPicked(file ? URL.createObjectURL(file) : null);
+            setRemoved(false);
+          }}
+          hint="PNG, JPG o WebP de hasta 300 KB."
           error={errors.logoUrl}
         />
+        {defaults.logoUrl ? (
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="removeLogo"
+              checked={removed}
+              onChange={(e) => setRemoved(e.currentTarget.checked)}
+              className="size-5"
+            />
+            Quitar el logo
+          </label>
+        ) : null}
         <Field
           as="textarea"
           label="Mensaje de bienvenida (opcional)"
@@ -145,8 +163,8 @@ export function BrandingForm({
           <div className="h-2" style={{ background: color }} />
           <div className="space-y-3 p-5">
             <div className="flex items-center gap-3">
-              {logo.startsWith("https://") ? (
-                // biome-ignore lint/performance/noImgElement: arbitrary tenant URL, no next/image domain config
+              {logo ? (
+                // biome-ignore lint/performance/noImgElement: a local preview or our own small image
                 <img
                   src={logo}
                   alt=""

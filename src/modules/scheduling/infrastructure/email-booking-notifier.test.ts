@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { type EmailMessage, renderEmail } from "@/lib/email";
 import type { Booking } from "../domain/booking";
 import type { EventType } from "../domain/event-type";
 import { createEmailBookingNotifier } from "./email-booking-notifier";
@@ -17,6 +18,7 @@ const eventType = {
   title: "Sesión",
   slug: "sesion",
   description: null,
+  price: "30 €",
   durationMinutes: 60,
   locationType: "phone",
   locationValue: null,
@@ -48,23 +50,14 @@ const booking: Booking = {
 };
 
 function setup() {
-  const fetch = vi.fn(async () => new Response("{}", { status: 200 }));
+  const mails: (EmailMessage & { text: string })[] = [];
   const notifier = createEmailBookingNotifier({
-    apiKey: "test",
-    from: "Hueco <hola@hueco.test>",
     appUrl: "https://hueco.test",
-    fetch: fetch as unknown as typeof globalThis.fetch,
+    send: async (message) => {
+      mails.push({ ...message, ...renderEmail(message) });
+    },
   });
-  const sent = () =>
-    fetch.mock.calls.map(
-      (call) =>
-        JSON.parse(((call as unknown[])[1] as RequestInit).body as string) as {
-          to: string[];
-          subject: string;
-          text: string;
-        },
-    );
-  return { notifier, sent };
+  return { notifier, sent: () => mails };
 }
 
 describe("booking emails for the team's own actions", () => {
@@ -77,8 +70,8 @@ describe("booking emails for the team's own actions", () => {
     // The client has no email: only the business gets one.
     const [mail, ...rest] = sent();
     expect(rest).toEqual([]);
-    expect(mail.to).toEqual(["hola@fisio.test"]);
-    expect(mail.subject).toBe("Nueva cita: Sesión · Carmen");
+    expect(mail.to).toBe("hola@fisio.test");
+    expect(mail.subject).toBe("Nueva cita");
     expect(mail.text).toContain("Se ha creado desde el panel");
     expect(mail.text).toContain("No hemos enviado confirmación al cliente.");
     expect(mail.text).toContain("https://hueco.test/panel/citas/b1");
@@ -101,13 +94,46 @@ describe("booking emails for the team's own actions", () => {
       { attendee: true, business: true },
     );
     const mails = sent();
-    expect(mails.map((m) => m.to[0]).sort()).toEqual([
+    expect(mails.map((m) => m.to).sort()).toEqual([
       "c@x.test",
       "hola@fisio.test",
     ]);
-    const business = mails.find((m) => m.to[0] === "hola@fisio.test");
-    expect(business?.subject).toBe("Cita cambiada: Sesión · Carmen");
+    const business = mails.find((m) => m.to === "hola@fisio.test");
+    expect(business?.subject).toBe("Cita cambiada");
     expect(business?.text).toContain("Antes era:");
     expect(business?.text).toContain("Hemos avisado al cliente por correo.");
+  });
+
+  it("keeps contact details, comments and reasons out of the business's inbox", async () => {
+    const { notifier, sent } = setup();
+    const online: Booking = {
+      ...booking,
+      source: "online",
+      attendee: { name: "Carmen", email: "c@x.test", phone: "600 111 222" },
+      notes: "Tengo una hernia",
+      cancelReason: "Me operan",
+    };
+    const all = { attendee: true, business: true };
+    await notifier.bookingCreated({ booking: online, eventType, tenant }, all);
+    await notifier.bookingCancelled(
+      { booking: online, eventType, tenant },
+      all,
+    );
+    const business = sent().filter((m) => m.to === "hola@fisio.test");
+    expect(business).toHaveLength(2);
+    for (const secret of [
+      "Carmen",
+      "c@x.test",
+      "600 111 222",
+      "hernia",
+      "operan",
+    ])
+      expect(JSON.stringify(business)).not.toContain(secret);
+    const client = sent().filter((m) => m.to === "c@x.test");
+    for (const mail of client) {
+      expect(mail.subject).not.toContain("Sesión");
+      expect(mail.text).toContain("https://hueco.test/fisio-turia/privacidad");
+      expect(mail.text).not.toContain("operan");
+    }
   });
 });

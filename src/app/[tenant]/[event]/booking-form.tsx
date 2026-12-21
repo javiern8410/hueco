@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Field } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { NO_SENSITIVE_DATA } from "@/lib/privacy-text";
 import { type BookingFormState, bookAction } from "./actions";
 
 const initial: BookingFormState = { status: "idle" };
@@ -11,6 +13,8 @@ const initial: BookingFormState = { status: "idle" };
 export function BookingForm(props: {
   tenant: string;
   tenantName: string;
+  /** The exact words kept as proof if they tick the box. */
+  consentText: string;
   event: string;
   start: string;
   timeZone: string;
@@ -63,6 +67,7 @@ export function BookingForm(props: {
         name="notes"
         defaultValue={v.notes}
         error={errors.notes}
+        hint={NO_SENSITIVE_DATA}
       />
       <label className="flex items-start gap-2 text-sm">
         <input
@@ -72,13 +77,21 @@ export function BookingForm(props: {
           className="mt-0.5 size-5 shrink-0"
         />
         <span>
-          Quiero recibir novedades y ofertas de {props.tenantName} por correo.
-          Es opcional y puedo darme de baja cuando quiera.
+          (Opcional) {props.consentText} Te enviaremos un correo para
+          confirmarlo.
         </span>
       </label>
       <p className="hint">
-        {props.tenantName} usará estos datos para gestionar tu cita y avisarte
-        de cambios y, solo si marcas la casilla, para enviarte novedades.
+        {props.tenantName} usará tus datos para gestionar tu cita. Puedes
+        acceder a ellos, corregirlos, borrarlos y ejercer otros derechos.{" "}
+        <Link
+          href={`/${props.tenant}/privacidad`}
+          className="link"
+          target="_blank"
+        >
+          Más información
+        </Link>
+        .
       </p>
       <SubmitButton
         className="btn btn-primary w-full"
@@ -86,6 +99,9 @@ export function BookingForm(props: {
       >
         Confirmar cita
       </SubmitButton>
+      <p className="hint text-center">
+        No se paga ahora. Puedes cancelar sin coste.
+      </p>
     </form>
   );
 }

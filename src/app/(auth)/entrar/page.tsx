@@ -12,10 +12,30 @@ async function SignIn({
 }: {
   searchParams: PageProps<"/entrar">["searchParams"];
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, revisa, verificado, cambiada } = await searchParams;
   const target = typeof next === "string" ? next : undefined;
+  const notice = revisa
+    ? "Te hemos enviado un correo. Ábrelo y confirma tu dirección para entrar."
+    : cambiada
+      ? "Contraseña cambiada. Entra con la nueva."
+      : verificado && !error
+        ? "Correo confirmado. Ya puedes entrar."
+        : null;
   return (
     <>
+      {notice ? (
+        <div className="mb-4">
+          <FormMessage status="ok" message={notice} />
+        </div>
+      ) : null}
+      {verificado && error ? (
+        <div className="mb-4">
+          <FormMessage
+            status="error"
+            message="El enlace ha caducado. Entra con tu contraseña y te enviamos otro."
+          />
+        </div>
+      ) : null}
       {error === "google" ? (
         <div className="mb-4">
           <FormMessage

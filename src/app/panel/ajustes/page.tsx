@@ -44,6 +44,18 @@ export default async function SettingsPage() {
           panelMaxDaysAhead: String(t.panelMaxDaysAhead),
         }}
       />
+      <section className="card mt-6 flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <h2 className="text-xl">Datos legales y privacidad</h2>
+          <p className="mt-1 text-sm text-ink-soft">
+            Quién responde de los datos de tus clientes, cuánto los guardas, tu
+            contrato y la copia completa de tu negocio.
+          </p>
+        </div>
+        <Link href="/panel/ajustes/legal" className="btn btn-secondary">
+          Abrir
+        </Link>
+      </section>
       <section className="card mt-6 p-5">
         <h2 className="mb-3 text-xl">Equipo</h2>
         <ul className="divide-y divide-line text-sm">
@@ -57,6 +69,10 @@ export default async function SettingsPage() {
           ))}
         </ul>
         <p className="hint mt-3">
+          El panel anota quién crea, cambia o descarga los datos de un cliente.
+          Informa de ello a tu equipo.
+        </p>
+        <p className="hint mt-1">
           Invitar a otras personas llegará en la próxima versión.
         </p>
       </section>

@@ -13,7 +13,7 @@ Plan de producto y fases: `cubecompany/docs/productos/hueco/`.
 - **Cuentas:** registro e inicio de sesión con correo y contraseña o con Google (Better Auth).
 - **Multiempresa:** cada usuario da de alta su negocio con una dirección pública propia (`/{negocio}`).
   Todas las tablas llevan `tenant_id` y cada consulta filtra por él.
-- **Marca por negocio:** nombre, color, logo (enlace), mensaje de bienvenida, zona horaria y correo de avisos.
+- **Marca por negocio:** nombre, color, logo, mensaje de bienvenida, zona horaria y correo de avisos.
   El color del texto sobre la marca se elige solo para cumplir el contraste WCAG.
 - **Servicios** (los "event types" de Cal.com): duración, lugar (en persona, teléfono, videollamada u otro),
   antelación mínima, días hacia delante, intervalo entre huecos y márgenes antes y después.
@@ -21,6 +21,7 @@ Plan de producto y fases: `cubecompany/docs/productos/hueco/`.
 - **Página pública de reservas** con calendario mensual, huecos calculados en la zona horaria del visitante
   y formulario sin registro.
 - **Gestión de la cita por el cliente:** enlace secreto para verla, añadirla al calendario (.ics) o cancelarla.
+- **Cumplimiento legal:** contrato con cada negocio, privacidad, plazos y bloqueo de datos. Ver `docs/privacidad.md`.
 - **Panel:** citas próximas, pasadas y canceladas; cancelar con motivo.
 - **Clientes (CRM):** cada reserva crea o actualiza la ficha; historial y notas internas.
 - **Correos** de confirmación y cancelación (Resend), al cliente y al negocio. Sin clave, solo se registran en el log.
@@ -44,7 +45,7 @@ Con Docker, en lugar de `pnpm db:local`: `docker compose up -d`.
 
 ### Usuario de pruebas
 
-`pnpm db:seed` crea (solo contra una base de datos local) un usuario de demo que es propietario de "Fisio Turia (demo)", con página pública en `/fisio-turia`. El correo y la contraseña están en `scripts/seed-demo.ts` (constante `DEMO`). Si el usuario ya existe, no hace nada.
+`pnpm db:seed` crea (solo contra una base de datos local) un usuario de demo que es propietario de "Estudio Lúa (demo)", con página pública en `/estudio-lua` (las demos creadas antes conservan su nombre, "Fisio Turia"). El correo y la contraseña están en `scripts/seed-demo.ts` (constante `DEMO`). Si el usuario ya existe, solo añade las novedades que le falten.
 
 Los datos se guardan en `.local-db/` entre reinicios. Para empezar de cero: para `pnpm db:local`, arráncalo con `pnpm db:local --reset` y vuelve a ejecutar `pnpm db:migrate` y `pnpm db:seed`.
 
@@ -84,6 +85,10 @@ Quien entra con Google por primera vez pasa al alta del negocio. Si ya tenía cu
 | `pnpm db:migrate`                  | Aplica las migraciones pendientes                               |
 | `pnpm db:local`                    | Postgres local sin Docker (PGlite), datos en `.local-db/`       |
 | `pnpm db:seed`                     | Usuario y negocio de demo (solo en base de datos local)         |
+| `pnpm mail:local`                  | Buzón local para ver los correos sin enviarlos (puerto 3026)    |
+| `pnpm blocked:open`                | Abre datos bloqueados, dejando registro de quién y por qué      |
+
+`pnpm e2e` necesita el buzón: arranca `pnpm mail:local` y la app con `RESEND_API_KEY=local` y `RESEND_API_URL=http://127.0.0.1:3026`.
 
 Para usar el Chrome instalado en lugar del de Playwright: `CHROME_PATH=/ruta/a/chrome pnpm e2e`.
 

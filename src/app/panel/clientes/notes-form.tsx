@@ -23,11 +23,11 @@ export function NotesForm({ id, notes }: { id: string; notes: string }) {
         maxLength={5000}
         defaultValue={notes}
         className="input"
-        placeholder="Preferencias, alergias, lo que hablasteis…"
+        placeholder="Preferencias, lo que hablasteis…"
       />
       <p className="hint">
-        Solo las ves tú y tu equipo. No guardes datos de salud si no es
-        imprescindible.
+        Solo las ves tú y tu equipo. No escribas datos de salud ni otra
+        información delicada.
       </p>
       <FormMessage status={state.status} message={state.message} />
       <SubmitButton className="btn btn-secondary">Guardar notas</SubmitButton>

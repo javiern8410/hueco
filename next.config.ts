@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Read at run time by src/lib/legal-docs.ts.
+  outputFileTracingIncludes: { "/**": ["./src/legal/*.md"] },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

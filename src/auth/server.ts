@@ -1,14 +1,25 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { env } from "@/lib/env";
+import { sendEmail } from "@/lib/email";
+import { env, signUpOpen } from "@/lib/env";
 
 // Identity is a generic subdomain: Better Auth owns users, sessions and
 // passwords. This folder is its adapter, like infrastructure/ in a module.
 // Tenancy (which business a user works for) lives in src/modules/tenancy.
+
+/** Signing in with Google needs none of Google's tokens afterwards. */
+const withoutTokens = async <T extends object>(account: T) => ({
+  data: { ...account, accessToken: null, refreshToken: null, idToken: null },
+});
+
+/** Without an email provider (local development) nobody could confirm. */
+export const emailsOn = () => Boolean(process.env.RESEND_API_KEY);
 
 function createAuth() {
   const config = env();
@@ -36,6 +47,67 @@ function createAuth() {
       minPasswordLength: 10,
       maxPasswordLength: 128,
       autoSignIn: true,
+      // Also closes the API endpoint, not only our form.
+      disableSignUp: !signUpOpen(),
+      requireEmailVerification: emailsOn(),
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      sendResetPassword: ({ user, url }) =>
+        sendEmail({
+          to: user.email,
+          subject: "Cambia tu contraseña de Hueco",
+          lines: [
+            "Hemos recibido una petición para cambiar la contraseña de tu cuenta.",
+            "El enlace caduca en una hora. Al cambiarla se cierran las sesiones abiertas.",
+            "Si no has sido tú, no hagas nada: tu contraseña sigue igual.",
+          ],
+          link: { label: "Cambiar la contraseña", href: url },
+        }),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      // Trying to enter unverified, with the right password, sends it again.
+      sendOnSignIn: true,
+      sendVerificationEmail: ({ user, url }) =>
+        sendEmail({
+          to: user.email,
+          subject: "Confirma tu correo para entrar en Hueco",
+          lines: [
+            "Confirma que este correo es tuyo para empezar a usar tu cuenta.",
+            "El enlace caduca en una hora. Si no has creado una cuenta, no hagas nada.",
+          ],
+          link: { label: "Confirmar mi correo", href: url },
+        }),
+    },
+    databaseHooks: {
+      account: {
+        create: { before: withoutTokens },
+        update: { before: withoutTokens },
+      },
+    },
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        // Coming back from Google, the session ends with the browser too.
+        if (ctx.path !== "/sign-in/social") return;
+        const { dontRememberToken } = ctx.context.authCookies;
+        await ctx.setSignedCookie(
+          dontRememberToken.name,
+          "true",
+          ctx.context.secret,
+          dontRememberToken.attributes,
+        );
+      }),
+    },
+    advanced: {
+      // After answering, so the time taken does not reveal which emails exist.
+      backgroundTasks: {
+        handler: (task) =>
+          after(async () => {
+            await task.catch((error) =>
+              console.error("[auth] email failed", error),
+            );
+          }),
+      },
     },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
@@ -57,7 +129,14 @@ function googleProvider(config: ReturnType<typeof env>) {
     );
   }
   return clientId && clientSecret
-    ? { google: { clientId, clientSecret, prompt: "select_account" as const } }
+    ? {
+        google: {
+          clientId,
+          clientSecret,
+          prompt: "select_account" as const,
+          disableSignUp: !signUpOpen(),
+        },
+      }
     : {};
 }
 

@@ -8,12 +8,14 @@ import {
   ACTIVITY_LABELS,
   ContactNotFoundError,
   contacts,
+  requestExpired,
 } from "@/modules/scheduling";
 import { canManage } from "@/modules/tenancy";
 import { statusOf } from "../../citas/status";
 import { PageHeader } from "../../page-header";
-import { setConsentAction } from "../actions";
+import { restrictContactAction } from "../actions";
 import { NotesForm } from "../notes-form";
+import { ConsentForm } from "./consent-form";
 import { EraseForm } from "./erase-form";
 
 export const metadata: Metadata = { title: "Ficha de cliente" };
@@ -35,12 +37,15 @@ export default async function ContactPage({
   const { id } = await params;
   const { guardado, fusionada } = await searchParams;
   const tenantId = membership.tenant.id;
-  const { contact, bookings, activity } = await contacts
-    .get(tenantId, id)
-    .catch((error) => {
-      if (error instanceof ContactNotFoundError) notFound();
-      throw error;
-    });
+  const {
+    contact,
+    bookings,
+    activity,
+    consent: consentLog,
+  } = await contacts.get(tenantId, id).catch((error) => {
+    if (error instanceof ContactNotFoundError) notFound();
+    throw error;
+  });
   const manager = canManage(membership.role);
   const duplicates = manager ? await contacts.duplicatesOf(tenantId, id) : [];
   const tz = membership.tenant.timeZone;
@@ -51,6 +56,15 @@ export default async function ContactPage({
   const upcoming = confirmed.filter((b) => b.startsAt > now);
   const pending = confirmed.filter((b) => b.endsAt > now).length;
   const consent = contact.marketingConsent;
+  const restricted = contact.restrictedAt !== null;
+  // Newest first: waiting only if the last thing that happened was asking.
+  const asked =
+    !consent.given &&
+    consentLog[0]?.kind === "requested" &&
+    consentLog[0].email === contact.email &&
+    !requestExpired(consentLog[0], now)
+      ? consentLog[0]
+      : null;
   const noShows = bookings.filter((b) => b.status === "no_show").length;
   const cancelled = bookings.filter((b) => b.status === "cancelled").length;
   const lastVisit = done[0]?.startsAt ?? null; // history is newest first
@@ -95,22 +109,36 @@ export default async function ContactPage({
           </>
         }
         actions={
-          <>
-            <Link
-              href={`/panel/clientes/${contact.id}/editar`}
-              className="btn btn-secondary"
-            >
-              Editar datos
-            </Link>
-            <Link
-              href={`/panel/citas/nueva?cliente=${contact.id}`}
-              className="btn btn-primary"
-            >
-              Nueva cita
-            </Link>
-          </>
+          restricted ? null : (
+            <>
+              <Link
+                href={`/panel/clientes/${contact.id}/editar`}
+                className="btn btn-secondary"
+              >
+                Editar datos
+              </Link>
+              <Link
+                href={`/panel/citas/nueva?cliente=${contact.id}`}
+                className="btn btn-primary"
+              >
+                Nueva cita
+              </Link>
+            </>
+          )
         }
       />
+      {restricted ? (
+        <div
+          role="note"
+          className="mb-4 rounded-lg bg-sun-100 px-4 py-3 text-sm"
+        >
+          <p className="font-semibold">Uso de los datos limitado</p>
+          <p className="mt-1">
+            Guarda la ficha, pero no la uses ni la cambies hasta resolver la
+            petición del cliente. Sus citas pendientes siguen en pie.
+          </p>
+        </div>
+      ) : null}
       {guardado ? (
         <p
           role="status"
@@ -237,7 +265,16 @@ export default async function ContactPage({
         </section>
         <div className="space-y-6">
           <section className="card p-5">
-            <NotesForm id={contact.id} notes={contact.notes ?? ""} />
+            {restricted ? (
+              <>
+                <h2 className="text-lg">Notas internas</h2>
+                <p className="mt-2 whitespace-pre-line text-sm">
+                  {contact.notes ?? "Sin notas."}
+                </p>
+              </>
+            ) : (
+              <NotesForm id={contact.id} notes={contact.notes ?? ""} />
+            )}
           </section>
 
           <section className="card p-5" aria-labelledby="consent-title">
@@ -249,35 +286,31 @@ export default async function ContactPage({
                 <>
                   <span className="badge badge-success">Acepta</span>{" "}
                   {consent.at
-                    ? `desde el ${day.format(consent.at)}, ${consent.source === "online" ? "al reservar online" : "registrado por tu equipo"}.`
+                    ? `desde el ${day.format(consent.at)}, confirmado desde su correo.`
                     : null}
                 </>
               ) : (
                 <>
-                  <span className="badge badge-muted">No acepta</span>{" "}
-                  {consent.at
-                    ? `Retirado el ${day.format(consent.at)}.`
-                    : "No ha dado permiso."}
+                  <span className="badge badge-muted">
+                    {asked ? "Pendiente" : "No acepta"}
+                  </span>{" "}
+                  {asked
+                    ? `Se lo preguntamos el ${day.format(asked.createdAt)}. Hasta que lo confirme desde su correo, no le envíes nada comercial.`
+                    : consent.at
+                      ? `Retirado el ${day.format(consent.at)}.`
+                      : "No ha dado permiso."}
                 </>
               )}
             </p>
-            <form action={setConsentAction} className="mt-3">
-              <input type="hidden" name="id" value={contact.id} />
-              <input
-                type="hidden"
-                name="given"
-                value={consent.given ? "0" : "1"}
-              />
-              <button type="submit" className="btn btn-secondary btn-sm">
-                {consent.given
-                  ? "Registrar que se da de baja"
-                  : "Registrar que acepta"}
-              </button>
-            </form>
+            {restricted ||
+            asked ||
+            (!consent.given && !contact.email) ? null : (
+              <ConsentForm id={contact.id} given={consent.given} />
+            )}
             <p className="hint mt-2">
-              Novedades, ofertas o boletines solo a quien acepta. Regístralo
-              solo si el cliente te lo ha dicho. Los avisos de sus citas le
-              llegan siempre.
+              Ofertas y novedades, solo a quien acepta. Pídeselo solo si te ha
+              dicho que las quiere: lo confirma desde su correo. Los avisos de
+              sus citas no necesitan permiso.
             </p>
           </section>
 
@@ -316,6 +349,45 @@ export default async function ContactPage({
           </summary>
           <div className="mt-3 grid gap-6 md:grid-cols-2">
             <div>
+              <h3 className="font-semibold">Darle una copia de sus datos</h3>
+              <p className="mt-1 text-sm text-ink-soft">
+                Tienes un mes para responder. Comprueba antes que quien la pide
+                es el cliente y que no lleva datos de otras personas.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  href={`/panel/clientes/${contact.id}/datos`}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Para leer
+                </a>
+                <a
+                  href={`/panel/clientes/${contact.id}/datos?formato=json`}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Para llevárselos (JSON)
+                </a>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold">Limitar el uso de sus datos</h3>
+              <p className="mt-1 text-sm text-ink-soft">
+                Si el cliente discute sus datos o su uso, se guardan sin usarlos
+                mientras lo resuelves. Tampoco se borran solos.
+              </p>
+              <form action={restrictContactAction} className="mt-3">
+                <input type="hidden" name="id" value={contact.id} />
+                <input
+                  type="hidden"
+                  name="restricted"
+                  value={restricted ? "0" : "1"}
+                />
+                <button type="submit" className="btn btn-secondary btn-sm">
+                  {restricted ? "Quitar la limitación" : "Limitar el uso"}
+                </button>
+              </form>
+            </div>
+            <div>
               <h3 className="font-semibold">Fusionar con otra ficha</h3>
               <p className="mt-1 text-sm text-ink-soft">
                 Si esta persona está dos veces (por ejemplo, una ficha con
@@ -333,10 +405,12 @@ export default async function ContactPage({
                 Eliminar cliente y sus datos
               </h3>
               <p className="mt-1 text-sm text-ink-soft">
-                Para cuando el cliente pide que borres sus datos. Se borran la
-                ficha, las notas y la actividad. Sus citas pasadas se quedan sin
-                nombre, correo, teléfono ni notas, para que tus cifras cuadren.
-                No se puede deshacer.
+                Para cuando el cliente pida que borres sus datos. Desaparecen la
+                ficha, las notas, la actividad y sus datos en las citas pasadas.
+                La ley obliga a guardar una copia bloqueada y cifrada 3 años,
+                solo para jueces, fiscales y administraciones: no podrás verla.
+                No se puede deshacer. Borra también los correos y archivos que
+                tengas fuera de Hueco.
               </p>
               {pending > 0 ? (
                 <p

@@ -3,7 +3,9 @@ import { tenants } from "@/db/schema";
 import { schedulingRepositoriesContract } from "../application/repositories.contract";
 import {
   drizzleActivityRepository,
+  drizzleBlockedDataRepository,
   drizzleBookingRepository,
+  drizzleConsentRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
   drizzleScheduleRepository,
@@ -16,6 +18,8 @@ schedulingRepositoriesContract("drizzle/postgres", async () => ({
   bookings: drizzleBookingRepository,
   contacts: drizzleContactRepository,
   activity: drizzleActivityRepository,
+  consents: drizzleConsentRepository,
+  blocked: drizzleBlockedDataRepository,
   async createTenant() {
     const id = crypto.randomUUID();
     await db()

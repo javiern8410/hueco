@@ -1,31 +1,33 @@
 # Comunicaciones y datos personales en Hueco
 
-_Agente: desarrollo · Creado: 2026-12-21 · Pedido por Javier. Estado del código: iteración 3 del CRM._
-_**Sin revisar por el agente `legal`.** Es el registro de lo que hace el producto y de lo que falta, no un dictamen ni un texto para publicar._
+_Agente: desarrollo · Creado: 2026-12-21 · Pedido por Javier. Última revisión: 2026-12-21, tras aplicar el dictamen del agente `legal`._
+_**Lo ha revisado el agente `legal`, no un abogado.** Dictamen, borradores y lista de pendientes en `cubecompany/docs/legal/hueco/`. Los textos que ven los usuarios están en `src/legal/`._
 
-Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemos decidido y qué queda pendiente. El porqué detallado de cada decisión sigue en [`decisiones.md`](decisiones.md). Si un cambio toca datos personales o correos, este documento se actualiza en el mismo commit.
+Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemos decidido y qué queda pendiente. El porqué de cada decisión sigue en [`decisiones.md`](decisiones.md). Si un cambio toca datos personales o correos, este documento se actualiza en el mismo commit.
 
 ## 1. Quién responde de qué
 
-- **Clientes finales** (quien reserva): el negocio es el **responsable** del tratamiento; Expancube, con Hueco, es el **encargado** y solo trata los datos para dar el servicio.
-- **Personas del equipo del negocio** (cuentas de acceso): previsiblemente responde Expancube. Lo confirma `legal`.
-- **Proveedores previstos en producción:** Vercel (aplicación), Neon (base de datos, Frankfurt), Resend (correos) y Google (solo si se entra con Google). Hueco todavía no está publicado ni hay contratos revisados.
+- **Clientes finales** (quien reserva): el negocio es el **responsable**; Expancube es el **encargado** y solo trata los datos para dar el servicio.
+- **Cuentas de acceso** del equipo del negocio: el responsable es Expancube.
+- **Contrato** (RGPD art. 28): el propietario lo acepta en el alta, con sus datos legales. Sin él no se abre el panel ni la página pública. Se guardan el texto íntegro, la versión, la fecha y quién aceptó; recibe copia por correo y puede descargarlo. Al subir `CONTRACT_VERSION`, el panel vuelve a pedirlo.
+- **Proveedores previstos:** Vercel (aplicación), Neon, de Databricks (base de datos, Fráncfort), Resend (correos) y Google (solo si se entra con Google). Todos son de Estados Unidos: hay transferencias internacionales aunque la base de datos esté en la UE.
+- **Sector sanitario excluido:** el negocio declara al darse de alta que no es un centro ni un profesional sanitario. Pendiente de que Javier lo confirme.
 
 ## 2. Qué datos guardamos
 
-| Dato                                                                                        | Dónde                                     | Quién lo ve                                        |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------- |
-| Nombre, correo, teléfono y etiquetas del cliente                                            | Ficha                                     | Todo el equipo del negocio                         |
-| Notas de la ficha                                                                           | Ficha                                     | Todo el equipo; no van en ningún correo            |
-| Nombre, correo, teléfono, zona horaria, servicio y hora                                     | Cada cita (copia del momento de reservar) | Todo el equipo; el cliente, con su enlace          |
-| "¿Algo que debamos saber?" (lo escribe el cliente)                                          | Cita                                      | El equipo; **va en el correo de aviso al negocio** |
-| Motivo de cancelación                                                                       | Cita                                      | El equipo; **va en los correos de cancelación**    |
-| Nota interna de la cita                                                                     | Cita                                      | Todo el equipo; no va en ningún correo             |
-| Permiso comercial: sí o no, fecha y origen                                                  | Ficha                                     | Todo el equipo                                     |
-| Actividad: quién hizo qué y cuándo                                                          | Ficha                                     | Todo el equipo                                     |
-| Cuenta del equipo: nombre, correo, contraseña cifrada (hash), y sesiones con IP y navegador | Tablas de acceso                          | Nadie desde el panel                               |
+| Dato                                                                               | Dónde                                              | Quién lo ve                                 |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------- |
+| Nombre, correo, teléfono, etiquetas y notas del cliente                            | Ficha                                              | Todo el equipo del negocio                  |
+| Nombre, correo, teléfono, zona horaria, servicio y hora                            | Cada cita                                          | Todo el equipo; el cliente, con su enlace   |
+| "¿Algo que debamos saber?", nota interna y motivo de cancelación                   | Cita                                               | Todo el equipo; **no van en ningún correo** |
+| Permiso comercial: texto aceptado, correo, fechas de petición, confirmación y baja | Historial de permisos                              | El equipo ve el estado en la ficha          |
+| Actividad: quién hizo qué y cuándo, sin valores ni textos                          | Ficha                                              | Todo el equipo                              |
+| Datos bloqueados: lo que se borra o se corrige                                     | Copia cifrada, con clave fuera de la base de datos | **Nadie desde el panel**                    |
+| Datos legales del negocio                                                          | Negocio                                            | Públicos en su página de reservas           |
+| Cuenta: nombre, correo, contraseña (hash) y sesiones con IP y navegador            | Tablas de acceso                                   | Nadie desde el panel                        |
+| Intentos: códigos HMAC de IP y correo, para frenar abusos                          | `attempts`                                         | Nadie                                       |
 
-**Datos de salud.** En un fisio o una clínica, el propio servicio reservado, las notas o el motivo de cancelación pueden revelar datos de salud, que son una categoría especial (RGPD art. 9). Hoy el panel pide no guardarlos si no es imprescindible, pero no lo impide.
+No se guardan los tokens de Google. En los campos libres se pide no escribir datos de salud.
 
 ## 3. Comunicaciones
 
@@ -34,98 +36,96 @@ Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemo
 | Qué pasa                                                  | Al cliente                                 | Al negocio |
 | --------------------------------------------------------- | ------------------------------------------ | ---------- |
 | Reserva online                                            | Siempre                                    | Siempre    |
-| El equipo crea la cita                                    | Si el equipo marca la casilla y hay correo | Siempre    |
-| El equipo cambia la hora                                  | Si el equipo marca la casilla y hay correo | Siempre    |
+| El equipo crea la cita o cambia la hora                   | Si el equipo marca la casilla y hay correo | Siempre    |
 | Cancela el cliente o el equipo                            | Siempre, si hay correo                     | Siempre    |
 | "No vino", notas, fusionar, eliminar, ocultar un servicio | Nunca                                      | Nunca      |
 
-- El correo del negocio va a la dirección de avisos de "Marca y ajustes" o, si está vacía, a la del propietario. Incluye el nombre del cliente y, en las citas nuevas, su correo, teléfono y lo que haya escrito.
-- El aviso es parte del servicio: no depende del permiso comercial ni debe llevar publicidad.
-- Sin clave de Resend no se envía nada. En la consola solo se anotan el identificador de la cita y, al crearla, el servicio; ningún dato del cliente.
+- **Al negocio:** servicio, fecha, hora y enlace al panel. Sin nombre ni datos del cliente.
+- **Al cliente:** el servicio va en el cuerpo, no en el asunto. Sin notas ni motivos. Lleva quién es el negocio y su página de privacidad.
+- Son parte del servicio: no dependen del permiso comercial ni pueden llevar publicidad.
+- Sin clave de Resend no se envía nada. En la consola solo se anotan el identificador de la cita y el servicio.
 
-### Comunicaciones comerciales
+### Permiso comercial
 
-- **Hoy Hueco no envía ninguna.** Solo guarda el permiso.
-- El permiso es una casilla aparte, opcional y sin marcar en la reserva online, o lo registra el equipo cuando el cliente se lo dice.
-- Reservar otra vez sin marcarla no retira un "sí" anterior. Al fusionar fichas vale la decisión más reciente.
-- Darse de baja hoy exige pedírselo al negocio, que lo registra en la ficha.
-- Antes del primer envío, cada correo debe llevar una forma sencilla y gratuita de darse de baja, y solo puede ir a quien tenga el permiso en ese momento.
+- **Hoy Hueco no envía publicidad.** Solo guarda el permiso.
+- Marcar la casilla, o decírselo al equipo, es solo una **petición**. Vale cuando el cliente pulsa el botón de la página que abre el correo de confirmación. Abrir el enlace no basta. La petición caduca a los 7 días.
+- Vale para un correo concreto: si cambia el correo, deja de valer.
+- La baja se hace desde esa misma página, sin iniciar sesión, o la registra el equipo.
+- Los permisos anteriores a la migración `0006` se han retirado: no se podía demostrar qué texto se aceptó.
 
-## 4. Cómo cuidamos los datos
+### Correos de cuenta y contrato
 
-**Hecho y en el código:**
+Confirmar el correo, cambiar la contraseña y copia del contrato. Solo a la persona que tiene la cuenta.
 
-- **Separación entre negocios:** cada consulta filtra por negocio, y los tests lo comprueban en memoria y en Postgres.
-- **Acceso al panel:** ninguna página ni acción funciona sin iniciar sesión. Se comprueba la sesión en cada una, no solo al entrar, y un test (`e2e/panel-access.spec.ts`) recorre todas las páginas, también las que se añadan. La sesión dura 30 días y se conserva al cerrar el navegador; "Cerrar sesión" la anula.
-- **Permisos:** todo el equipo trabaja con clientes y notas. Exportar, fusionar y eliminar, solo propietarios y administradores.
-- **Enlace del cliente:** secreto, aleatorio y distinto por cita; la página pide a los buscadores que no la indexen.
-- **Página pública:** muestra horas libres, nunca quién ocupa las demás.
-- **Actividad sin contenido:** dice que cambió el teléfono o una nota, no el valor. Al fusionar sí guarda el nombre de la otra ficha.
-- **CSV:** se genera al momento, sin caché y protegido contra fórmulas de Excel. Lleva todos los datos y las notas; una vez descargado, lo custodia el negocio.
-- **Terceros:** sin analítica, y las tipografías se sirven desde nuestro dominio. Excepción: el logo del negocio se carga desde la dirección que ponga.
-- **Secretos** fuera del repositorio. Los datos de demo son inventados y solo se crean en una base de datos local.
+## 4. Plazos
 
-**Derechos del cliente final** (los atiende el negocio desde el panel):
+| Qué                                    | Cuánto                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clientes                               | 12, 24 o 36 meses desde la última cita (o el alta de la ficha), según elija el negocio. No se aplica si hay citas próximas o el uso está limitado |
+| Datos bloqueados                       | 3 años; después se destruyen, también la cita que quedaba sin datos                                                                               |
+| Enlace de la cita                      | 30 días desde la cita                                                                                                                             |
+| Sesión                                 | Se cierra con el navegador; 30 días si se marca "Mantener la sesión iniciada"                                                                     |
+| Sesiones y códigos caducados, intentos | Limpieza diaria                                                                                                                                   |
 
-| Derecho                      | Cómo se atiende hoy                                                                                                                      |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Acceso y portabilidad        | A mano desde la ficha o el CSV. El CSV es de todos los clientes: **no se puede entregar tal cual**, y no incluye el detalle de las citas |
-| Rectificación                | "Editar datos". Las citas ya creadas conservan los datos con los que se hicieron                                                         |
-| Supresión                    | "Datos y privacidad" → "Eliminar cliente y sus datos"                                                                                    |
-| Retirar el permiso comercial | Botón en la ficha                                                                                                                        |
+Lo aplica cada noche `/api/cron/privacy`, que exige `CRON_SECRET`. El panel avisa de cuántos clientes cumplen el plazo en 30 días.
 
-**Qué pasa al eliminar un cliente.** Se borran la ficha, las notas, el permiso y la actividad. Las citas pasadas y canceladas se quedan sin nombre, correo, teléfono, notas ni motivo; conservan servicio, fecha, estado, zona horaria y el código de su enlace. Falta confirmar con `legal` si eso basta para llamarlas anónimas. **No se borran** los correos ya enviados, los CSV descargados ni las copias de seguridad de los proveedores.
+## 5. Derechos del cliente final
 
-## 5. Decisiones
+Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes para responder.
 
-| Fecha      | Decisión                                                                                              | Quién                               |
-| ---------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 2026-12-19 | Exportar clientes, solo propietarios y administradores                                                | desarrollo                          |
-| 2026-12-19 | El negocio recibe siempre copia al crear o cambiar una cita; al cliente, opcional                     | Javier                              |
-| 2026-12-19 | La nota interna nunca va en los correos                                                               | desarrollo                          |
-| 2026-12-20 | Ocultar un servicio avisa de sus citas pendientes y no las cancela                                    | Javier                              |
-| 2026-12-20 | Eliminar un cliente quita sus datos de las citas pasadas; las pendientes se cancelan antes, una a una | desarrollo, sin revisar por `legal` |
-| 2026-12-20 | Hay que escribir el nombre para eliminar; fusionar y eliminar, solo propietarios y administradores    | desarrollo                          |
-| 2026-12-20 | Permiso comercial separado, sin marcar, con fecha y origen                                            | desarrollo, sin revisar por `legal` |
-| 2026-12-20 | No usar la excepción para clientes previos (LSSI-CE art. 21.2): siempre permiso expreso               | desarrollo, sin revisar por `legal` |
-| 2026-12-20 | La actividad no copia valores ni textos y se borra con la ficha                                       | desarrollo, sin revisar por `legal` |
+| Derecho                      | Cómo                                                            |
+| ---------------------------- | --------------------------------------------------------------- |
+| Información                  | Primera capa en la reserva y página `/{negocio}/privacidad`     |
+| Acceso y portabilidad        | "Para leer" (texto) y "Para llevárselos (JSON)", de ese cliente |
+| Rectificación                | "Editar datos". El valor anterior queda bloqueado               |
+| Supresión                    | "Eliminar cliente y sus datos". La copia queda bloqueada        |
+| Limitación                   | "Limitar el uso": se guarda, pero no se puede usar ni borrar    |
+| Retirar el permiso comercial | Desde su correo o a través del equipo                           |
 
-## 6. Pendiente
+**Al eliminar un cliente** desaparecen la ficha, las notas, el permiso y la actividad. Las citas pasadas pasan a "Sin datos del cliente". **No son anónimas** mientras exista la copia bloqueada, y así hay que decirlo. No se borran los correos ya enviados ni los archivos descargados.
 
-### Antes de que lo use un negocio con clientes reales
+**Abrir datos bloqueados** (solo para jueces, fiscalía o administraciones competentes, LOPDGDD art. 32): `pnpm blocked:open`. Pide quién y por qué, y queda registrado antes de mostrar nada. Con `--hold` se suspende la destrucción de un registro.
 
-1. **Información de privacidad en la reserva online.** Hoy solo hay una frase; faltan quién es el responsable, los derechos, los plazos y el enlace a la política (RGPD art. 13).
-2. **Bloqueo al suprimir.** La LOPDGDD (art. 32) obliga al responsable a bloquear los datos suprimidos, no solo a borrarlos, durante el plazo de prescripción. Hoy se borran directamente. Puede cambiar la decisión del 2026-12-20.
-3. **Documentación clínica.** Los centros sanitarios deben conservarla al menos cinco años desde el alta de cada proceso (Ley 41/2002, art. 17). Decidir si Hueco admite clínicas y fisios y, si es así, qué se puede guardar y eliminar. El ejemplo de las notas dice "alergias" justo donde pedimos no guardar datos de salud: cambiarlo.
-4. **Contratos de encargado** con cada negocio y con los proveedores (RGPD art. 28), y comprobar desde qué región envía Resend y si hay transferencias fuera de la UE (art. 44 y siguientes).
-5. **Plazos de conservación** de citas, fichas, sesiones y negocios dados de baja. Hoy no caduca nada.
-6. **Acceso a cuentas:** verificar el correo al registrarse y recuperar la contraseña. Sin verificación, alguien podría registrar antes un correo ajeno, y entrar con Google se une a la cuenta que ya exista.
-7. **Límite de reservas** por IP y por correo. Cualquiera puede reservar con el correo de otra persona, cambiar así el nombre de su ficha y marcar su permiso comercial.
-8. **Brechas de seguridad:** procedimiento escrito. El responsable tiene 72 horas para notificar, y nosotros debemos avisar al negocio sin demora (RGPD art. 33).
-9. **Auditoría de seguridad** con la skill `security-audit`.
+## 6. Cómo cuidamos los datos
 
-### Antes del primer correo comercial
+- **Separación entre negocios:** cada consulta filtra por negocio y los tests lo comprueban en memoria y en Postgres.
+- **Acceso al panel:** cada página y acción comprueba la sesión y el contrato (`e2e/panel-access.spec.ts`, `e2e/legal.spec.ts`).
+- **Cuentas:** correo confirmado antes de entrar, recuperación que no revela si el correo existe y que cierra las sesiones abiertas, y límites de intentos.
+- **Reservas:** 10 por hora e IP en cada negocio y 5 al día por correo. Reservar con el correo de otro no cambia su ficha.
+- **Permisos:** exportar, fusionar, eliminar y limitar, solo propietarios y administradores. El contrato, solo el propietario.
+- **Cookies:** solo la de sesión. Las páginas de reserva no usan ninguna. Sin analítica ni recursos de terceros: el logo se sube a Hueco.
+- **Producción cerrada por defecto:** el registro no se abre hasta que estén los datos del titular, el correo, `BLOCKED_DATA_KEY` y `CRON_SECRET` (`missingForLaunch`).
 
-10. Enlace de baja en cada correo, que retire el permiso sin iniciar sesión (LSSI-CE arts. 21 y 22).
-11. Guardar qué texto aceptó cada persona y confirmar el correo antes de dar el permiso por bueno: hoy no se podría demostrar bien (RGPD art. 7).
+## 7. Pendiente
 
-### Mejoras
+### Solo puede hacerlo o decidirlo Javier
 
-12. Decidir si lo que escribe el cliente debe ir en el correo al negocio o basta con el enlace al panel.
-13. Exportar los datos de un solo cliente, con sus citas.
-14. Caducidad del enlace de la cita.
-15. Menores: la edad para consentir por sí mismos es de más de 14 años (LOPDGDD art. 7). Hoy no se pregunta.
-16. Corregir el texto de la ficha "Los avisos de sus citas le llegan siempre": al crear o cambiar una cita, el equipo decide si se envía.
-17. Subir el logo a Hueco, para no cargarlo desde otra web.
+1. Datos del titular (nombre o razón social, NIF, domicilio, correo) y alta fiscal antes de cobrar.
+2. Vercel Pro (su contrato de encargado no cubre el plan gratuito) y aceptar y archivar los contratos de Vercel, Neon y Resend.
+3. Confirmar que se excluye el sector sanitario.
+4. Revisión de los textos por un abogado. Después, quitar "borrador" y subir la versión.
 
-## 7. Reglas al programar
+### Código y operación
 
-- Tabla nueva con datos de clientes: con `tenant_id`, en el test de aislamiento, y contemplada en `erase`, `merge` y la exportación.
+5. La baja de un negocio (30 días para descargar y 30 para eliminar) se hace a mano al recibir su correo.
+6. Los textos libres duran lo mismo que la ficha. `legal` recomienda 12 meses desde la cita.
+7. Al enviar el primer correo comercial: identificarlo como publicidad y llevar la baja y la cabecera `List-Unsubscribe`.
+8. Auditoría de seguridad, ensayo de brechas y prueba de recuperación de copias en Neon.
+9. El aviso de 30 días antes de cambiar un proveedor se envía a mano.
+
+### Sin comprobar
+
+Contrato completo de Neon/Databricks, plazos de prescripción civil y si la AEPD ha validado expresamente la confirmación por correo.
+
+## 8. Reglas al programar
+
+- Tabla nueva con datos de clientes: con `tenant_id`, en el test de aislamiento, y contemplada en borrado, bloqueo, fusión, descarga y exportación.
+- Lo que se borra o corrige pasa antes por `makeBlocker`.
 - Correo nuevo: decidir si es aviso o comercial. Si es comercial, comprobar el permiso al enviar e incluir la baja.
-- Nada de nombres, correos, teléfonos ni notas en registros de consola, direcciones web o herramientas de terceros.
-- Pedir solo los datos que hagan falta y no animar a escribir datos de salud.
+- Nada de datos de clientes en registros de consola, direcciones web o herramientas de terceros.
+- Cambio importante en `src/legal/condiciones.md` o `contrato-encargado.md`: subir `CONTRACT_VERSION`.
 - Antes de contratar un proveedor que vea datos: región, contrato de encargado y aprobación de Javier.
 
 ## Fuentes
 
-Consultadas el 2026-12-21 en el BOE: [LSSI-CE, arts. 21 y 22](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758), [LOPDGDD, arts. 7 y 32](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673), [Ley 41/2002, art. 17](https://www.boe.es/buscar/act.php?id=BOE-A-2002-22188) y [RGPD, arts. 17, 33 y 44](https://www.boe.es/buscar/doc.php?id=DOUE-L-2016-80807). Los arts. 7, 9, 13 y 28 del RGPD se citan sin haber releído el texto; los confirma `legal`.
+Están en el dictamen, con fecha de consulta. Comprobados en el BOE el 2026-12-21: RGPD, arts. 7, 13 y 28; LOPDGDD, arts. 7, 11, 15, 32, 33, 72 y 73; LSSI-CE, arts. 10, 21 y 22.

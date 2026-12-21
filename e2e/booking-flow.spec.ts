@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { emailWith, openBusiness } from "./helpers";
 
 test.use({ actionTimeout: 8000 });
 
@@ -10,23 +11,17 @@ test("a business signs up and a client books and cancels an appointment", async 
 }) => {
   const id = Date.now().toString(36);
   const email = `owner-${id}@example.com`;
-  const slug = `clinica-${id}`;
+  const slug = `estudio-${id}`;
 
-  await page.goto("/registro");
-  await page.getByLabel("Tu nombre").fill("Ana Pérez");
-  await page.getByLabel("Correo electrónico").fill(email);
-  await page.getByLabel("Contraseña").fill("una-clave-larga-123");
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-
-  await expect(page).toHaveURL(/\/onboarding/);
-  await page.getByLabel("Nombre del negocio").fill("Clínica Sol");
-  await page.getByLabel("Dirección de tu página de reservas").fill(slug);
-  await page.getByRole("button", { name: "Crear mi agenda" }).click();
-
-  await expect(page).toHaveURL(/\/panel\/servicios/);
+  await openBusiness(
+    page,
+    { name: "Ana Pérez", email: email },
+    { name: "Estudio Sol", slug: slug },
+  );
   await expect(page.getByText("Tu agenda está creada.")).toBeVisible();
   await page.getByRole("link", { name: "Nuevo servicio" }).click();
   await page.getByLabel("Nombre", { exact: true }).fill("Primera visita");
+  await page.getByLabel("Precio total, con impuestos").fill("35 €");
   await page.getByLabel("Antelación mínima (horas)").fill("0");
   await page.getByRole("button", { name: "Crear servicio" }).click();
   await expect(
@@ -45,7 +40,7 @@ test("a business signs up and a client books and cancels an appointment", async 
   ).newPage();
   await client.goto(`/${slug}`);
   await expect(
-    client.getByRole("heading", { name: "Clínica Sol" }),
+    client.getByRole("heading", { name: "Estudio Sol" }),
   ).toBeVisible();
   await client.getByRole("link", { name: /Primera visita/ }).click();
   await expect(client).toHaveURL(/tz=Atlantic%2FCanary/);
@@ -57,8 +52,20 @@ test("a business signs up and a client books and cancels an appointment", async 
   const time = (await firstSlot.textContent())?.trim();
   await firstSlot.click();
   await client.getByLabel("Nombre y apellidos").fill("Luis García");
-  await client.getByLabel("Correo electrónico").fill(`luis-${id}@example.com`);
+  await client
+    .getByLabel("Correo electrónico", { exact: true })
+    .fill(`luis-${id}@example.com`);
   await client.getByLabel("Teléfono (opcional)").fill("600 000 000");
+  // First layer of privacy information and price, before booking.
+  await expect(
+    client.getByText(/usará tus datos para gestionar/),
+  ).toBeVisible();
+  await expect(
+    client.getByText("35 €").filter({ visible: true }),
+  ).toBeVisible();
+  await expect(client.getByText(/No se paga ahora/)).toBeVisible();
+  await expect(client.getByLabel(/ofertas y novedades/)).not.toBeChecked();
+  await client.getByLabel(/ofertas y novedades/).check();
   await client.getByRole("button", { name: "Confirmar cita" }).click();
 
   await expect(client.getByText("Reserva confirmada")).toBeVisible();
@@ -66,6 +73,17 @@ test("a business signs up and a client books and cancels an appointment", async 
     client.getByText(`de ${time} a`, { exact: false }),
   ).toBeVisible();
   const manageUrl = client.url();
+  expect(await client.context().cookies()).toEqual([]);
+
+  // The business is told, without a word about who the client is.
+  const notice = await emailWith(page, email, "Nueva cita");
+  expect(notice.text).not.toMatch(/Luis|600 000|luis-/);
+
+  // Ticking the box is only a request: it counts once confirmed by email, and
+  // opening the link is not enough.
+  const ask = await emailWith(page, `luis-${id}@example.com`, "Confirma si");
+  await client.goto(ask.link);
+  await expect(client.getByText("Confirma solo si es lo que")).toBeVisible();
 
   // "Add to calendar" downloads an .ics file.
   const ics = await client.request.get(manageUrl.replace(/\?/, "/ics?"));
@@ -82,6 +100,18 @@ test("a business signs up and a client books and cancels an appointment", async 
   await page.getByLabel("Notas internas").fill("Prefiere tardes");
   await page.getByRole("button", { name: "Guardar notas" }).click();
   await expect(page.getByText("Notas guardadas.")).toBeVisible();
+  const consent = page
+    .getByRole("region", { name: "Comunicaciones comerciales" })
+    .filter({ visible: true });
+  await expect(consent).toContainText("Pendiente");
+  await client.getByRole("button", { name: "Sí, quiero recibirlos" }).click();
+  await expect(client.getByText("Hecho: has aceptado")).toBeVisible();
+  await page.reload();
+  await expect(consent).toContainText("confirmado desde su correo");
+  await client.getByRole("button", { name: "Darme de baja" }).click();
+  await expect(client.getByText("Hecho: no recibirás más")).toBeVisible();
+  await page.reload();
+  await expect(consent).toContainText("Retirado");
 
   // The client cancels from the manage link.
   await client.goto(manageUrl);
@@ -115,18 +145,11 @@ test("a business adds a client by hand, tags them and exports the list", async (
   const field = (p: typeof page, label: string) =>
     p.getByLabel(label, { exact: true }).filter({ visible: true });
   const id = Date.now().toString(36);
-  await page.goto("/registro");
-  await field(page, "Tu nombre").fill("Rosa Martín");
-  await field(page, "Correo electrónico").fill(`crm-${id}@example.com`);
-  await field(page, "Contraseña").fill("una-clave-larga-123");
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await expect(page).toHaveURL(/\/onboarding/);
-  await field(page, "Nombre del negocio").fill("Peluquería Rosa");
-  await page
-    .getByLabel("Dirección de tu página de reservas")
-    .fill(`rosa-${id}`);
-  await page.getByRole("button", { name: "Crear mi agenda" }).click();
-  await expect(page).toHaveURL(/\/panel\/servicios/);
+  await openBusiness(
+    page,
+    { name: "Rosa Martín", email: `crm-${id}@example.com` },
+    { name: "Peluquería Rosa", slug: `rosa-${id}` },
+  );
 
   // A client who phoned: no email, only a phone.
   await page.getByRole("link", { name: "Clientes" }).click();
@@ -199,20 +222,14 @@ test("the team books a client who phoned, moves the booking and notes it", async
   const field = (p: typeof page, label: string) =>
     p.getByLabel(label, { exact: true }).filter({ visible: true });
   const id = Date.now().toString(36);
-  await page.goto("/registro");
-  await field(page, "Tu nombre").fill("Marta Gil");
-  await field(page, "Correo electrónico").fill(`citas-${id}@example.com`);
-  await field(page, "Contraseña").fill("una-clave-larga-123");
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await expect(page).toHaveURL(/\/onboarding/);
-  await field(page, "Nombre del negocio").fill("Fisio Marta");
-  await page
-    .getByLabel("Dirección de tu página de reservas")
-    .fill(`marta-${id}`);
-  await page.getByRole("button", { name: "Crear mi agenda" }).click();
-  await expect(page).toHaveURL(/\/panel\/servicios/);
+  await openBusiness(
+    page,
+    { name: "Marta Gil", email: `citas-${id}@example.com` },
+    { name: "Estudio Marta", slug: `marta-${id}` },
+  );
   await page.getByRole("link", { name: "Nuevo servicio" }).click();
   await field(page, "Nombre").fill("Sesión");
+  await field(page, "Precio total, con impuestos").fill("20 €");
   await page.getByRole("button", { name: "Crear servicio" }).click();
   await expect(page.getByRole("heading", { name: "Sesión" })).toBeVisible();
 
@@ -260,19 +277,19 @@ test("the team books a client who phoned, moves the booking and notes it", async
   await expect(page.getByText("Hora cambiada.")).toBeVisible();
 
   // The team's note, saved and shown on the client's card.
-  await field(page, "Nota interna").fill("Revisar rodilla izquierda");
+  await field(page, "Nota interna").fill("Prefiere el tinte claro");
   await page.getByRole("button", { name: "Guardar nota" }).click();
   await expect(page.getByText("Nota guardada.")).toBeVisible();
   await page.getByRole("link", { name: "Ver ficha del cliente" }).click();
   await expect(page.getByRole("heading", { name: "Pedro Sanz" })).toBeVisible();
-  await expect(page.getByText("Revisar rodilla izquierda")).toBeVisible();
+  await expect(page.getByText("Prefiere el tinte claro")).toBeVisible();
 
   // From the card, a second booking for the same client.
   await page.getByRole("link", { name: "Nueva cita" }).click();
   await expect(page.getByText("Pedro Sanz").first()).toBeVisible();
   await field(page, "Día").fill(date);
   await page.getByRole("button", { name: "Ver horas libres" }).click();
-  await expect(page).toHaveURL(/cliente=/, {
+  await expect(page).toHaveURL(new RegExp(`fecha=${date}`), {
     // The first visit compiles the page in dev.
     timeout: 20_000,
   });
@@ -300,18 +317,11 @@ test("the team records consent, merges a duplicate card and erases a client", as
   const visible = (text: string | RegExp) =>
     page.getByText(text).filter({ visible: true });
   const id = Date.now().toString(36);
-  await page.goto("/registro");
-  await field("Tu nombre").fill("Pilar Gómez");
-  await field("Correo electrónico").fill(`privacy-${id}@example.com`);
-  await field("Contraseña").fill("una-clave-larga-123");
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await expect(page).toHaveURL(/\/onboarding/);
-  await field("Nombre del negocio").fill("Estética Pilar");
-  await page
-    .getByLabel("Dirección de tu página de reservas")
-    .fill(`pilar-${id}`);
-  await page.getByRole("button", { name: "Crear mi agenda" }).click();
-  await expect(page).toHaveURL(/\/panel\/servicios/);
+  await openBusiness(
+    page,
+    { name: "Pilar Gómez", email: `privacy-${id}@example.com` },
+    { name: "Estética Pilar", slug: `pilar-${id}` },
+  );
 
   const addClient = async (name: string, email: string, phone: string) => {
     await page.goto("/panel/clientes/nuevo");
@@ -324,10 +334,12 @@ test("the team records consent, merges a duplicate card and erases a client", as
   await addClient("Nuria Vidal", "", "633 44 55 66");
   await addClient("Nuria Vidal Soler", "nuria@example.com", "+34 633 445 566");
 
-  // Consent, told to the team.
-  await page.getByRole("button", { name: "Registrar que acepta" }).click();
-  await expect(visible("registrado por tu equipo")).toBeVisible();
-  await expect(visible("Acepta comunicaciones comerciales")).toBeVisible();
+  // Told to the team: the client still has to confirm it from their email.
+  await page.getByRole("button", { name: "Pedirle que lo confirme" }).click();
+  await expect(visible("Pendiente")).toBeVisible();
+  await expect(
+    visible("Permiso comercial pedido, sin confirmar"),
+  ).toBeVisible();
 
   // The same phone on another card: offered for merging.
   await expect(
@@ -352,6 +364,22 @@ test("the team records consent, merges a duplicate card and erases a client", as
     .getByRole("link", { name: /^Nuria Vidal/ })
     .click();
   await page.getByText("Datos y privacidad").filter({ visible: true }).click();
+
+  // A copy for the client, to read and to take away, and no secrets in it.
+  const card = new URL(page.url()).pathname;
+  const copy = await (await page.request.get(`${card}/datos`)).text();
+  expect(copy).toContain("Correo: nuria@example.com");
+  expect(copy).toContain("Agencia Española de Protección de Datos");
+  const json = await page.request.get(`${card}/datos?formato=json`);
+  expect((await json.json()).ficha.email).toBe("nuria@example.com");
+  expect(await json.text()).not.toMatch(/token/i);
+
+  // While limited, the card is kept but not used.
+  await page.getByRole("button", { name: "Limitar el uso" }).click();
+  await expect(visible("Uso de los datos limitado").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Editar datos" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Quitar la limitación" }).click();
+  await expect(page.getByRole("link", { name: "Editar datos" })).toBeVisible();
   await field("Escribe «Nuria Vidal Soler» para confirmar").fill("Nuria");
   await page.getByRole("button", { name: "Eliminar para siempre" }).click();
   await expect(visible("El nombre no coincide.")).toBeVisible();
@@ -362,4 +390,6 @@ test("the team records consent, merges a duplicate card and erases a client", as
   await expect(page).toHaveURL(/eliminado=1/, { timeout: 20_000 });
   await expect(visible("Cliente eliminado.")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
+  await page.goto("/panel/ajustes/legal");
+  await expect(visible(/Ahora hay \d+ registros/)).toBeVisible();
 });

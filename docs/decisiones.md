@@ -7,6 +7,47 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-21
 
+Encargo de Javier: "Planifica y resuelve los aspectos legales y haz que el sistema funcione según lo que indica la ley estrictamente". Análisis del agente `legal` en `cubecompany/docs/legal/hueco/dictamen.md`; sin revisar por un abogado.
+
+### Sin contrato aceptado no se abre nada
+
+- **Decisión:** datos legales y contrato de encargado en el alta, comprobados en el servidor en cada página y acción. Se guarda el texto íntegro aceptado.
+- **Motivo:** RGPD art. 28 y LSSI-CE art. 10. Afecta también a las fichas creadas a mano, no solo a las reservas.
+- **Descartado:** avisar y dejar seguir; guardar solo la versión (no prueba qué se leyó).
+- **Quién:** `legal` y desarrollo.
+
+### Bloquear antes de borrar
+
+- **Decisión:** lo borrado o corregido se guarda cifrado 3 años, con clave fuera de la base de datos, y solo se abre con un script que lo registra. Sustituye al borrado directo del 2026-12-20. Las citas que quedan dicen "Sin datos del cliente", no "anónimas".
+- **Motivo:** LOPDGDD art. 32. Tres años es la prescripción más larga de las infracciones (art. 72); la ley no fija la cifra.
+- **Descartado:** un botón para recuperar (el bloqueo no es una papelera).
+- **Quién:** `legal` y desarrollo.
+
+### El plazo de conservación lo elige el negocio
+
+- **Decisión:** 12, 24 o 36 meses, con 36 propuesto a la vista. Se aplica solo.
+- **Motivo:** el responsable es el negocio; no hay un plazo legal.
+- **Quién:** `legal`.
+
+### Permiso comercial con confirmación por correo
+
+- **Decisión:** la casilla o lo que se diga al equipo es una petición; vale al pulsar el botón desde el correo. Retirados los permisos anteriores.
+- **Motivo:** hay que poder demostrarlo (RGPD art. 7.1). La ley no obliga a la doble confirmación, pero es la forma más sólida.
+- **Descartado:** confirmar al abrir el enlace (los filtros de correo abren enlaces solos).
+- **Quién:** `legal` y desarrollo.
+
+### Sin sector sanitario en la primera versión
+
+- **Decisión:** el negocio declara que no lo es. **Pendiente de que Javier lo confirme.**
+- **Motivo:** una cita de fisioterapia ya puede ser un dato de salud (RGPD art. 9) y la documentación clínica tiene plazos incompatibles con el borrado automático.
+- **Quién:** `legal` lo propone.
+
+### Producción cerrada hasta que esté todo
+
+- **Decisión:** en producción no se pueden crear cuentas si falta algún dato del titular, el correo o las claves de bloqueo y limpieza.
+- **Motivo:** que no dependa de acordarse.
+- **Quién:** desarrollo.
+
 ### Un solo documento para comunicaciones y datos personales
 
 - **Decisión:** `docs/privacidad.md` reúne qué datos se guardan, qué correos salen y a quién, las decisiones tomadas y lo pendiente. Se actualiza en el mismo commit que cualquier cambio que toque datos personales o correos.

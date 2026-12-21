@@ -40,6 +40,7 @@ export default async function EditEventTypePage({
           title: item.title,
           slug: item.slug,
           description: item.description ?? "",
+          price: item.price ?? "",
           durationMinutes: String(item.durationMinutes),
           locationType: item.locationType,
           locationValue: item.locationValue ?? "",

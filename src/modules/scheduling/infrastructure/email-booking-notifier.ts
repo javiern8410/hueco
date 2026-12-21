@@ -1,79 +1,33 @@
+import type { EmailMessage } from "@/lib/email";
 import { formatRange, timeZoneLabel } from "@/lib/format";
-import type { BookingNotifier } from "../application/ports";
+import type { BookingNotifier, TenantContext } from "../application/ports";
+import { CONSENT_REQUEST_DAYS } from "../domain/consent";
 import { describeLocation } from "./location";
 
-export interface EmailConfig {
-  apiKey: string;
-  from: string;
-  /** Base URL of the app, for manage links. */
+export interface NotifierConfig {
+  /** Base URL of the app, for links. */
   appUrl: string;
-  fetch?: typeof fetch;
+  send: (message: EmailMessage) => Promise<void>;
 }
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 
 export function manageUrl(appUrl: string, bookingId: string, token: string) {
   return `${appUrl.replace(/\/$/, "")}/reserva/${bookingId}?t=${encodeURIComponent(token)}`;
 }
 
-interface Message {
-  to: string;
-  subject: string;
-  lines: string[];
-  link?: { label: string; href: string };
-  replyTo?: string;
-}
-
-/** Booking emails through Resend's HTTP API (no SDK needed). */
+/**
+ * Booking emails. They carry the least that is useful: the business opens the
+ * panel to see contact details, notes or reasons, which may reveal health data
+ * and would otherwise stay in inboxes nobody can erase from here.
+ */
 export function createEmailBookingNotifier(
-  config: EmailConfig,
+  config: NotifierConfig,
 ): BookingNotifier {
-  const send = async (message: Message) => {
-    const text = [
-      ...message.lines,
-      ...(message.link
-        ? ["", `${message.link.label}: ${message.link.href}`]
-        : []),
-    ].join("\n");
-    const html = [
-      ...message.lines.map((line) => `<p>${escapeHtml(line)}</p>`),
-      ...(message.link
-        ? [
-            `<p><a href="${escapeHtml(message.link.href)}">${escapeHtml(message.link.label)}</a></p>`,
-          ]
-        : []),
-    ].join("");
-    const response = await (config.fetch ?? fetch)(
-      "https://api.resend.com/emails",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${config.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: config.from,
-          to: [message.to],
-          subject: message.subject,
-          text,
-          html,
-          ...(message.replyTo ? { reply_to: message.replyTo } : {}),
-        }),
-        signal: AbortSignal.timeout(8000),
-      },
-    );
-    if (!response.ok) {
-      throw new Error(`Resend answered ${response.status}`);
-    }
-  };
-
-  const panelUrl = `${config.appUrl.replace(/\/$/, "")}/panel`;
+  const { send } = config;
+  const appUrl = config.appUrl.replace(/\/$/, "");
+  const panelUrl = `${appUrl}/panel`;
+  /** Who is responsible for the data, on every email a client gets. */
+  const privacyLine = (tenant: TenantContext) =>
+    `${tenant.name} es responsable de tus datos. Cómo los usa y cómo ejercer tus derechos: ${appUrl}/${tenant.slug}/privacidad`;
 
   return {
     async bookingCreated({ booking, eventType, tenant }, audience) {
@@ -90,7 +44,7 @@ export function createEmailBookingNotifier(
         tasks.push(
           send({
             to: attendeeEmail,
-            subject: `Cita confirmada: ${eventType.title} con ${tenant.name}`,
+            subject: `Cita confirmada con ${tenant.name}`,
             replyTo: tenant.notifyEmail ?? undefined,
             lines: [
               `Hola, ${booking.attendee.name}:`,
@@ -99,25 +53,24 @@ export function createEmailBookingNotifier(
               ...(where ? [`Lugar: ${where}`] : []),
               "Si no puedes venir, cancela desde el enlace para liberar el hueco.",
             ],
+            footer: privacyLine(tenant),
             link: { label: "Ver o cancelar la cita", href: link },
           }),
         );
       }
       if (audience.business && tenant.notifyEmail) {
-        const contact = [attendeeEmail, booking.attendee.phone]
-          .filter(Boolean)
-          .join(", ");
         tasks.push(
           send({
             to: tenant.notifyEmail,
-            subject: `Nueva cita: ${eventType.title} · ${booking.attendee.name}`,
-            replyTo: attendeeEmail ?? undefined,
+            subject: "Nueva cita",
             lines: [
               booking.source === "panel"
-                ? `Se ha creado desde el panel una cita de ${eventType.title} para ${booking.attendee.name}${contact ? ` (${contact})` : ""}.`
-                : `${booking.attendee.name}${contact ? ` (${contact})` : ""} ha reservado ${eventType.title}.`,
+                ? `Se ha creado desde el panel una cita de ${eventType.title}.`
+                : `Tienes una reserva nueva de ${eventType.title}.`,
               `Cuándo: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
-              ...(booking.notes ? [`Notas: ${booking.notes}`] : []),
+              ...(booking.notes
+                ? ["Ha dejado un comentario: míralo en el panel."]
+                : []),
               ...(booking.source === "panel"
                 ? [
                     audience.attendee && attendeeEmail
@@ -127,12 +80,8 @@ export function createEmailBookingNotifier(
                 : []),
             ],
             link: {
-              label:
-                booking.source === "panel" ? "Abrir la cita" : "Abrir el panel",
-              href:
-                booking.source === "panel"
-                  ? `${panelUrl}/citas/${booking.id}`
-                  : panelUrl,
+              label: "Abrir la cita",
+              href: `${panelUrl}/citas/${booking.id}`,
             },
           }),
         );
@@ -140,24 +89,26 @@ export function createEmailBookingNotifier(
       await Promise.all(tasks);
     },
 
-    async bookingCancelled({ booking, eventType, tenant }, audience) {
+    async bookingCancelled({ booking, tenant }, audience) {
       const tasks: Promise<void>[] = [];
       if (audience.attendee && booking.attendee.email) {
         tasks.push(
           send({
             to: booking.attendee.email,
-            subject: `Cita cancelada: ${eventType.title} con ${tenant.name}`,
+            subject: `Cita cancelada con ${tenant.name}`,
             lines: [
               `Hola, ${booking.attendee.name}:`,
               `La cita del ${formatRange(booking.startsAt, booking.endsAt, booking.attendeeTimeZone)} se ha cancelado.`,
-              ...(booking.cancelReason
+              // Only what the business explains; not the client's own words back.
+              ...(tenant.actor && booking.cancelReason
                 ? [`Motivo: ${booking.cancelReason}`]
                 : []),
             ],
             link: {
               label: "Reservar otra cita",
-              href: `${config.appUrl.replace(/\/$/, "")}/${tenant.slug}`,
+              href: `${appUrl}/${tenant.slug}`,
             },
+            footer: privacyLine(tenant),
           }),
         );
       }
@@ -165,13 +116,14 @@ export function createEmailBookingNotifier(
         tasks.push(
           send({
             to: tenant.notifyEmail,
-            subject: `Cita cancelada: ${eventType.title} · ${booking.attendee.name}`,
+            subject: "Cita cancelada",
             lines: [
-              `Se ha cancelado la cita de ${booking.attendee.name} del ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
-              ...(booking.cancelReason
-                ? [`Motivo: ${booking.cancelReason}`]
-                : []),
+              `Se ha cancelado la cita del ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
             ],
+            link: {
+              label: "Abrir la cita",
+              href: `${panelUrl}/citas/${booking.id}`,
+            },
           }),
         );
       }
@@ -189,7 +141,7 @@ export function createEmailBookingNotifier(
         tasks.push(
           send({
             to: booking.attendee.email,
-            subject: `Cita cambiada: ${eventType.title} con ${tenant.name}`,
+            subject: `Cita cambiada con ${tenant.name}`,
             replyTo: tenant.notifyEmail ?? undefined,
             lines: [
               `Hola, ${booking.attendee.name}:`,
@@ -203,6 +155,7 @@ export function createEmailBookingNotifier(
               label: "Ver o cancelar la cita",
               href: manageUrl(config.appUrl, booking.id, booking.manageToken),
             },
+            footer: privacyLine(tenant),
           }),
         );
       }
@@ -210,9 +163,9 @@ export function createEmailBookingNotifier(
         tasks.push(
           send({
             to: tenant.notifyEmail,
-            subject: `Cita cambiada: ${eventType.title} · ${booking.attendee.name}`,
+            subject: "Cita cambiada",
             lines: [
-              `Se ha cambiado desde el panel la cita de ${booking.attendee.name}.`,
+              "Se ha cambiado una cita desde el panel.",
               `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
               `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tenant.timeZone)}.`,
               audience.attendee && booking.attendee.email
@@ -227,6 +180,25 @@ export function createEmailBookingNotifier(
         );
       }
       await Promise.all(tasks);
+    },
+
+    async consentRequested({ contact, tenant, token }) {
+      if (!contact.email) return;
+      // Only the question: any offer in here would already be advertising.
+      await send({
+        to: contact.email,
+        subject: `Confirma si quieres recibir correos de ${tenant.name}`,
+        lines: [
+          `Hemos recibido una petición para enviar novedades y ofertas de ${tenant.name} a esta dirección.`,
+          `Si la has hecho tú, confírmala en los próximos ${CONSENT_REQUEST_DAYS} días. Podrás darte de baja cuando quieras desde el mismo enlace.`,
+          "Si no has sido tú o has cambiado de idea, no hagas nada: no recibirás ningún correo comercial.",
+        ],
+        link: {
+          label: "Ver y confirmar",
+          href: `${appUrl}/comunicaciones?t=${encodeURIComponent(token)}`,
+        },
+        footer: privacyLine(tenant),
+      });
     },
   };
 }
@@ -243,5 +215,8 @@ export const logBookingNotifier: BookingNotifier = {
   },
   async bookingRescheduled({ booking }) {
     console.info(`[scheduling] booking ${booking.id} rescheduled (email off)`);
+  },
+  async consentRequested() {
+    console.info("[scheduling] consent requested (email off)");
   },
 };

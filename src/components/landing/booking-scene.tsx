@@ -22,7 +22,7 @@ const BLOCKS: Block[] = [
     day: 0,
     hour: 0,
     span: 1,
-    title: "Fisioterapia",
+    title: "Peluquería",
     who: "Marta",
     tone: "bg-mint-100 text-mint-700 border-mint-500",
   },

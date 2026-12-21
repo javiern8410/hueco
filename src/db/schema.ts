@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -18,6 +19,8 @@ const updatedAt = () =>
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date());
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 // ─── Identity: tables required by Better Auth (src/auth/server.ts) ──────────
 
@@ -100,6 +103,22 @@ export const tenants = pgTable("tenants", {
   notifyEmail: text("notify_email"),
   /** How many days ahead the team can book from the panel. */
   panelMaxDaysAhead: integer("panel_max_days_ahead").notNull().default(90),
+  // Who answers for the clients' data (RGPD art. 13, LSSI-CE art. 10). Null
+  // until the owner fills it in; until then nothing of a client is processed.
+  legalName: text("legal_name"),
+  taxId: text("tax_id"),
+  legalAddress: text("legal_address"),
+  privacyEmail: text("privacy_email"),
+  /** Company register or professional body details, when they apply. */
+  legalExtra: text("legal_extra"),
+  /** Data protection officer, when there is one. */
+  dpoContact: text("dpo_contact"),
+  // The data processing contract in force (every acceptance: tenant_contracts).
+  contractVersion: text("contract_version"),
+  contractAcceptedAt: timestamp("contract_accepted_at", { withTimezone: true }),
+  contractAcceptedBy: text("contract_accepted_by"),
+  /** Months without bookings after which a client's data is erased. */
+  retentionMonths: integer("retention_months").notNull().default(36),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 
@@ -121,6 +140,43 @@ export const memberships = pgTable(
   ],
 );
 
+/**
+ * Proof of each contract acceptance (RGPD art. 28) and history of the legal
+ * data and retention period. Append-only.
+ */
+export const tenantContracts = pgTable(
+  "tenant_contracts",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    legalName: text("legal_name").notNull(),
+    taxId: text("tax_id").notNull(),
+    legalAddress: text("legal_address").notNull(),
+    /** The whole text accepted. Null: only the data changed. */
+    text: text("text"),
+    retentionMonths: integer("retention_months").notNull(),
+    acceptedByUserId: text("accepted_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    acceptedBy: text("accepted_by").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("tenant_contracts_tenant_idx").on(table.tenantId)],
+);
+
+/** Served from our own domain, so a visitor's IP never reaches a third party. */
+export const tenantLogos = pgTable("tenant_logos", {
+  tenantId: text("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
+  updatedAt: updatedAt(),
+});
+
 // ─── Scheduling (src/modules/scheduling) ────────────────────────────────────
 // Every table carries tenant_id and every query filters by it.
 
@@ -134,6 +190,8 @@ export const eventTypes = pgTable(
     title: text("title").notNull(),
     slug: text("slug").notNull(),
     description: text("description"),
+    /** Total price with taxes, or how it is worked out (RDL 1/2007 art. 97). */
+    price: text("price"),
     durationMinutes: integer("duration_minutes").notNull(),
     locationType: text("location_type", {
       enum: ["in_person", "phone", "video", "custom"],
@@ -182,10 +240,12 @@ export const contacts = pgTable(
     marketingConsentAt: timestamp("marketing_consent_at", {
       withTimezone: true,
     }),
-    // online: ticked by the client when booking; panel: recorded by the team.
+    // online: when booking; panel: through the team; email: their own link.
     marketingConsentSource: text("marketing_consent_source", {
-      enum: ["online", "panel"],
+      enum: ["online", "panel", "email"],
     }),
+    /** Set while its use is limited (RGPD art. 18): kept, but not used. */
+    restrictedAt: timestamp("restricted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [
@@ -226,6 +286,91 @@ export const contactActivity = pgTable(
   ],
 );
 
+/**
+ * Proof of consent to marketing emails (RGPD art. 7.1): what was asked, with
+ * which words, and what the client answered. Append-only while the card lives.
+ */
+export const consentEvents = pgTable(
+  "consent_events",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    contactId: text("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: ["requested", "confirmed", "withdrawn"],
+    }).notNull(),
+    source: text("source", { enum: ["online", "panel", "email"] }).notNull(),
+    /** The exact words the client was shown. */
+    text: text("text"),
+    /** The address the consent is for. */
+    email: text("email"),
+    /** Secret of the confirm / unsubscribe link. Only on "requested". */
+    token: text("token").unique(),
+    actorName: text("actor_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("consent_events_contact_idx").on(table.tenantId, table.contactId),
+  ],
+);
+
+/**
+ * Blocked data (LOPDGDD art. 32): what was erased or corrected, sealed, out of
+ * reach of the app, only for judges and authorities until destroy_at.
+ */
+export const blockedRecords = pgTable(
+  "blocked_records",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    reason: text("reason", {
+      enum: ["erasure", "rectification", "merge", "retention"],
+    }).notNull(),
+    /** AES-256-GCM (src/lib/sealed.ts). Read only with scripts/open-blocked.ts. */
+    payload: text("payload").notNull(),
+    blockedAt: timestamp("blocked_at", { withTimezone: true }).notNull(),
+    destroyAt: timestamp("destroy_at", { withTimezone: true }).notNull(),
+    /** Why its destruction is on hold (an open claim). Null: not held. */
+    holdReason: text("hold_reason"),
+  },
+  (table) => [
+    index("blocked_records_tenant_idx").on(table.tenantId),
+    index("blocked_records_destroy_idx").on(table.destroyAt),
+  ],
+);
+
+/** Who opened blocked data, when and why. Written by scripts/open-blocked.ts. */
+export const blockedAccessLog = pgTable("blocked_access_log", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id")
+    .notNull()
+    .references(() => tenants.id, { onDelete: "cascade" }),
+  recordIds: text("record_ids").array().notNull(),
+  who: text("who").notNull(),
+  reason: text("reason").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+});
+
+/**
+ * Limits against abuse (bookings, sign-in). Keyed hashes that change every
+ * day, never the IP or email. Deleted after a day.
+ */
+export const attempts = pgTable(
+  "attempts",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("attempts_key_idx").on(table.key, table.createdAt)],
+);
+
 export const bookings = pgTable(
   "bookings",
   {
@@ -239,6 +384,12 @@ export const bookings = pgTable(
     contactId: text("contact_id").references(() => contacts.id, {
       onDelete: "set null",
     }),
+    // Set when the client was erased. While the sealed copy exists the booking
+    // can still be tied to them, so both are destroyed together.
+    blockedRecordId: text("blocked_record_id").references(
+      () => blockedRecords.id,
+      { onDelete: "cascade" },
+    ),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     // no_show: a past booking the client did not come to (set from the panel).

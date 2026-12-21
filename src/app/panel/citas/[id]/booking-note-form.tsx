@@ -22,7 +22,7 @@ export function BookingNoteForm({ id, note }: { id: string; note: string }) {
         maxLength={2000}
         defaultValue={note}
         placeholder="Qué se hizo, qué queda pendiente para la próxima…"
-        hint="Solo la ve tu equipo. Aparece en el historial de la ficha. No guardes datos de salud si no es imprescindible."
+        hint="Solo la ve tu equipo. Aparece en el historial de la ficha. No escribas datos de salud ni otra información delicada."
       />
       <FormMessage status={state.status} message={state.message} />
       <SubmitButton className="btn btn-secondary">Guardar nota</SubmitButton>

@@ -15,6 +15,8 @@ export interface EventType {
   readonly title: string;
   readonly slug: string;
   readonly description: string | null;
+  /** Total price with taxes, or how it is worked out. Null: not bookable online. */
+  readonly price: string | null;
   readonly durationMinutes: number;
   readonly locationType: LocationType;
   /** Address, phone or meeting link, depending on locationType. */
@@ -33,6 +35,7 @@ export type EventTypeField =
   | "title"
   | "slug"
   | "description"
+  | "price"
   | "durationMinutes"
   | "locationType"
   | "locationValue"
@@ -75,12 +78,19 @@ const eventTypeSchema = z.object({
     .string()
     .trim()
     .max(60, "Máximo 60 caracteres")
-    .regex(SLUG_PATTERN, "Solo minúsculas, números y guiones"),
+    .regex(SLUG_PATTERN, "Solo minúsculas, números y guiones")
+    // /{negocio}/privacidad is the business's privacy page.
+    .refine((value) => value !== "privacidad", "Esta dirección está reservada"),
   description: z
     .string()
     .trim()
     .max(1000, "Máximo 1000 caracteres")
     .transform((value) => value || null),
+  price: z
+    .string()
+    .trim()
+    .min(1, "Escribe el precio total con impuestos, o cómo se calcula")
+    .max(120, "Máximo 120 caracteres"),
   durationMinutes: z.coerce
     .number()
     .int("Duración no válida")

@@ -48,15 +48,15 @@ La 2.8 se queda para la fase 1 del plan general (página de gestión de la cita 
 
 ### Iteración 3 · Protección de datos y limpieza (hecha, 2026-12-20)
 
-| #   | Tarea                                                                                                                                                                                        | Estado    |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| 3.1 | Suprimir un cliente (RGPD art. 17) desde "Datos y privacidad" de la ficha: se escribe su nombre para confirmar; solo propietarios y administradores                                          | Hecho     |
-| 3.2 | Al suprimir, sus citas pasadas quedan sin nombre, correo, teléfono, notas ni motivo de cancelación; si tiene citas pendientes, hay que cancelarlas antes                                     | Hecho     |
-| 3.3 | Fusionar fichas duplicadas (`/panel/clientes/[id]/fusionar`): aviso en la ficha si hay otra parecida (correo, teléfono o nombre), vista previa y confirmación                                | Hecho     |
-| 3.4 | Consentimiento para comunicaciones comerciales, separado de los avisos: casilla sin marcar en la reserva online y registro por el equipo en la ficha, con fecha y origen; columnas en el CSV | Hecho     |
-| 3.5 | Registro de actividad en la ficha: quién (persona del equipo o el cliente) creó, cambió, canceló o marcó qué y cuándo, sin copiar el contenido de las notas                                  | Hecho     |
-| 3.6 | Revisión de textos y flujo por el agente `legal` (casilla, información de la reserva, supresión)                                                                                             | Pendiente |
-| 3.7 | Enlace de baja en cada correo comercial (LSSI-CE art. 22) y baja desde ese enlace                                                                                                            | Pendiente |
+| #   | Tarea                                                                                                                                                                                        | Estado   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 3.1 | Suprimir un cliente (RGPD art. 17) desde "Datos y privacidad" de la ficha: se escribe su nombre para confirmar; solo propietarios y administradores                                          | Hecho    |
+| 3.2 | Al suprimir, sus citas pasadas quedan sin nombre, correo, teléfono, notas ni motivo de cancelación; si tiene citas pendientes, hay que cancelarlas antes                                     | Hecho    |
+| 3.3 | Fusionar fichas duplicadas (`/panel/clientes/[id]/fusionar`): aviso en la ficha si hay otra parecida (correo, teléfono o nombre), vista previa y confirmación                                | Hecho    |
+| 3.4 | Consentimiento para comunicaciones comerciales, separado de los avisos: casilla sin marcar en la reserva online y registro por el equipo en la ficha, con fecha y origen; columnas en el CSV | Hecho    |
+| 3.5 | Registro de actividad en la ficha: quién (persona del equipo o el cliente) creó, cambió, canceló o marcó qué y cuándo, sin copiar el contenido de las notas                                  | Hecho    |
+| 3.6 | Revisión por el agente `legal` y cambios aplicados: bloqueo, plazos, permiso confirmado, contrato, privacidad (falta un abogado)                                                             | Hecho    |
+| 3.7 | Baja sin iniciar sesión desde el enlace del correo (hecha). Falta incluirla en cada correo comercial cuando se envíen                                                                        | A medias |
 
 La 3.7 va con el primer envío de correos comerciales: hoy Hueco no envía ninguno, solo guarda el permiso.
 

@@ -43,6 +43,13 @@
       "when": 1797773503125,
       "tag": "0005_contact_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797857383203,
+      "tag": "0006_legal_compliance",
+      "breakpoints": true
     }
   ]
 }

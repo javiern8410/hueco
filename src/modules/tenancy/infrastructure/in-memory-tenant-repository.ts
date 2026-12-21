@@ -11,6 +11,8 @@ export function createInMemoryTenantRepository(
   const members: { tenantId: string; userId: string; role: Role; at: Date }[] =
     [];
   const userList = [...users];
+  const contracts = new Map<string, string>();
+  const logos = new Map<string, { mime: string; data: Uint8Array }>();
 
   return {
     addUser: (user) => userList.push(user),
@@ -45,8 +47,20 @@ export function createInMemoryTenantRepository(
       return userList.find((u) => u.id === owner?.userId)?.email ?? null;
     },
     async update(tenant) {
-      tenants.set(tenant.id, tenant);
+      const legal = tenants.get(tenant.id)?.legal ?? null;
+      tenants.set(tenant.id, { ...tenant, legal });
     },
+    async saveLegal(tenant, change) {
+      tenants.set(tenant.id, tenant);
+      if (change.text) contracts.set(tenant.id, change.text);
+    },
+    findContract: async (tenantId) => contracts.get(tenantId) ?? null,
+    async saveLogo(tenantId, logo) {
+      if (logo) logos.set(tenantId, logo);
+      else logos.delete(tenantId);
+    },
+    findLogo: async (tenantId) => logos.get(tenantId) ?? null,
+    listAll: async () => [...tenants.values()],
     async listMembers(tenantId) {
       return members
         .filter((m) => m.tenantId === tenantId)

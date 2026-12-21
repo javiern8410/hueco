@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { withinLimit } from "@/auth/limits";
+import { clientIp } from "@/lib/client-ip";
 import { type FormState, formValues } from "@/lib/form";
 import { tenantContext } from "@/lib/tenant-context";
 import {
@@ -32,6 +34,27 @@ export async function bookAction(
   let token: string;
   try {
     const tenant = await tenants.bySlug(values.tenant ?? "");
+    // No contract, no clients' data (RGPD art. 28.3).
+    if (!tenant.legal) throw new EventTypeUnavailableError();
+    // Nobody can fill a calendar or flood an inbox that is not theirs.
+    const email = (values.email ?? "").trim().toLowerCase();
+    const [ipOk, emailOk] = await Promise.all([
+      withinLimit("book", `${tenant.id}|${await clientIp()}`, {
+        max: 10,
+        minutes: 60,
+      }),
+      withinLimit("book-email", `${tenant.id}|${email}`, {
+        max: 5,
+        minutes: 24 * 60,
+      }),
+    ]);
+    if (!ipOk || !emailOk)
+      return {
+        status: "error",
+        message:
+          "Has hecho muchas reservas seguidas. Prueba más tarde o contacta con el negocio.",
+        values,
+      };
     const created = await booking().book(
       await tenantContext(tenant),
       values.event ?? "",

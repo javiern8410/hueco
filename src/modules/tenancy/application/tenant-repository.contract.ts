@@ -28,6 +28,8 @@ export function tenantRepositoryContract(
         welcomeMessage: null,
         notifyEmail: null,
         panelMaxDaysAhead: 90,
+        legal: null,
+        retentionMonths: 36,
         createdAt: new Date("2026-12-01T10:00:00Z"),
       };
     };
@@ -74,6 +76,43 @@ export function tenantRepositoryContract(
       };
       await repository.update(updated);
       expect(await repository.findById(value.id)).toEqual(updated);
+    });
+
+    it("saves the legal data, which branding changes never touch, and the logo", async () => {
+      const { repository, createUser } = await setup();
+      const value = tenant();
+      const userId = await createUser(`${unique()}@example.com`);
+      await repository.createWithOwner(value, userId, new Date());
+      const legal = {
+        name: "Clínica Sol, S. L.",
+        taxId: "B12345674",
+        address: "Calle Mayor 1, 46001 Valencia",
+        privacyEmail: "privacidad@example.com",
+        extra: null,
+        dpo: "dpd@example.com",
+        contractVersion: "v1",
+        contractAcceptedAt: new Date("2026-12-21T10:00:00Z"),
+        contractAcceptedBy: "Ana",
+      };
+      await repository.saveLegal(
+        { ...value, legal, retentionMonths: 24 },
+        { id: unique(), userId, by: "Ana", at: new Date(), text: "Contrato" },
+      );
+      const saved = await repository.findById(value.id);
+      expect(saved).toEqual({ ...value, legal, retentionMonths: 24 });
+      if (saved)
+        await repository.update({ ...saved, name: "Sol", legal: null });
+      expect((await repository.findById(value.id))?.legal).toEqual(legal);
+      expect((await repository.listAll()).some((t) => t.id === value.id)).toBe(
+        true,
+      );
+
+      const logo = { mime: "image/png", data: new Uint8Array([1, 2, 3]) };
+      await repository.saveLogo(value.id, logo);
+      const found = await repository.findLogo(value.id);
+      expect([...(found?.data ?? [])]).toEqual([1, 2, 3]);
+      await repository.saveLogo(value.id, null);
+      expect(await repository.findLogo(value.id)).toBeNull();
     });
   });
 }

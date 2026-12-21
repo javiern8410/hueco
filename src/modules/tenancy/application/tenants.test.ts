@@ -4,6 +4,8 @@ import {
   contrastRatio,
   ForbiddenError,
   InvalidTenantError,
+  isSpanishTaxId,
+  legalReady,
   textOnBrand,
 } from "../domain/tenant";
 import { createInMemoryTenantRepository } from "../infrastructure/in-memory-tenant-repository";
@@ -75,7 +77,6 @@ describe("tenants", () => {
     const branding = {
       name: "Clínica Sol",
       brandColor: "#0F766E",
-      logoUrl: "",
       timeZone: "Atlantic/Canary",
       welcomeMessage: "Bienvenido",
       notifyEmail: "",
@@ -115,9 +116,96 @@ describe("tenants", () => {
     await expect(
       tenants.updateBranding(
         { tenant, userId: "u1", role: "owner" },
-        { ...branding, logoUrl: "http://x" },
+        { ...branding, brandColor: "red" },
       ),
     ).rejects.toBeInstanceOf(InvalidTenantError);
+  });
+
+  it("needs a valid identity and the contract accepted", async () => {
+    const { tenants } = setup();
+    const tenant = await tenants.create("u1", {
+      name: "Clínica Sol",
+      slug: "",
+      timeZone: "Europe/Madrid",
+    });
+    expect(legalReady(tenant)).toBe(false);
+    const owner = { tenant, userId: "u1", role: "owner" } as const;
+    const input = {
+      legalName: "Ana Pérez",
+      taxId: "12345678-z",
+      legalAddress: "Calle Mayor 1, 46001 Valencia",
+      privacyEmail: "Ana@example.com",
+      retentionMonths: "24",
+      legalExtra: "",
+      dpoContact: "",
+      terms: true,
+      contract: true,
+      notHealth: true,
+    } as const;
+    await expect(
+      tenants.acceptContract(
+        { ...owner, role: "admin" },
+        "Ana",
+        input,
+        "Texto",
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      tenants.acceptContract(
+        owner,
+        "Ana",
+        {
+          ...input,
+          taxId: "12345678A",
+          contract: false as true,
+        },
+        "Texto",
+      ),
+    ).rejects.toMatchObject({
+      fields: { taxId: expect.any(String), contract: expect.any(String) },
+    });
+    const saved = await tenants.acceptContract(owner, "Ana", input, "Texto");
+    expect(legalReady(saved)).toBe(true);
+    expect(saved).toMatchObject({
+      retentionMonths: 24,
+      legal: { taxId: "12345678Z", privacyEmail: "ana@example.com" },
+    });
+    expect(await tenants.contractOf(saved.id)).toBe("Texto");
+
+    // A new address does not touch what was accepted.
+    if (!saved.legal) throw new Error("no legal data");
+    await tenants.updateLegal(
+      { ...owner, tenant: { ...saved, legal: saved.legal } },
+      "Ana",
+      { ...input, legalAddress: "Calle Menor 2, 46001 Valencia" },
+    );
+    expect((await tenants.byId(saved.id)).legal).toMatchObject({
+      address: "Calle Menor 2, 46001 Valencia",
+      contractAcceptedBy: "Ana",
+    });
+    expect(await tenants.contractOf(saved.id)).toBe("Texto");
+  });
+
+  it("checks Spanish tax ids", () => {
+    for (const ok of ["12345678Z", "X1234567L", "B12345674", "Q2826000H"])
+      expect(isSpanishTaxId(ok), ok).toBe(true);
+    for (const bad of ["12345678A", "B12345678", "1234567Z", "", "ABC"])
+      expect(isSpanishTaxId(bad), bad).toBe(false);
+  });
+
+  it("takes logos by their content, never SVG", async () => {
+    const { tenants } = setup();
+    const tenant = await tenants.create("u1", {
+      name: "Clínica Sol",
+      slug: "",
+      timeZone: "Europe/Madrid",
+    });
+    const owner = { tenant, userId: "u1", role: "owner" } as const;
+    await expect(
+      tenants.saveLogo(owner, new TextEncoder().encode("<svg onload=x>")),
+    ).rejects.toBeInstanceOf(InvalidTenantError);
+    await tenants.saveLogo(owner, new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+    expect((await tenants.byId(tenant.id)).logoUrl).toMatch(/^\/logo\/t1\?v=/);
   });
 
   it("picks readable text on the brand color", () => {

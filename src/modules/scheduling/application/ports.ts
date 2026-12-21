@@ -1,6 +1,8 @@
 import type { ActivityEntry, Actor } from "../domain/activity";
 import type { WeeklySchedule } from "../domain/availability";
+import type { BlockedRecord } from "../domain/blocking";
 import type { Booking } from "../domain/booking";
+import type { ConsentEvent } from "../domain/consent";
 import type {
   Contact,
   ContactDetails,
@@ -84,25 +86,40 @@ export interface ContactListOptions {
 }
 
 export interface ContactRepository {
-  /** Finds the contact by email in the tenant, creating or refreshing it. */
+  /**
+   * Finds the contact by email in the tenant or creates it. Anyone can book
+   * with any email, so an existing card only gets a missing phone filled in.
+   */
   upsertByEmail(contact: Contact): Promise<Contact>;
   /** Throws ContactEmailTakenError if another contact has the email. */
   create(contact: Contact): Promise<void>;
-  /** Throws ContactEmailTakenError if another contact has the email. */
-  update(tenantId: string, id: string, details: ContactDetails): Promise<void>;
+  /**
+   * Atomically: corrects the card, and its bookings where they carry the same
+   * old value, and stores `blocked` (what it said before) if there is any.
+   * Throws ContactEmailTakenError if another contact has the email.
+   */
+  update(
+    tenantId: string,
+    id: string,
+    details: ContactDetails,
+    blocked: BlockedRecord | null,
+  ): Promise<void>;
   list(
     tenantId: string,
     options: ContactListOptions,
   ): Promise<ContactSummary[]>;
   findById(tenantId: string, id: string): Promise<Contact | null>;
   findByEmail(tenantId: string, email: string): Promise<Contact | null>;
+  /** Atomically, with the sealed copy of what is replaced (if any). */
   updateNotes(
     tenantId: string,
     id: string,
     notes: string | null,
+    blocked: BlockedRecord | null,
   ): Promise<void>;
   /** Every tag in use in the tenant, sorted, with how many contacts carry it. */
   listTags(tenantId: string): Promise<{ tag: string; count: number }[]>;
+  setRestricted(tenantId: string, id: string, at: Date | null): Promise<void>;
   setConsent(
     tenantId: string,
     id: string,
@@ -112,13 +129,52 @@ export interface ContactRepository {
    * Atomically: moves the bookings and activity of `removeId` to `merged.id`,
    * deletes `removeId` and saves `merged` (the combined card).
    */
-  merge(tenantId: string, merged: Contact, removeId: string): Promise<void>;
+  merge(
+    tenantId: string,
+    merged: Contact,
+    removeId: string,
+    blocked: BlockedRecord,
+  ): Promise<void>;
   /**
    * Right to erasure, atomically: strips personal data from the contact's
    * bookings (they stay as anonymous history, with no contact) and deletes
-   * the card and its activity. The caller checks there are no pending ones.
+   * the card and its activity. `blocked` keeps the sealed copy. The caller
+   * checks there are no pending ones.
    */
-  erase(tenantId: string, id: string): Promise<void>;
+  erase(tenantId: string, id: string, blocked: BlockedRecord): Promise<void>;
+  /**
+   * Cards created before `before` with no booking of any kind since then,
+   * leaving out the ones whose use is limited.
+   */
+  listInactive(
+    tenantId: string,
+    before: Date,
+    limit: number,
+  ): Promise<Contact[]>;
+}
+
+export interface ConsentRepository {
+  record(event: ConsentEvent): Promise<void>;
+  /** Newest first. */
+  listByContact(tenantId: string, contactId: string): Promise<ConsentEvent[]>;
+  /** Unscoped on purpose: the client's link only knows the token. */
+  findByToken(token: string): Promise<ConsentEvent | null>;
+}
+
+/** Write-only for the app: opening it is a manual, justified operation. */
+export interface BlockedDataRepository {
+  add(record: BlockedRecord): Promise<void>;
+  count(tenantId: string): Promise<number>;
+  /**
+   * Destroys what is past its date and not on hold, with the bookings left
+   * by the erased client. Returns how many records.
+   */
+  destroyExpired(now: Date): Promise<number>;
+}
+
+/** Encrypts the copy of blocked data. */
+export interface Sealer {
+  seal(plain: string): string;
 }
 
 export interface ActivityRepository {
@@ -162,6 +218,12 @@ export interface BookingNotifier {
     details: RescheduleDetails,
     audience: NoticeAudience,
   ): Promise<void>;
+  /** Asks the client to confirm they want marketing emails. */
+  consentRequested(details: {
+    contact: Contact;
+    tenant: TenantContext;
+    token: string;
+  }): Promise<void>;
 }
 
 /** What scheduling needs to know about the tenant (owned by the tenancy module). */

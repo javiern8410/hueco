@@ -99,7 +99,7 @@ export function ContactForm({
             name="notes"
             defaultValue={v.notes}
             maxLength={5000}
-            hint="Solo las ves tú y tu equipo. No guardes datos de salud si no es imprescindible."
+            hint="Solo las ves tú y tu equipo. No escribas datos de salud ni otra información delicada."
           />
         ) : null}
       </fieldset>

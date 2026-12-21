@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { PoweredBy, TenantMark } from "@/components/tenant-header";
+import { TenantFooter, TenantMark } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
 import { durationLabel } from "@/lib/format";
 import { describeLocation, eventTypes } from "@/modules/scheduling";
@@ -13,7 +13,9 @@ async function TenantPage({
 }) {
   const { tenant: slug } = await params;
   const tenant = await tenantBySlug(slug);
-  const services = (await eventTypes.list(tenant.id)).filter((s) => s.active);
+  const services = (await eventTypes.list(tenant.id)).filter(
+    (s) => s.active && s.price,
+  );
 
   return (
     <TenantTheme color={tenant.brandColor} className="flex flex-1 flex-col">
@@ -45,7 +47,7 @@ async function TenantPage({
                       {service.title}
                     </span>
                     <span className="block text-sm text-ink-soft">
-                      {durationLabel(service.durationMinutes)}
+                      {durationLabel(service.durationMinutes)} · {service.price}
                       {describeLocation(service)
                         ? ` · ${describeLocation(service)}`
                         : ""}
@@ -64,7 +66,7 @@ async function TenantPage({
           </ul>
         )}
       </main>
-      <PoweredBy />
+      <TenantFooter tenant={tenant} />
     </TenantTheme>
   );
 }

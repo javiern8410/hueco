@@ -10,7 +10,7 @@ export function TenantMark({
 }) {
   const box = size === "lg" ? "size-14 text-2xl" : "size-10 text-lg";
   return tenant.logoUrl ? (
-    // biome-ignore lint/performance/noImgElement: arbitrary tenant URL, no next/image domain config
+    // biome-ignore lint/performance/noImgElement: small image served by src/app/logo
     <img
       src={tenant.logoUrl}
       alt={`Logo de ${tenant.name}`}
@@ -36,13 +36,40 @@ export function TenantHeader({ tenant }: { tenant: Tenant }) {
   );
 }
 
-export function PoweredBy() {
+/** Who the visitor is dealing with (LSSI-CE art. 10) and their privacy page. */
+export function TenantFooter({ tenant }: { tenant: Tenant }) {
+  const { legal } = tenant;
   return (
-    <p className="py-8 text-center text-sm text-ink-soft">
-      Reservas con{" "}
-      <Link href="/" className="font-semibold hover:underline">
-        Hueco
-      </Link>
-    </p>
+    <footer className="px-6 py-8 text-center text-sm text-ink-soft">
+      {legal ? (
+        <>
+          <p className="mx-auto max-w-2xl break-words">
+            {legal.name} · NIF {legal.taxId} · {legal.address}
+            {legal.extra ? ` · ${legal.extra}` : ""} ·{" "}
+            <a href={`mailto:${legal.privacyEmail}`} className="underline">
+              {legal.privacyEmail}
+            </a>
+          </p>
+          <p>
+            <Link
+              href={`/${tenant.slug}/privacidad`}
+              className="inline-flex min-h-11 items-center font-semibold hover:underline"
+            >
+              Privacidad
+            </Link>
+          </p>
+        </>
+      ) : null}
+      <p>
+        Reservas con{" "}
+        <Link href="/" className="font-semibold hover:underline">
+          Hueco
+        </Link>{" "}
+        ·{" "}
+        <Link href="/legal/aviso-legal" className="hover:underline">
+          Aviso legal de Hueco
+        </Link>
+      </p>
+    </footer>
   );
 }

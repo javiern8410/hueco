@@ -9,6 +9,19 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Legal · Datos legales y contrato:** al dar de alta el negocio se piden sus datos legales y se acepta el contrato de encargado. Hasta entonces no se abren el panel ni la página de reservas. Llega copia por correo y se descarga desde "Datos legales y privacidad".
+- **Legal · Páginas públicas:** aviso legal, privacidad, cookies, condiciones y contrato de Hueco (borradores), y página de privacidad de cada negocio. Las páginas de reserva dicen quién es el negocio.
+- **Legal · Plazo de conservación:** cada negocio elige 12, 24 o 36 meses desde la última cita; después, los datos se borran solos.
+- **Legal · Bloqueo:** lo que se borra o se corrige se guarda cifrado 3 años, fuera del panel, y luego se destruye.
+- **Legal · Permiso comercial confirmado:** el cliente lo confirma desde su correo y se da de baja desde la misma página, sin iniciar sesión.
+- **CRM · Copia de los datos de un cliente** (para leer o en JSON) y **limitar su uso**, en "Datos y privacidad" de la ficha.
+- **Ajustes · Copia de todo el negocio** en un archivo JSON.
+- **Servicios · Precio** total con impuestos, obligatorio y visible antes de reservar.
+- **Cuentas · Confirmar el correo y recuperar la contraseña.** La sesión se cierra con el navegador, salvo que se marque "Mantener la sesión iniciada".
+- **Reservas · Límite** de reservas por dirección IP y por correo.
+- **Ajustes · Subir el logo** a Hueco, en lugar de enlazarlo desde otra web.
+- **Desarrollo · Buzón local** (`pnpm mail:local`) y apertura registrada de datos bloqueados (`pnpm blocked:open`).
+
 - **CRM · Eliminar un cliente y sus datos** (derecho de supresión), en "Datos y privacidad" de la ficha: se escribe su nombre para confirmar. Se borran la ficha, las notas y la actividad; sus citas pasadas se quedan sin datos personales para que las cifras cuadren. Si tiene citas pendientes, hay que cancelarlas antes. Solo propietarios y administradores.
 - **CRM · Fusionar fichas duplicadas:** la ficha avisa si hay otra parecida (mismo correo, teléfono o nombre). Se ve cómo quedará antes de confirmar; las citas y la actividad pasan a la ficha que se queda.
 - **CRM · Permiso para comunicaciones comerciales:** casilla opcional y sin marcar en la reserva online, y botón en la ficha para registrar lo que el cliente diga al equipo. Se guardan la fecha y el origen, y sale en el CSV. Los avisos de las citas no dependen de él.
@@ -28,10 +41,16 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 - **CRM · "No vino":** las citas pasadas se pueden marcar como ausencia (y deshacerlo). Las ausencias se cuentan en la ficha, en la lista de clientes y en el CSV.
 - **CRM · Nota interna por cita** (lo que se hizo en la sesión): se ve en las citas pasadas y en el historial de la ficha. Nunca se envía al cliente.
 - **Desarrollo · Base de datos local sin Docker** (`pnpm db:local`, PGlite; los datos se guardan en `.local-db/`).
-- **Desarrollo · Usuario de pruebas** (`pnpm db:seed`): negocio "Fisio Turia (demo)" con 3 servicios, 7 clientes con etiquetas y notas, citas próximas, pasadas y una cancelada, una cita creada desde el panel, notas por cita y una ausencia. Solo se ejecuta contra una base de datos local. Si la demo ya existe, le añade lo que falte de las novedades.
+- **Desarrollo · Usuario de pruebas** (`pnpm db:seed`): negocio de demo con 3 servicios, 7 clientes con etiquetas y notas, citas próximas, pasadas y una cancelada, una cita creada desde el panel, notas por cita y una ausencia. Solo se ejecuta contra una base de datos local. Si la demo ya existe, le añade lo que falte de las novedades.
 
 ### Cambiado
 
+- Los correos al negocio ya no llevan el nombre ni los datos del cliente, solo servicio, fecha y enlace al panel. Los del cliente no llevan notas ni motivos.
+- Los permisos comerciales anteriores se retiran (migración `0006_legal_compliance`): no se guardó qué texto se aceptó. Hay que volver a pedirlos.
+- Los servicios sin precio no se pueden reservar online hasta que se les ponga.
+- Reservar con un correo que ya está en una ficha no cambia el nombre ni el teléfono de esa ficha.
+- El enlace de una cita deja de funcionar 30 días después de la cita.
+- Hueco no admite, de momento, centros ni profesionales sanitarios. La demo nueva es un estudio de peluquería ("Estudio Lúa").
 - El correo del cliente pasa a ser opcional en la base de datos (migración `0002_contacts_crm`). Las reservas online lo siguen pidiendo.
 - Las citas guardan su origen, su nota interna y pueden no tener correo si el cliente solo dio teléfono (migración `0003_bookings_backoffice`). Los negocios guardan sus días vista del panel (migración `0004_tenant_panel_horizon`). Permiso comercial de cada cliente y tabla de actividad (migración `0005_contact_privacy`).
 - En el historial de la ficha, "Cancelada" pasa a gris y el rojo queda para "No vino". Cada cita del historial abre su página.

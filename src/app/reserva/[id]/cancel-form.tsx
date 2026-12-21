@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { FormState } from "@/lib/form";
+import { NO_SENSITIVE_DATA } from "@/lib/privacy-text";
 import { cancelByAttendeeAction } from "./actions";
 
 const initial: FormState = { status: "idle" };
@@ -24,6 +25,7 @@ export function CancelForm({ id, token }: { id: string; token: string }) {
           Motivo (opcional)
         </label>
         <input id="reason" name="reason" maxLength={500} className="input" />
+        <p className="hint">{NO_SENSITIVE_DATA}</p>
         <FormMessage status={state.status} message={state.message} />
         <SubmitButton className="btn btn-danger" pendingLabel="Cancelando…">
           Cancelar la cita

@@ -17,7 +17,28 @@ export interface Tenant {
   readonly notifyEmail: string | null;
   /** How many days ahead the team can book from the panel (1-730). */
   readonly panelMaxDaysAhead: number;
+  /** Null until the owner fills it in and accepts the contract. */
+  readonly legal: TenantLegal | null;
+  /** Months without bookings after which a client's data is erased. */
+  readonly retentionMonths: number;
   readonly createdAt: Date;
+}
+
+/** Who answers for the clients' data, and the contract they accepted with us. */
+export interface TenantLegal {
+  readonly name: string;
+  readonly taxId: string;
+  readonly address: string;
+  /** Where clients write to exercise their rights. Public. */
+  readonly privacyEmail: string;
+  /** Company register or professional body details, when they apply. */
+  readonly extra: string | null;
+  /** Data protection officer, when there is one. */
+  readonly dpo: string | null;
+  readonly contractVersion: string;
+  readonly contractAcceptedAt: Date;
+  /** Name of the person who accepted it. */
+  readonly contractAcceptedBy: string;
 }
 
 export interface Membership {
@@ -34,7 +55,17 @@ export type TenantField =
   | "timeZone"
   | "welcomeMessage"
   | "notifyEmail"
-  | "panelMaxDaysAhead";
+  | "panelMaxDaysAhead"
+  | "legalName"
+  | "taxId"
+  | "legalAddress"
+  | "privacyEmail"
+  | "legalExtra"
+  | "dpoContact"
+  | "retentionMonths"
+  | "terms"
+  | "contract"
+  | "notHealth";
 
 export class InvalidTenantError extends Error {
   constructor(readonly fields: Partial<Record<TenantField, string>>) {
@@ -68,6 +99,41 @@ export const DEFAULT_BRAND_COLOR = "#3450B0";
 export const DEFAULT_TIME_ZONE = "Europe/Madrid";
 export const DEFAULT_PANEL_MAX_DAYS_AHEAD = 90;
 export const MAX_PANEL_DAYS_AHEAD = 730;
+export const DEFAULT_RETENTION_MONTHS = 36;
+export const RETENTION_OPTIONS = [12, 24, 36] as const;
+
+/**
+ * Version of src/legal/contrato-encargado.md and condiciones.md in force.
+ * Change it with them: owners are asked to accept again before going on.
+ */
+export const CONTRACT_VERSION = "0.1";
+
+/** Identity and contract in order: only then may clients' data be processed. */
+export const legalReady = (
+  tenant: Tenant,
+): tenant is Tenant & { legal: TenantLegal } =>
+  tenant.legal?.contractVersion === CONTRACT_VERSION;
+
+/** Checks a Spanish NIF: DNI, NIE or a company's (formerly CIF). */
+export function isSpanishTaxId(value: string): boolean {
+  const person = /^([XYZ]?)(\d{7,8})([A-Z])$/.exec(value);
+  if (person) {
+    const [, prefix, digits, letter] = person;
+    if (digits.length !== (prefix ? 7 : 8)) return false;
+    const number = Number((prefix ? "XYZ".indexOf(prefix) : "") + digits);
+    return "TRWAGMYFPDXBNJZSQVHLCKE"[number % 23] === letter;
+  }
+  const company = /^([ABCDEFGHJNPQRSUVW])(\d{7})([0-9A-J])$/.exec(value);
+  if (!company) return false;
+  const [, , digits, control] = company;
+  let sum = 0;
+  for (const [i, char] of [...digits].entries()) {
+    const n = Number(char) * (i % 2 === 0 ? 2 : 1);
+    sum += Math.floor(n / 10) + (n % 10);
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return control === String(check) || control === "JABCDEFGHI"[check];
+}
 
 /**
  * Slugs that would clash with app routes or look official.
@@ -87,6 +153,10 @@ export const RESERVED_SLUGS = new Set([
   "ayuda",
   "soporte",
   "legal",
+  "logo",
+  "comunicaciones",
+  "recuperar",
+  "restablecer",
   "privacidad",
   "cookies",
   "aviso-legal",
@@ -149,15 +219,6 @@ const newTenantSchema = z.object({
 const brandingSchema = z.object({
   name: nameSchema,
   brandColor: z.string().trim().regex(HEX_COLOR, "Usa un color como #3450B0"),
-  logoUrl: z
-    .string()
-    .trim()
-    .max(500, "Enlace demasiado largo")
-    .refine(
-      (value) => value === "" || /^https:\/\/\S+$/.test(value),
-      "El logo debe ser un enlace https://",
-    )
-    .transform(emptyToNull),
   timeZone: timeZoneSchema,
   welcomeMessage: z
     .string()
@@ -183,6 +244,74 @@ const brandingSchema = z.object({
         .optional(),
     ),
 });
+
+const legalSchema = z.object({
+  legalName: z
+    .string()
+    .trim()
+    .min(3, "Escribe el nombre completo o la razón social")
+    .max(150, "Máximo 150 caracteres"),
+  taxId: z
+    .string()
+    .transform((value) => value.replace(/[\s.-]/g, "").toUpperCase())
+    .refine(isSpanishTaxId, "Revisa el NIF: no es válido"),
+  legalAddress: z
+    .string()
+    .trim()
+    .min(10, "Escribe la dirección completa")
+    .max(250, "Máximo 250 caracteres"),
+  privacyEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Revisa el correo")),
+  legalExtra: z
+    .string()
+    .trim()
+    .max(300, "Máximo 300 caracteres")
+    .transform(emptyToNull),
+  dpoContact: z
+    .string()
+    .trim()
+    .max(200, "Máximo 200 caracteres")
+    .transform(emptyToNull),
+  retentionMonths: z.coerce
+    .number()
+    .refine(
+      (value) => (RETENTION_OPTIONS as readonly number[]).includes(value),
+      "Elige un plazo de la lista",
+    ),
+  terms: z.literal(true, "Tienes que aceptarlas para continuar"),
+  contract: z.literal(true, "Tienes que aceptarlo para continuar"),
+  notHealth: z.literal(true, "Tienes que confirmarlo para continuar"),
+});
+
+const legalDataSchema = legalSchema.omit({
+  terms: true,
+  contract: true,
+  notHealth: true,
+});
+
+export type LegalDataInput = z.input<typeof legalDataSchema>;
+/** Later corrections: the contract stays as accepted. */
+export const parseLegalData = (input: LegalDataInput) =>
+  parse(legalDataSchema, input);
+
+export type LegalInput = z.input<typeof legalSchema>;
+export const parseLegal = (input: LegalInput) => parse(legalSchema, input);
+
+export const MAX_LOGO_BYTES = 300_000;
+
+/** PNG, JPEG or WebP by its first bytes. SVG is out: it can carry scripts. */
+export function logoMime(data: Uint8Array): string | null {
+  const starts = (...bytes: number[]) => bytes.every((b, i) => data[i] === b);
+  const ascii = (from: number, to: number) =>
+    String.fromCharCode(...data.slice(from, to));
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
 
 export type NewTenantInput = z.input<typeof newTenantSchema>;
 export type BrandingInput = z.input<typeof brandingSchema>;

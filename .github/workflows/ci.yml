@@ -29,6 +29,10 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://app:app@localhost:5432/app
+      # Only for this throwaway database and the local mailbox.
+      BETTER_AUTH_SECRET: ci-only-ci-only-ci-only-ci-only-ci-only
+      RESEND_API_KEY: local
+      RESEND_API_URL: http://127.0.0.1:3026
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
