@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Logo propio de Hueco
+
+- **Decisión:** Hueco deja de usar el símbolo de Expancube y tiene el suyo: una H con las piezas y los colores de Expancube, cuyo hueco superior llena la pieza melocotón. El logotipo dice solo "Hueco"; "de Expancube" queda para el pie y lo legal.
+- **Motivo:** Javier quiere Hueco como producto independiente, pero de la misma familia que Expancube. La H es la inicial y se lee en 16 px.
+- **Descartado:** una semana de 3 × 3 piezas con un hueco (cuenta mejor el producto, pero se pierde en el favicon) y un bloque con la pieza que encaja (dice menos de citas). Las tres, en `docs/marca/logo-propuestas.html`.
+- **Quién:** diseño, pendiente de que Javier elija entre las tres.
+
 ### Días cerrados y horario especial
 
 - **Decisión:** los días que no siguen la semana se guardan como periodos (`schedule_exceptions`: desde, hasta incluido, tramos y motivo). Sin tramos, cerrado; con tramos, ese horario sustituye al de la semana. Dos periodos de un negocio no pueden compartir un día: lo impide Postgres con una restricción de exclusión (`0011`), como con las citas.

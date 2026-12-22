@@ -9,6 +9,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Logo propio de Hueco:** una H hecha con las piezas de Expancube, con la pieza melocotón entrando en su hueco. Cambia en la cabecera, el panel, el acceso, las páginas legales y el icono de la pestaña.
 - **Días cerrados y horario especial** en "Horario": vacaciones, festivos o un día con otro horario, de un día o de un periodo. Mandan sobre el horario de la semana en la página de reservas, al cambiar la hora y en las citas del panel. Las citas que ya hubiera esos días no se cancelan: el panel avisa de cuántas quedan fuera del horario.
 - **Demo de peluquería canina** (`pnpm db:seed:grooming`), con datos inventados, para enseñar Hueco a negocios del sector.
 - **Registro del negocio** en "Datos legales y privacidad" (propietarios y administradores): quién elimina fichas o descarga los datos de todos los clientes, y cuántas fichas borra la limpieza automática. Sin datos de los clientes; se guarda 3 años.

@@ -96,6 +96,14 @@ Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo
 
 Titulares en minúscula de frase. Una palabra clave por titular como mucho lleva énfasis: subrayado melocotón inclinado (`-rotate-1`, `h-[0.38em]`) sobre claro, o `text-peach-300` sobre oscuro.
 
+### Logotipo
+
+- **Símbolo:** una H hecha con las piezas redondeadas de Expancube. En el hueco de arriba entra la pieza melocotón: la cita que llena un hueco. Es un producto propio de la misma familia: mismas piezas y mismos colores, dibujo distinto. Componente `HuecoSymbol` (`src/components/brand/logo.tsx`) y favicon `src/app/icon.svg`.
+- **Logotipo:** símbolo + "Hueco" en Funnel Display 700, `brand-900` (`ProductLogo`). "de Expancube" no va junto al logotipo: va en el pie de página y en los textos legales.
+- **Sobre oscuro:** `HuecoSymbol inverted` (azules claros; la pieza melocotón no cambia) y texto blanco.
+- **No hacer:** cambiar los colores de las piezas, girar el símbolo, quitar la pieza melocotón o ponerle sombra.
+- Propuestas y tamaños pequeños en `docs/marca/logo-propuestas.html`.
+
 ## 5. Forma y profundidad
 
 ### 5.1 Radios

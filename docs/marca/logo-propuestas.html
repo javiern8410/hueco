@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hueco · propuestas de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@700;800&family=Funnel+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#F7F8FC;color:#17224F;font-family:"Funnel Sans",system-ui,sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:40px 24px}
+  h1{font-family:"Funnel Display",sans-serif;font-size:34px;margin:0 0 6px}
+  p.lead{color:#3D4770;margin:0 0 28px;max-width:70ch}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:#fff;border:1px solid #E3E7F3;border-radius:18px;padding:22px}
+  .card h2{font-family:"Funnel Display",sans-serif;font-size:20px;margin:0 0 4px}
+  .card p{color:#3D4770;font-size:14px;line-height:1.45;margin:0 0 16px;min-height:80px}
+  .big{display:grid;place-items:center;height:170px;background:#F7F8FC;border-radius:14px}
+  .big svg{width:120px;height:120px}
+  .lock{display:flex;align-items:center;gap:10px;margin:18px 0 6px}
+  .lock svg{width:34px;height:34px}
+  .lock span{font-family:"Funnel Display",sans-serif;font-weight:800;font-size:28px;letter-spacing:-.02em}
+  .lock small{font:600 12px "Funnel Sans",sans-serif;color:#3D4770;margin-left:4px;align-self:flex-end;padding-bottom:6px}
+  .dark{background:#17224F;border-radius:12px;padding:12px 14px;margin-top:10px}
+  .dark .lock{margin:0}.dark .lock span{color:#fff}.dark .lock small{color:#CAD7FF}
+  .sizes{display:flex;align-items:end;gap:14px;margin-top:14px}
+  .sizes svg{display:block}
+  .tag{display:inline-block;background:#FFE8DB;color:#8C3D18;font:600 12px "Funnel Sans",sans-serif;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+  .ref{display:flex;align-items:center;gap:10px;margin-bottom:26px;color:#3D4770;font-size:14px}
+  .ref svg{width:28px;height:28px}
+</style>
+</head>
+<body>
+<main>
+<h1>Hueco · propuestas de logo</h1>
+<p class="lead">Las tres salen del símbolo de Expancube: las mismas piezas de esquinas redondeadas, los mismos azules y la pieza melocotón. Pero cada una cuenta algo de Hueco por sí sola, para que funcione como producto independiente. Debajo de cada una: el logotipo (solo "Hueco": "de Expancube" queda para el pie de página y los textos legales), la versión sobre oscuro y los tamaños pequeños (32 y 16 px, el favicon).</p>
+<div class="ref"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="74" width="20" height="20" rx="6" fill="#FFA078"/><rect x="30" y="42" width="28" height="28" rx="8" fill="#6681DB"/><rect x="30" y="74" width="28" height="20" rx="6" fill="#86A0EC"/><rect x="62" y="6" width="32" height="32" rx="9" fill="#A8BDF7"/><rect x="62" y="42" width="32" height="52" rx="9" fill="#3450B0"/></svg> Referencia: el símbolo actual de Expancube.</div>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+const options = [
+  {
+    id: "A", name: "A · La H con hueco", tag: "Recomendada",
+    text: "Una H hecha con piezas de Expancube. El hueco de arriba es la cita libre, y la pieza melocotón (la de Expancube) entra en él. Es la inicial del nombre y se lee bien incluso en 16 px.",
+    svg: (dark) => `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="6" y="6" width="29" height="88" rx="9" fill="${dark ? "#A8BDF7" : "#3450B0"}"/>
+      <rect x="65" y="6" width="29" height="88" rx="9" fill="${dark ? "#CAD7FF" : "#6681DB"}"/>
+      <rect x="39" y="55" width="22" height="18" rx="6" fill="${dark ? "#86A0EC" : "#A8BDF7"}"/>
+      <rect x="39" y="17" width="22" height="22" rx="6" fill="#FFA078"/>
+    </svg>`
+  },
+  {
+    id: "B", name: "B · La semana con un hueco", tag: "",
+    text: "Una agenda de 3 × 3 piezas, como una semana llena. Falta una: en su sitio queda el contorno melocotón, el hueco que se puede reservar. Cuenta el producto al primer vistazo, pero en 16 px pierde detalle.",
+    svg: (dark) => {
+      const c = dark ? ["#CAD7FF","#A8BDF7","#86A0EC","#E4EBFF"] : ["#3450B0","#6681DB","#86A0EC","#A8BDF7"];
+      const fill = [c[0],c[1],c[3],c[1],c[2],null,c[3],c[0],c[2]];
+      let s = "";
+      fill.forEach((f,i)=>{const x=6+(i%3)*31,y=6+Math.floor(i/3)*31;
+        s += f ? `<rect x="${x}" y="${y}" width="26" height="26" rx="7" fill="${f}"/>`
+               : `<rect x="${x+3}" y="${y+3}" width="20" height="20" rx="5" fill="none" stroke="#FFA078" stroke-width="6"/>`;});
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+    }
+  },
+  {
+    id: "C", name: "C · La pieza que encaja", tag: "",
+    text: "Un bloque grande con una esquina vacía, y la pieza melocotón llegando a ese hueco. Es la escalera de Expancube reducida a un solo gesto: algo que encaja. Muy limpio, aunque dice menos de citas.",
+    svg: (dark) => `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M15 14h37a0 0 0 0 1 0 0v26a8 8 0 0 0 8 8h26a0 0 0 0 1 0 0v37a9 9 0 0 1-9 9H15a9 9 0 0 1-9-9V23a9 9 0 0 1 9-9z" fill="${dark ? "#A8BDF7" : "#3450B0"}"/>
+      <rect x="62" y="4" width="32" height="32" rx="9" fill="#FFA078"/>
+      <rect x="20" y="58" width="24" height="22" rx="6" fill="${dark ? "#E4EBFF" : "#86A0EC"}"/>
+    </svg>`
+  }
+];
+const grid = document.getElementById("grid");
+for (const o of options) {
+  const lock = (dark) => `<div class="lock">${o.svg(dark)}<span>Hueco</span></div>`;
+  grid.insertAdjacentHTML("beforeend", `<section class="card">
+    ${o.tag ? `<span class="tag">${o.tag}</span>` : `<span class="tag" style="visibility:hidden">-</span>`}
+    <h2>${o.name}</h2><p>${o.text}</p>
+    <div class="big">${o.svg(false)}</div>
+    ${lock(false)}
+    <div class="dark">${lock(true)}</div>
+    <div class="sizes">${o.svg(false).replace("<svg", '<svg width="64" height="64"')}${o.svg(false).replace("<svg", '<svg width="32" height="32"')}${o.svg(false).replace("<svg", '<svg width="16" height="16"')}</div>
+  </section>`);
+}
+</script>
+</body>
+</html>
