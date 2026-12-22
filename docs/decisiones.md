@@ -5,6 +5,16 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-22
+
+### Abogado y contrato de Vercel, después del primer cliente
+
+- **Decisión:** la revisión de los textos por un abogado y el paso a Vercel Pro, con su contrato de encargado, se hacen después de conseguir el primer cliente, no antes.
+- **Motivo:** no gastar antes de validar que alguien paga por Hueco.
+- **Riesgo aceptado:** hasta entonces, los datos de los clientes del primer negocio se tratarían en Vercel sin contrato de encargado (RGPD art. 28; el agente `legal` lo marcaba como obligatorio), en un plan que Vercel limita a uso no comercial, y con textos que dicen "borrador".
+- **Sigue antes del primer cliente:** datos del titular y contratos de Neon y Resend.
+- **Quién:** Javier.
+
 ## 2026-12-21
 
 Encargo de Javier: "Planifica y resuelve los aspectos legales y haz que el sistema funcione según lo que indica la ley estrictamente". Análisis del agente `legal` en `cubecompany/docs/legal/hueco/dictamen.md`; sin revisar por un abogado.

@@ -101,8 +101,12 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 ### Solo puede hacerlo o decidirlo Javier
 
 1. Datos del titular (nombre o razón social, NIF, domicilio, correo) y alta fiscal antes de cobrar.
-2. Vercel Pro (su contrato de encargado no cubre el plan gratuito) y aceptar y archivar los contratos de Vercel, Neon y Resend.
-3. Revisión de los textos por un abogado. Después, quitar "borrador" y subir la versión.
+2. Aceptar y archivar los contratos de Neon y Resend.
+
+**Después del primer cliente** (decisión de Javier, 2026-12-22, con el riesgo anotado en `decisiones.md`):
+
+3. Vercel Pro (su contrato de encargado no cubre el plan gratuito) y aceptar y archivar el contrato de Vercel.
+4. Revisión de los textos por un abogado. Después, quitar "borrador" y subir la versión.
 
 ### Código y operación
 
