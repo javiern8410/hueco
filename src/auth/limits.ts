@@ -28,6 +28,20 @@ export async function withinLimit(
   return row.total <= max;
 }
 
+/**
+ * Better Auth's own limits (its /api/auth endpoints), kept in the database
+ * like ours: in memory each server instance would count on its own.
+ */
+export const authLimitStorage = {
+  async consume(key: string, rule: { window: number; max: number }) {
+    const ok = await withinLimit("auth", key, {
+      max: rule.max,
+      minutes: rule.window / 60,
+    });
+    return { allowed: ok, retryAfter: ok ? null : rule.window };
+  },
+};
+
 /** Deletes what has expired: limits, sessions and one-use codes. */
 export async function deleteExpired(now = new Date()) {
   // Daily, and yesterday's keys no longer match: none lives over 24 hours.

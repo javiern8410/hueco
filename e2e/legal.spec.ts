@@ -191,3 +191,22 @@ test("the daily tasks only answer to their secret", async ({ request }) => {
       expect(response.status(), path).toBe(401);
     }
 });
+
+test("the sign-in endpoint limits password guesses per address", async ({
+  request,
+  baseURL,
+}) => {
+  const ip = (n: number) => `203.0.113.${n}`;
+  const run = Math.floor(Math.random() * 200) + 1;
+  const guess = (address: string) =>
+    request.post("/api/auth/sign-in/email", {
+      headers: { "x-real-ip": address, origin: baseURL ?? "" },
+      data: { email: `nadie-${run}@example.com`, password: "no-es-esta-1" },
+    });
+  const statuses: number[] = [];
+  for (let i = 0; i < 11; i++) statuses.push((await guess(ip(run))).status());
+  expect(statuses.slice(0, 10)).not.toContain(429);
+  expect(statuses[10]).toBe(429);
+  // Someone else, from another address, can still try.
+  expect((await guess(ip((run % 200) + 50))).status()).not.toBe(429);
+});

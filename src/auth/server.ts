@@ -8,6 +8,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { env, signUpOpen } from "@/lib/env";
+import { authLimitStorage } from "./limits";
 
 // Identity is a generic subdomain: Better Auth owns users, sessions and
 // passwords. This folder is its adapter, like infrastructure/ in a module.
@@ -99,6 +100,8 @@ function createAuth() {
       }),
     },
     advanced: {
+      // Vercel sets these and overwrites what the visitor sends.
+      ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] },
       // After answering, so the time taken does not reveal which emails exist.
       backgroundTasks: {
         handler: (task) =>
@@ -113,7 +116,23 @@ function createAuth() {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
     },
-    rateLimit: { enabled: true, window: 60, max: 30 },
+    // Per visitor address, in the database (see limits.ts). The same limits
+    // as our forms, so going to the endpoint directly gains nothing.
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 30,
+      customStorage: authLimitStorage,
+      customRules: {
+        "/sign-in/*": { window: 15 * 60, max: 10 },
+        "/sign-up/*": { window: 60 * 60, max: 30 },
+        "/request-password-reset": { window: 60 * 60, max: 5 },
+        "/reset-password": { window: 60 * 60, max: 10 },
+        "/send-verification-email": { window: 60 * 60, max: 5 },
+        "/change-password": { window: 15 * 60, max: 10 },
+        "/change-email": { window: 60 * 60, max: 5 },
+      },
+    },
     telemetry: { enabled: false },
     // Must be the last plugin: lets Server Actions set the session cookie.
     plugins: [nextCookies()],

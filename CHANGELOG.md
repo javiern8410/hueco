@@ -62,6 +62,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Corregido
 
+- **Seguridad:** el límite de intentos para entrar, crear cuenta y recuperar la contraseña también se aplica si alguien llama directamente a la dirección interna de inicio de sesión, y se cuenta en la base de datos (antes, en la memoria de cada servidor).
 - Buscar `%` o `_` en clientes ya no devuelve resultados de más (se buscaban como comodines).
 - Cambiar de sección en el panel ya no se queda esperando a que lleguen los datos: aparece al momento un esqueleto de la página (aviso "Insight" de Next.js en desarrollo).
 - En la lista de clientes, "Última" mostraba la próxima cita cuando el cliente tenía una futura. Ahora es la última visita que ya ha pasado.

@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Límites de intentos de la librería de cuentas, en la base de datos
+
+- **Decisión:** las direcciones internas de Better Auth (/api/auth) cuentan los intentos en nuestra tabla `attempts` (huella con clave que cambia cada día, como los formularios) y por dirección del visitante: entrar, 10 cada 15 minutos; crear cuenta, 30 por hora; pedir el cambio de contraseña o un correo de confirmación, 5 por hora.
+- **Motivo:** en Vercel cada petición puede ir a un servidor distinto, y el contador en memoria de la librería no frenaba a quien probara contraseñas sin pasar por nuestros formularios.
+- **Descartado:** Redis u otro servicio (coste y otro proveedor con datos).
+- **Quién:** Javier aprobó el arreglo; los números, desarrollo.
+
 ### Recordatorio el día antes, a una hora fija
 
 - **Decisión:** una tarea diaria a las 16:00 UTC (17:00 en invierno y 18:00 en verano en la España peninsular) envía el recordatorio de las citas del día siguiente, en la zona horaria de cada negocio. Activado por defecto; cada negocio lo apaga en "Marca y ajustes". Se guarda la hora para la que se envió: si la cita cambia, se envía otro.
