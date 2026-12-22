@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hueco · Identidad y diseño de marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600;700;800&family=Funnel+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#17224F;--ink-soft:#3D4770;--canvas:#F7F8FC;--line:#E3E7F3;
+    --b50:#F3F6FF;--b100:#E4EBFF;--b200:#CAD7FF;--b300:#A8BDF7;--b400:#86A0EC;--b500:#6681DB;--b700:#3450B0;--b900:#17224F;
+    --p100:#FFE8DB;--p300:#FFBB97;--p400:#FFA078;--p800:#8C3D18;
+    --mint100:#D5F5EE;--mint500:#14B8A6;--mint700:#0F766E;
+    --sun100:#FFF1C7;--sun400:#F7C948;--sun700:#8A5F00;
+    --grape100:#ECE7FF;--grape500:#7C5CFF;--grape700:#5B3FD6;
+    --rose100:#FFE1E7;--rose500:#F0607A;--rose700:#B42A45;
+    --focus:#C2592B;
+    --display:"Funnel Display",ui-sans-serif,system-ui,sans-serif;
+    --sans:"Funnel Sans",ui-sans-serif,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--ink);font:17px/1.55 var(--sans)}
+  h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.015em;line-height:1.05;margin:0;text-wrap:balance}
+  main{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+  section{padding:64px 0;border-top:1px solid var(--line)}
+  .num{font:600 13px var(--sans);color:var(--p800);background:var(--p100);border-radius:99px;padding:3px 10px;display:inline-block;margin-bottom:14px}
+  h2{font-size:40px;margin-bottom:12px}
+  h3{font-size:21px;margin-bottom:8px}
+  .lead{font-size:19px;color:var(--ink-soft);max-width:62ch;margin:0 0 32px}
+  p{margin:0 0 12px}
+  .muted{color:var(--ink-soft)}
+  .small{font-size:14px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+  .dark{background:var(--b900);color:#fff;border-color:transparent}
+  .dark .muted{color:var(--b200)}
+  code{font:13px ui-monospace,Consolas,monospace;background:var(--b50);border-radius:6px;padding:1px 6px;color:var(--b700)}
+  .dark code{background:rgba(255,255,255,.08);color:var(--b200)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--ink-soft);font-size:13px}
+  .hl{position:relative;white-space:nowrap}
+  .hl::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.38em;background:var(--p300);border-radius:6px;z-index:-1;transform:rotate(-1deg)}
+  .hl{z-index:0;isolation:isolate}
+  /* cover */
+  .cover{padding:72px 0 56px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+  .cover .eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:99px;padding:6px 14px 6px 10px;box-shadow:0 1px 2px rgba(23,34,79,.06);outline:1px solid var(--line);font:600 14px var(--sans)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mint500);box-shadow:0 0 0 4px var(--mint100)}
+  .cover h1{font-size:64px;margin:22px 0 18px}
+  .cover .art{background:#fff;border:1px solid var(--line);border-radius:28px;aspect-ratio:1;display:grid;place-items:center;position:relative;overflow:hidden}
+  .cover .art svg{width:56%}
+  .blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.35}
+  /* logo */
+  .stage{background:var(--canvas);border-radius:14px;display:grid;place-items:center;padding:28px;min-height:200px}
+  .stage.dk{background:var(--b900)}
+  .lock{display:inline-flex;align-items:center;gap:12px}
+  .lock span{font:700 34px var(--display);letter-spacing:-.02em}
+  .construct{position:relative;width:240px;height:240px}
+  .construct svg{width:100%;height:100%}
+  .dont{position:relative}
+  .dont .x{position:absolute;top:10px;right:12px;width:26px;height:26px;border-radius:50%;background:var(--rose100);color:var(--rose700);font:700 15px/26px var(--sans);text-align:center}
+  .do .x{background:var(--mint100);color:var(--mint700)}
+  /* color */
+  .sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
+  .sw .chip{height:92px}
+  .sw .meta{padding:12px 14px;font-size:14px}
+  .sw b{display:block;font-weight:600}
+  .acc{display:flex;flex-direction:column;gap:10px}
+  .acc .row{display:grid;grid-template-columns:repeat(3,1fr);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .acc .row div{height:52px;display:flex;align-items:end;padding:6px 8px;font:600 11px var(--sans)}
+  .ratio{display:flex;height:44px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .ratio div{display:flex;align-items:center;justify-content:center;font:600 13px var(--sans)}
+  /* type */
+  .specimen{font:700 96px/1 var(--display);letter-spacing:-.03em}
+  .scale div{display:flex;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .scale small{width:150px;flex:none;color:var(--ink-soft);font-size:13px}
+  /* components */
+  .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:.7rem;font:600 16px var(--sans);border:1px solid transparent}
+  .btn-primary{background:var(--b700);color:#fff}
+  .btn-secondary{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-danger{background:#fff;border-color:var(--line);color:#B42318}
+  .badge{display:inline-block;border-radius:99px;padding:2px 10px;font:600 13px var(--sans)}
+  .input{border:1px solid var(--line);border-radius:.6rem;padding:10px 12px;background:#fff;width:100%;font:16px var(--sans);color:var(--ink-soft)}
+  .label{font:600 14px var(--sans);display:block;margin-bottom:6px}
+  .ibox{display:inline-grid;place-items:center;border-radius:12px;width:44px;height:44px}
+  .ibox svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .menu{display:flex;flex-direction:column;gap:6px}
+  .menu div{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:12px;font-weight:500}
+  .menu .on{background:#fff;box-shadow:0 1px 2px rgba(23,34,79,.06);outline:1px solid var(--line)}
+  .menu .ibox{width:32px;height:32px;border-radius:9px}
+  .menu .ibox svg{width:17px;height:17px}
+  /* agenda */
+  .agenda{display:grid;grid-template-columns:44px repeat(5,1fr);gap:6px;font-size:12px}
+  .agenda .h{color:var(--ink-soft);text-align:center;font-weight:600}
+  .agenda .t{color:var(--ink-soft);text-align:right;padding-right:4px}
+  .agenda .c{height:40px;border-radius:9px;background:var(--canvas)}
+  .agenda .ev{border-left:3px solid;padding:5px 7px;font-weight:600;line-height:1.2;overflow:hidden}
+  .agenda .free{background:#fff;outline:2px dashed var(--p400);outline-offset:-2px;display:grid;place-items:center;color:var(--p800);font-weight:600}
+  /* tenant */
+  .tenant{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--canvas)}
+  .tenant .strip{height:8px;background:#C2410C}
+  .tenant .body{padding:22px;text-align:center}
+  .tmark{width:52px;height:52px;border-radius:14px;background:#C2410C;color:#fff;display:inline-grid;place-items:center;font:700 22px var(--display)}
+  .svc{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px;text-align:left}
+  .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .slots div{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 0;text-align:center;font:600 14px var(--sans)}
+  .slots .sel{background:#C2410C;color:#fff;border-color:#C2410C}
+  /* voice */
+  .say{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .say div{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
+  .say .no{color:var(--ink-soft);text-decoration:line-through;text-decoration-color:var(--rose500)}
+  .say .hd{font:600 13px var(--sans);color:var(--ink-soft);background:var(--canvas)}
+  /* apps */
+  .tab{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px 10px 0 0;padding:8px 14px;font-size:13px;width:max-content}
+  .avatar{width:96px;height:96px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+  .sig{font-size:14px;border-left:3px solid var(--line);padding-left:14px}
+  footer{color:var(--ink-soft);font-size:14px;padding-top:32px;border-top:1px solid var(--line)}
+  @media (max-width:860px){.cover,.grid2,.grid3,.grid4{grid-template-columns:1fr}.cover h1{font-size:44px}.specimen{font-size:64px}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ───────── Portada ───────── -->
+<div class="cover">
+  <div>
+    <span class="eyebrow"><span class="dot"></span>Hueco, de Expancube</span>
+    <h1>Identidad y diseño de <span class="hl">marca</span></h1>
+    <p class="lead">Cómo se ve, cómo suena y cómo se construye Hueco: la agenda online donde los clientes de un pequeño negocio reservan solos, a cualquier hora.</p>
+    <p class="small muted">Versión 1 · 22 de diciembre de 2026 · Logo elegido por Javier (opción A).<br>Las reglas de código están en <code>docs/diseno.md</code>; si algo no coincide, manda esa guía.</p>
+  </div>
+  <div class="art">
+    <div class="blob" style="width:260px;height:260px;background:var(--p400);top:-60px;right:-60px"></div>
+    <div class="blob" style="width:220px;height:220px;background:var(--mint500);bottom:-70px;left:-50px"></div>
+    <svg class="sym" data-v="light" viewBox="0 0 100 100" aria-hidden="true"></svg>
+  </div>
+</div>
+
+<!-- ───────── 1. La marca ───────── -->
+<section>
+  <span class="num">01 · La marca</span>
+  <h2>Una agenda que se llena sola</h2>
+  <p class="lead">Un hueco es lo que busca el cliente ("¿tienes un hueco el jueves?") y lo que el negocio quiere llenar. Hueco hace que se llenen solos, sin llamadas ni WhatsApp a deshoras.</p>
+  <div class="grid3">
+    <div class="card"><h3>Para quién</h3><p class="muted">Pequeños negocios de España que dan citas: peluquerías (también caninas), fisioterapia, estética, academias, talleres, asesorías.</p></div>
+    <div class="card"><h3>Qué promete</h3><p class="muted">Tus clientes reservan solos, a cualquier hora. Tú ves el día ordenado, con su ficha y sus notas, y Hueco les recuerda la cita.</p></div>
+    <div class="card"><h3>Por qué Hueco</h3><p class="muted">Hecho para aquí: castellano de España, jornada partida, festivos, RGPD de serie con datos en Europa y precio plano en euros por negocio.</p></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <table>
+      <tr><th>Somos</th><th>Sin pasarnos a</th></tr>
+      <tr><td>Claros: la hora, el precio, el lugar</td><td>Fríos o técnicos</td></tr>
+      <tr><td>Alegres y con color</td><td>Infantiles o de feria</td></tr>
+      <tr><td>Cercanos, del barrio</td><td>Campechanos o chistosos</td></tr>
+      <tr><td>Cuidadosos con los datos</td><td>Alarmistas o legalistas</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ───────── 2. Logotipo ───────── -->
+<section>
+  <span class="num">02 · Logotipo</span>
+  <h2>La H con hueco</h2>
+  <p class="lead">Una H hecha con las piezas redondeadas de Expancube. En el hueco de arriba entra la pieza melocotón: la cita que llena un hueco libre. Es la inicial del nombre y se reconoce en 16 px.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="stage"><span class="lock"><svg class="sym" data-v="light" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"></svg><span>Hueco</span></span></div>
+      <p class="small muted" style="margin-top:12px">Principal: símbolo + "Hueco" en Funnel Display 700, azul noche <code>#17224F</code>.</p>
+    </div>
+    <div class="card">
+      <div class="stage dk"><span class="lock"><svg class="sym" data-v="dark" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"></svg><span style="color:#fff">Hueco</span></span></div>
+      <p class="small muted" style="margin-top:12px">Sobre oscuro: azules claros; la pieza melocotón no cambia. Texto blanco.</p>
+    </div>
+    <div class="card">
+      <div class="stage" style="background:#fff;outline:1px solid var(--line)"><span class="lock"><svg class="sym" data-v="mono" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"></svg><span>Hueco</span></span></div>
+      <p class="small muted" style="margin-top:12px">Una tinta (impresión en blanco y negro, sellos, grabado): todo azul noche y el hueco en blanco con borde. Nueva en este manual.</p>
+    </div>
+    <div class="card">
+      <div class="stage" style="gap:22px;grid-auto-flow:column;align-items:end">
+        <svg class="sym" data-v="light" width="96" height="96" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        <svg class="sym" data-v="light" width="48" height="48" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        <svg class="sym" data-v="light" width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        <svg class="sym" data-v="light" width="16" height="16" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      </div>
+      <p class="small muted" style="margin-top:12px">Solo el símbolo: icono de la pestaña, avatar en redes, icono de la app. Mínimo: 16 px en pantalla, 6 mm impreso.</p>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:20px">
+    <div class="card">
+      <h3>Construcción</h3>
+      <div class="stage">
+        <div class="construct">
+          <svg viewBox="-12 -12 124 124" aria-hidden="true">
+            <rect x="-12" y="-12" width="124" height="124" fill="none"/>
+            <g stroke="#CAD7FF" stroke-width=".6">
+              <path d="M6 -12V112M35 -12V112M39 -12V112M61 -12V112M65 -12V112M94 -12V112M-12 6H112M-12 17H112M-12 39H112M-12 55H112M-12 73H112M-12 94H112"/>
+            </g>
+            <rect x="-6" y="-6" width="112" height="112" fill="none" stroke="#FFA078" stroke-dasharray="3 3" stroke-width=".8"/>
+            <g class="symg" data-v="light"></g>
+          </svg>
+        </div>
+      </div>
+      <p class="small muted" style="margin-top:12px">Retícula de 100: dos barras de 29 × 88, travesaño de 22 × 18 y pieza de 22 × 22, con 4 de aire entre piezas. Radios 9 y 6, como en Expancube. Zona de respeto (línea discontinua): el ancho de la pieza melocotón por cada lado.</p>
+    </div>
+    <div class="card">
+      <h3>De la familia Expancube</h3>
+      <div class="stage" style="gap:28px;grid-auto-flow:column">
+        <div style="text-align:center"><svg viewBox="0 0 100 100" width="72" height="72" aria-hidden="true"><rect x="6" y="74" width="20" height="20" rx="6" fill="#FFA078"/><rect x="30" y="42" width="28" height="28" rx="8" fill="#6681DB"/><rect x="30" y="74" width="28" height="20" rx="6" fill="#86A0EC"/><rect x="62" y="6" width="32" height="32" rx="9" fill="#A8BDF7"/><rect x="62" y="42" width="32" height="52" rx="9" fill="#3450B0"/></svg><p class="small muted">Expancube</p></div>
+        <div style="font:700 28px var(--display);color:var(--b300)">→</div>
+        <div style="text-align:center"><svg class="sym" data-v="light" viewBox="0 0 100 100" width="72" height="72" aria-hidden="true"></svg><p class="small muted">Hueco</p></div>
+      </div>
+      <p class="small muted" style="margin-top:12px">Mismas piezas, mismos azules y la misma pieza melocotón; dibujo propio. Hueco es un producto independiente que firma como "de Expancube" en el pie, los correos y los textos legales, nunca junto al logotipo.</p>
+    </div>
+  </div>
+
+  <h3 style="margin:32px 0 14px">No hacer</h3>
+  <div class="grid4">
+    <div class="card dont"><span class="x">✕</span><div class="stage" style="min-height:130px"><svg viewBox="0 0 100 100" width="70" height="70" aria-hidden="true"><rect x="6" y="6" width="29" height="88" rx="9" fill="#14B8A6"/><rect x="65" y="6" width="29" height="88" rx="9" fill="#7C5CFF"/><rect x="39" y="55" width="22" height="18" rx="6" fill="#F7C948"/><rect x="39" y="17" width="22" height="22" rx="6" fill="#F0607A"/></svg></div><p class="small muted" style="margin-top:10px">Cambiar los colores de las piezas.</p></div>
+    <div class="card dont"><span class="x">✕</span><div class="stage" style="min-height:130px"><svg class="sym" data-v="light" viewBox="0 0 100 100" width="70" height="70" style="transform:rotate(90deg)" aria-hidden="true"></svg></div><p class="small muted" style="margin-top:10px">Girarlo o tumbarlo.</p></div>
+    <div class="card dont"><span class="x">✕</span><div class="stage" style="min-height:130px"><svg viewBox="0 0 100 100" width="70" height="70" aria-hidden="true"><rect x="6" y="6" width="29" height="88" rx="9" fill="#3450B0"/><rect x="65" y="6" width="29" height="88" rx="9" fill="#6681DB"/><rect x="39" y="55" width="22" height="18" rx="6" fill="#A8BDF7"/></svg></div><p class="small muted" style="margin-top:10px">Quitar la pieza melocotón: sin ella no hay hueco que llenar.</p></div>
+    <div class="card dont"><span class="x">✕</span><div class="stage" style="min-height:130px"><svg class="sym" data-v="light" viewBox="0 0 100 100" width="90" height="60" preserveAspectRatio="none" style="filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))" aria-hidden="true"></svg></div><p class="small muted" style="margin-top:10px">Estirarlo o ponerle sombra, brillo o 3D.</p></div>
+  </div>
+</section>
+
+<!-- ───────── 3. Color ───────── -->
+<section>
+  <span class="num">03 · Color</span>
+  <h2>Colorido, con orden</h2>
+  <p class="lead">Muchos colores, pero cada uno con un significado fijo y siempre en piezas pequeñas sobre fondo tranquilo. Nunca un color "porque queda bonito".</p>
+  <h3>Base</h3>
+  <div class="grid4" style="margin-bottom:28px">
+    <div class="sw"><div class="chip" style="background:#17224F"></div><div class="meta"><b>Azul noche</b>#17224F · <code>ink</code><br><span class="muted">Texto, titulares, logotipo, bloques oscuros</span></div></div>
+    <div class="sw"><div class="chip" style="background:#3450B0"></div><div class="meta"><b>Azul Hueco</b>#3450B0 · <code>brand-700</code><br><span class="muted">Botón principal, enlaces, citas</span></div></div>
+    <div class="sw"><div class="chip" style="background:#FFA078"></div><div class="meta"><b>Melocotón</b>#FFA078 · <code>peach-400</code><br><span class="muted">La pieza del logo y el énfasis. Nunca texto sobre claro</span></div></div>
+    <div class="sw"><div class="chip" style="background:#F7F8FC;border-bottom:1px solid var(--line)"></div><div class="meta"><b>Lienzo</b>#F7F8FC · <code>canvas</code><br><span class="muted">Fondo de toda la app; tarjetas en blanco</span></div></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h3>Acentos: cada uno significa algo</h3>
+      <div class="acc">
+        <div><div class="row"><div style="background:var(--b100);color:var(--b700)">100</div><div style="background:var(--b500)">500</div><div style="background:var(--b700);color:#fff">700</div></div><p class="small muted" style="margin-top:4px"><b style="color:var(--ink)">Azul</b> · citas y calendario</p></div>
+        <div><div class="row"><div style="background:var(--sun100);color:var(--sun700)">100</div><div style="background:var(--sun400)">400</div><div style="background:var(--sun700);color:#fff">700</div></div><p class="small muted" style="margin-top:4px"><b style="color:var(--ink)">Sol</b> · servicios y "hoy"</p></div>
+        <div><div class="row"><div style="background:var(--mint100);color:var(--mint700)">100</div><div style="background:var(--mint500)">500</div><div style="background:var(--mint700);color:#fff">700</div></div><p class="small muted" style="margin-top:4px"><b style="color:var(--ink)">Menta</b> · horario, disponible, confirmado, "en directo"</p></div>
+        <div><div class="row"><div style="background:var(--grape100);color:var(--grape700)">100</div><div style="background:var(--grape500)">500</div><div style="background:var(--grape700);color:#fff">700</div></div><p class="small muted" style="margin-top:4px"><b style="color:var(--ink)">Uva</b> · clientes</p></div>
+        <div><div class="row"><div style="background:var(--rose100);color:var(--rose700)">100</div><div style="background:var(--rose500)">500</div><div style="background:var(--rose700);color:#fff">700</div></div><p class="small muted" style="margin-top:4px"><b style="color:var(--ink)">Rosa</b> · marca y personalización; lo que pide atención</p></div>
+        <div><div class="row"><div style="background:var(--p100);color:var(--p800)">100</div><div style="background:var(--p400)">400</div><div style="background:var(--p800);color:#fff">800</div></div><p class="small muted" style="margin-top:4px"><b style="color:var(--ink)">Melocotón</b> · datos y privacidad; énfasis</p></div>
+      </div>
+    </div>
+    <div>
+      <h3>Cómo se combinan</h3>
+      <div class="card">
+        <p><b>Par de texto:</b> siempre el tono 100 de fondo y el 700 de texto. Todos pasan 4,5 : 1.</p>
+        <p style="display:flex;gap:8px;flex-wrap:wrap"><span class="badge" style="background:var(--b100);color:var(--b700)">3 citas nuevas</span><span class="badge" style="background:var(--mint100);color:var(--mint700)">Confirmada</span><span class="badge" style="background:var(--grape100);color:var(--grape700)">Bono 5 baños</span><span class="badge" style="background:var(--rose100);color:var(--rose700)">No vino</span><span class="badge" style="background:var(--sun100);color:var(--sun700)">Hoy</span></p>
+        <p><b>Tonos 400/500:</b> solo rellenos (puntos, bordes de cita, burbujas). Si llevan texto, en azul noche.</p>
+        <p><b>Nunca:</b> degradados, mezclar dos acentos en una pieza ni colores fuera de esta paleta.</p>
+      </div>
+      <h3 style="margin-top:22px">Proporción en una pantalla</h3>
+      <div class="ratio">
+        <div style="flex:70;background:var(--canvas)">70 % lienzo y blanco</div>
+        <div style="flex:15;background:var(--b900);color:#fff">15 %</div>
+        <div style="flex:10;background:linear-gradient(90deg,var(--mint500) 0 25%,var(--sun400) 0 50%,var(--grape500) 0 75%,var(--rose500) 0)"></div>
+        <div style="flex:5;background:var(--p400)"></div>
+      </div>
+      <p class="small muted" style="margin-top:8px">Azul noche 15 %, acentos 10 %, melocotón 5 %. En el panel el azul noche baja casi a cero.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 4. Tipografía ───────── -->
+<section>
+  <span class="num">04 · Tipografía</span>
+  <h2>Funnel, en dos cortes</h2>
+  <p class="lead">Funnel Display para titulares y cifras; Funnel Sans para todo lo demás. Las dos con licencia SIL Open Font (uso comercial libre) y servidas desde nuestro dominio, sin pedir nada a Google.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="specimen">Aa Hh</div>
+      <p style="margin-top:14px"><b>Funnel Display 700</b> · titulares, cifras grandes, números de paso.<br><span class="muted small">Interlineado 1,05 · espaciado −0,015 em · titulares en minúscula de frase</span></p>
+    </div>
+    <div class="card">
+      <div class="specimen" style="font-family:var(--sans);font-weight:400">Aa 9:30</div>
+      <p style="margin-top:14px"><b>Funnel Sans 400 / 500 / 600</b> · texto, menú, etiquetas y botones.<br><span class="muted small">17 px · interlineado 1,55 · horas y contadores con cifras tabulares</span></p>
+    </div>
+  </div>
+  <div class="card scale" style="margin-top:20px">
+    <div><small>Titular de portada · 60</small><span style="font:700 60px/1 var(--display);letter-spacing:-.02em">Reservan <span class="hl">solos</span></span></div>
+    <div><small>Sección · 44</small><span style="font:700 44px/1 var(--display)">Así funciona</span></div>
+    <div><small>Página del panel · 30</small><span style="font:700 30px/1 var(--display)">Citas</span></div>
+    <div><small>Tarjeta · 20</small><span style="font:700 20px var(--display)">Baño y secado · perro pequeño</span></div>
+    <div><small>Texto · 17</small><span>Tus clientes eligen el hueco y les llega la confirmación al momento.</span></div>
+    <div style="border:0"><small>Metadatos · 14</small><span class="small muted">1 h · 25 € · Calle del Doctor Sumsi 20, Valencia</span></div>
+  </div>
+  <p class="small muted" style="margin-top:12px">Énfasis: una palabra por titular como mucho, con el subrayado melocotón inclinado (sobre claro) o en melocotón claro (sobre oscuro).</p>
+</section>
+
+<!-- ───────── 5. Forma e iconos ───────── -->
+<section>
+  <span class="num">05 · Forma, iconos y piezas</span>
+  <h2>Piezas redondeadas, como en el logo</h2>
+  <p class="lead">Todo se construye con la misma pieza del símbolo: rectángulos de esquinas redondeadas. Tarjetas planas con borde fino; la sombra, solo para lo que flota.</p>
+  <div class="grid3">
+    <div class="card">
+      <h3>Casillas de icono</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+        <span class="ibox" style="background:var(--b100);color:var(--b700)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span class="ibox" style="background:var(--sun100);color:var(--sun700)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>
+        <span class="ibox" style="background:var(--mint100);color:var(--mint700)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+        <span class="ibox" style="background:var(--grape100);color:var(--grape700)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 19c.8-3.3 3.2-5 6-5s5.2 1.7 6 5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c1.6.7 2.6 2.3 3 4.6"/></svg></span>
+        <span class="ibox" style="background:var(--rose100);color:var(--rose700)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.4-1.9-.4-1 .3-2.1 1.4-2.1H17a3.5 3.5 0 0 0 3.5-3.5c0-5.3-3.8-9.5-8.5-9.5z"/><circle cx="7.8" cy="11" r="1"/><circle cx="11" cy="7.6" r="1"/><circle cx="15.3" cy="8.6" r="1"/></svg></span>
+      </div>
+      <p class="small muted">Fondo 100, icono 700, trazo de 1,75 a 2 px. Mismo icono, mismo color en toda la app.</p>
+    </div>
+    <div class="card">
+      <h3>Menú del panel</h3>
+      <div class="menu" style="margin-top:10px">
+        <div class="on"><span class="ibox" style="background:var(--b100);color:var(--b700)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Citas</div>
+        <div><span class="ibox" style="background:var(--sun100);color:var(--sun700)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>Servicios</div>
+        <div><span class="ibox" style="background:var(--mint100);color:var(--mint700)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Horario</div>
+        <div><span class="ibox" style="background:var(--grape100);color:var(--grape700)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 19c.8-3.3 3.2-5 6-5s5.2 1.7 6 5"/></svg></span>Clientes</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Radios</h3>
+      <table class="small">
+        <tr><td>Campo</td><td>0,6 rem</td></tr>
+        <tr><td>Botón</td><td>0,7 rem</td></tr>
+        <tr><td>Tarjeta</td><td>1 rem</td></tr>
+        <tr><td>Tarjeta grande, escena</td><td>1,5 rem</td></tr>
+        <tr><td>Bloque final</td><td>2 rem</td></tr>
+        <tr><td>Insignias y puntos</td><td>completo</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card">
+      <h3>Botones y campos</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px">
+        <span class="btn btn-primary">Confirmar cita →</span>
+        <span class="btn btn-secondary">Ver cita</span>
+        <span class="btn btn-danger">Cancelar</span>
+      </div>
+      <span class="label">Correo electrónico</span>
+      <div class="input">ana@ejemplo.es</div>
+      <p class="small muted" style="margin-top:6px">Etiqueta siempre encima; ayuda debajo. 44 px de alto como mínimo. Una acción principal por pantalla.</p>
+    </div>
+    <div class="card">
+      <h3>La ilustración es la propia agenda</h3>
+      <div class="agenda" style="margin-top:12px">
+        <div></div><div class="h">Mar</div><div class="h">Mié</div><div class="h">Jue</div><div class="h">Vie</div><div class="h">Sáb</div>
+        <div class="t">9:30</div><div class="c ev" style="background:var(--mint100);border-color:var(--mint500);color:var(--mint700)">Baño · Lola</div><div class="c"></div><div class="c ev" style="background:var(--sun100);border-color:var(--sun400);color:var(--sun700)">Uñas</div><div class="c"></div><div class="c ev" style="background:var(--grape100);border-color:var(--grape500);color:var(--grape700)">Corte · Kira</div>
+        <div class="t">11:00</div><div class="c"></div><div class="c ev" style="background:var(--rose100);border-color:var(--rose500);color:var(--rose700)">Deslanado</div><div class="c free">Hueco</div><div class="c"></div><div class="c"></div>
+        <div class="t">12:30</div><div class="c ev" style="background:var(--b100);border-color:var(--b500);color:var(--b700)">Baño · Thor</div><div class="c"></div><div class="c"></div><div class="c ev" style="background:var(--p100);border-color:var(--p400);color:var(--p800)">Corte · Coco</div><div class="c"></div>
+      </div>
+      <p class="small muted" style="margin-top:10px">Sin fotos de stock ni personas dibujadas: enseñamos la interfaz (agenda, avisos, tarjetas de servicio), con el hueco libre en melocotón.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 6. Movimiento ───────── -->
+<section>
+  <span class="num">06 · Movimiento</span>
+  <h2>Se mueve para contar algo</h2>
+  <p class="lead">Las citas llegan, un aviso entra, un número sube. El movimiento explica el producto; nunca decora.</p>
+  <div class="grid3">
+    <div class="card"><h3>Portada y acceso</h3><p class="muted">Una escena por pantalla: el cursor elige un hueco, aparece la cita y entra el aviso. Bucle de 9 s.</p></div>
+    <div class="card"><h3>Panel y páginas del negocio</h3><p class="muted">Nada se mueve solo. Solo respuestas al pasar el ratón, de 150 a 200 ms: subir 4 px, avanzar una flecha 2 px.</p></div>
+    <div class="card"><h3>Movimiento reducido</h3><p class="muted">Obligatorio: si la persona lo pide, todo se para y la escena muestra su estado final.</p></div>
+  </div>
+</section>
+
+<!-- ───────── 7. Voz ───────── -->
+<section>
+  <span class="num">07 · Voz y tono</span>
+  <h2>Como quien te da cita en el mostrador</h2>
+  <p class="lead">Claro, cercano y concreto: el día, la hora, el precio y dónde. Tuteamos. Hablamos como empresa, en plural, y nunca prometemos lo que no hemos medido.</p>
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <p><b>1. Concreto antes que bonito.</b> "Te llega un recordatorio el día antes" mejor que "reduce el ausentismo".</p>
+        <p><b>2. Con las palabras del negocio.</b> Cita, hueco, cliente, cambiar la hora, no vino. Nunca "slot", "booking" ni "no-show".</p>
+        <p><b>3. El botón dice lo que pasa.</b> "Confirmar cita", "Cambiar la hora", "Guardar horario". No "Enviar" a secas.</p>
+        <p style="margin:0"><b>4. Errores sin drama.</b> Qué ha pasado y qué hacer: "Ese hueco se acaba de ocupar. Elige otro".</p>
+      </div>
+    </div>
+    <div class="say">
+      <div class="hd">Así no</div><div class="hd">Así sí</div>
+      <div class="no">La plataforma integral de gestión de reservas</div><div>Tus clientes reservan solos, a cualquier hora</div>
+      <div class="no">¡¡Optimiza tu agenda con IA!!</div><div>Deja de cuadrar citas por WhatsApp</div>
+      <div class="no">Slot no disponible</div><div>Ese hueco se acaba de ocupar. Elige otro</div>
+      <div class="no">Su booking ha sido procesado</div><div>Cita confirmada: jueves 23, a las 10:30</div>
+      <div class="no" style="border:0">Lamentamos las molestias</div><div style="border:0">No hemos podido guardar el horario. Vuelve a intentarlo</div>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:14px">Palabras de la casa: hueco, cita, reservar, cambiar la hora, recordatorio, a cualquier hora, tu página. Evitamos: plataforma, solución, potenciar, disruptivo, inteligente.</p>
+</section>
+
+<!-- ───────── 8. Páginas del negocio ───────── -->
+<section>
+  <span class="num">08 · Páginas del negocio</span>
+  <h2>Ahí manda la marca del negocio</h2>
+  <p class="lead">En la página de reservas desaparecen los colores de Hueco. Solo queda el color que elige el negocio, sobre los neutros de Hueco, y una firma discreta al pie.</p>
+  <div class="grid2">
+    <div class="tenant">
+      <div class="strip"></div>
+      <div class="body">
+        <span class="tmark">P</span>
+        <h3 style="margin-top:12px;font-size:24px">Pelusa, peluquería canina</h3>
+        <p class="small muted">Baño, corte y mimos para tu perro en Ruzafa.</p>
+        <div class="svc"><div><b>Corte completo de raza</b><div class="small muted">2 h · 45 €</div></div><span style="color:#C2410C;font-size:20px">→</span></div>
+        <div class="slots"><div>9:30</div><div class="sel">10:00</div><div>10:30</div><div>11:00</div></div>
+        <p class="small muted" style="margin:16px 0 0">Reservas con <b>Hueco</b></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Dónde va el color del negocio</h3>
+      <p class="muted">Solo en cinco sitios: la franja superior, el botón principal, el hueco elegido, el borde al pasar por un servicio y la flecha. El resto, neutros de Hueco.</p>
+      <p class="muted">Nunca texto en el color del negocio sobre blanco: no sabemos si tiene contraste. Si hay texto, va encima del color, en blanco o casi negro según lo que se lea mejor (se calcula solo).</p>
+      <p class="muted" style="margin:0">Sin acentos de Hueco, sin manchas de color, sin animaciones. Su logo, o su inicial en una casilla con su color.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 9. Accesibilidad ───────── -->
+<section>
+  <span class="num">09 · Accesibilidad</span>
+  <h2>Que se lea y se use bien</h2>
+  <p class="lead">Mínimo WCAG 2.1 AA, que es lo que pide la Ley Europea de Accesibilidad para este tipo de servicio.</p>
+  <div class="grid3">
+    <div class="card"><h3>Contraste</h3><p class="muted">4,5 : 1 en texto normal; 3 : 1 en texto grande e interfaz. Azul noche sobre blanco: 15,2 : 1. Blanco sobre azul Hueco: 7,2 : 1.</p></div>
+    <div class="card"><h3>Foco y tacto</h3><p class="muted">Anillo de foco de 3 px siempre visible (<code>#C2592B</code>). Botones y zonas táctiles de 44 px.</p></div>
+    <div class="card"><h3>Nunca solo color</h3><p class="muted">Cada estado lleva su palabra ("Confirmada", "No vino") y cada error, su mensaje.</p></div>
+  </div>
+</section>
+
+<!-- ───────── 10. Aplicaciones ───────── -->
+<section>
+  <span class="num">10 · Aplicaciones</span>
+  <h2>La marca fuera de la app</h2>
+  <div class="grid3" style="margin-top:24px">
+    <div class="card">
+      <h3>Pestaña del navegador</h3>
+      <div class="stage" style="min-height:140px"><div><div class="tab"><svg class="sym" data-v="light" width="16" height="16" viewBox="0 0 100 100" aria-hidden="true"></svg>Citas · Hueco</div><div style="height:46px;background:#fff;border:1px solid var(--line);border-top:0;width:220px;border-radius:0 10px 10px 10px"></div></div></div>
+    </div>
+    <div class="card">
+      <h3>Avatar en redes</h3>
+      <div class="stage" style="min-height:140px;gap:16px;grid-auto-flow:column">
+        <div class="avatar"><svg class="sym" data-v="light" width="54" height="54" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+        <div class="avatar" style="background:var(--b900);border:0"><svg class="sym" data-v="dark" width="54" height="54" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Firma de correo</h3>
+      <div class="stage" style="min-height:140px;place-items:center start">
+        <div class="sig">
+          <div class="lock" style="gap:8px"><svg class="sym" data-v="light" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"></svg><span style="font-size:18px">Hueco</span></div>
+          <div class="muted" style="margin-top:4px">Citas online para tu negocio · de Expancube</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Hueco, de Expancube · Manual de identidad y diseño, versión 1 (22/12/2026). Fuente del logo: <code>src/components/brand/logo.tsx</code>. Reglas para el código: <code>docs/diseno.md</code>. Propuestas de logo: <code>docs/marca/logo-propuestas.html</code>.
+</footer>
+</main>
+
+<script>
+// One drawing of the symbol for every place it appears.
+const VARIANTS = {
+  light: ["#3450B0", "#6681DB", "#A8BDF7", "#FFA078", null],
+  dark: ["#A8BDF7", "#CAD7FF", "#86A0EC", "#FFA078", null],
+  mono: ["#17224F", "#17224F", "#17224F", "#FFFFFF", "#17224F"],
+};
+function symbol(v) {
+  const [l, r, bar, piece, stroke] = VARIANTS[v] || VARIANTS.light;
+  const pieceStroke = stroke ? ` stroke="${stroke}" stroke-width="5"` : "";
+  return `<rect x="6" y="6" width="29" height="88" rx="9" fill="${l}"/>
+    <rect x="65" y="6" width="29" height="88" rx="9" fill="${r}"/>
+    <rect x="39" y="55" width="22" height="18" rx="6" fill="${bar}"/>
+    <rect x="${stroke ? 41.5 : 39}" y="${stroke ? 19.5 : 17}" width="${stroke ? 17 : 22}" height="${stroke ? 17 : 22}" rx="${stroke ? 4 : 6}" fill="${piece}"${pieceStroke}/>`;
+}
+for (const el of document.querySelectorAll(".sym, .symg")) el.innerHTML = symbol(el.dataset.v);
+</script>
+</body>
+</html>

@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Manual de identidad y diseño
+
+- **Decisión:** la marca de Hueco se explica en un documento visual, `docs/marca/identidad.html` (logo, color, tipos, piezas, movimiento, voz, páginas del negocio, accesibilidad y usos fuera de la app). `docs/diseno.md` sigue siendo la regla para el código; si no coinciden, manda `diseno.md`. Añade una versión del logo a una tinta (todo azul noche, la pieza en blanco con borde) para impresión en blanco y negro, sellos o grabado.
+- **Motivo:** Javier pidió un documento de marca como el de las propuestas de logo, que se pueda enseñar sin leer código. La versión a una tinta faltaba para cuando no hay color.
+- **Descartado:** un PDF (se queda viejo al cambiar un color) y repetir aquí las reglas de componentes de `diseno.md` con todo detalle (dos fuentes que se desincronizan).
+- **Quién:** diseño, a petición de Javier; la versión a una tinta se puede revisar.
+
 ### Logo propio de Hueco
 
 - **Decisión:** Hueco deja de usar el símbolo de Expancube y tiene el suyo: una H con las piezas y los colores de Expancube, cuyo hueco superior llena la pieza melocotón. El logotipo dice solo "Hueco"; "de Expancube" queda para el pie y lo legal.

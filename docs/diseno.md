@@ -102,7 +102,8 @@ Titulares en minúscula de frase. Una palabra clave por titular como mucho lleva
 - **Logotipo:** símbolo + "Hueco" en Funnel Display 700, `brand-900` (`ProductLogo`). "de Expancube" no va junto al logotipo: va en el pie de página y en los textos legales.
 - **Sobre oscuro:** `HuecoSymbol inverted` (azules claros; la pieza melocotón no cambia) y texto blanco.
 - **No hacer:** cambiar los colores de las piezas, girar el símbolo, quitar la pieza melocotón o ponerle sombra.
-- Propuestas y tamaños pequeños en `docs/marca/logo-propuestas.html`.
+- **Una tinta** (sin color): todo `brand-900` y la pieza en blanco con borde.
+- Propuestas y tamaños pequeños en `docs/marca/logo-propuestas.html`. Manual de marca completo, para enseñar: `docs/marca/identidad.html`.
 
 ## 5. Forma y profundidad
 
