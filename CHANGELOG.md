@@ -9,6 +9,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Días cerrados y horario especial** en "Horario": vacaciones, festivos o un día con otro horario, de un día o de un periodo. Mandan sobre el horario de la semana en la página de reservas, al cambiar la hora y en las citas del panel. Las citas que ya hubiera esos días no se cancelan: el panel avisa de cuántas quedan fuera del horario.
+- **Demo de peluquería canina** (`pnpm db:seed:grooming`), con datos inventados, para enseñar Hueco a negocios del sector.
 - **Registro del negocio** en "Datos legales y privacidad" (propietarios y administradores): quién elimina fichas o descarga los datos de todos los clientes, y cuántas fichas borra la limpieza automática. Sin datos de los clientes; se guarda 3 años.
 - **Recordatorios por correo:** el día antes, por la tarde, cada cliente recibe un recordatorio con la hora, el lugar y el enlace para cambiarla o cancelarla. Se puede apagar en "Marca y ajustes". No se envía a clientes con el uso de sus datos limitado.
 - **El cliente cambia la hora** desde el enlace de su cita, entre las horas libres del servicio y hasta su antelación mínima. A él y al negocio les llega un correo con la hora nueva y la anterior.

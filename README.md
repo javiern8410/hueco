@@ -39,6 +39,7 @@ pnpm db:local                   # Postgres local sin Docker (PGlite) en el puert
 cp .env.example .env.local      # y rellena BETTER_AUTH_SECRET (openssl rand -hex 32)
 pnpm db:migrate
 pnpm db:seed                    # usuario y negocio de demo con servicios, clientes y citas
+pnpm db:seed:grooming           # demo de peluquería canina, para enseñarla a negocios
 pnpm dev                        # http://localhost:3000
 ```
 
@@ -47,6 +48,8 @@ Con Docker, en lugar de `pnpm db:local`: `docker compose up -d`.
 ### Usuario de pruebas
 
 `pnpm db:seed` crea (solo contra una base de datos local) un usuario de demo que es propietario de "Estudio Lúa (demo)", con página pública en `/estudio-lua` (las demos creadas antes conservan su nombre, "Fisio Turia"). El correo y la contraseña están en `scripts/seed-demo.ts` (constante `DEMO`). Si el usuario ya existe, solo añade las novedades que le falten.
+
+`pnpm db:seed:grooming` crea otra demo, para enseñar Hueco a una peluquería canina: "Pelusa, peluquería canina (demo)" en `/pelusa-canina`, con servicios por tamaño del perro, horario partido de martes a sábado, festivos y vacaciones, clientes con sus perros, reservas, visitas pasadas con notas, una ausencia y una cancelación. Todo es inventado. Credenciales en `scripts/seed-dog-grooming.ts` (constante `DEMO`). Si el usuario ya existe, no hace nada.
 
 Los datos se guardan en `.local-db/` entre reinicios. Para empezar de cero: para `pnpm db:local`, arráncalo con `pnpm db:local --reset` y vuelve a ejecutar `pnpm db:migrate` y `pnpm db:seed`.
 
@@ -86,6 +89,7 @@ Quien entra con Google por primera vez pasa al alta del negocio. Si ya tenía cu
 | `pnpm db:migrate`                  | Aplica las migraciones pendientes                               |
 | `pnpm db:local`                    | Postgres local sin Docker (PGlite), datos en `.local-db/`       |
 | `pnpm db:seed`                     | Usuario y negocio de demo (solo en base de datos local)         |
+| `pnpm db:seed:grooming`            | Demo de peluquería canina (solo en base de datos local)         |
 | `pnpm mail:local`                  | Buzón local para ver los correos sin enviarlos (puerto 3026)    |
 | `pnpm blocked:open`                | Abre datos bloqueados, dejando registro de quién y por qué      |
 

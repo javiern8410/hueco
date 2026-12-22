@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -223,6 +224,29 @@ export const schedules = pgTable("schedules", {
   days: jsonb("days").$type<ScheduleDays>().notNull(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * Days with other hours than the week: closed or open differently. Two
+ * periods of one business never share a day (exclusion constraint, 0011).
+ */
+export const scheduleExceptions = pgTable(
+  "schedule_exceptions",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    // Opening ranges in local minutes; empty means closed.
+    ranges: jsonb("ranges").$type<{ start: number; end: number }[]>().notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("schedule_exceptions_tenant_idx").on(table.tenantId, table.endsOn),
+  ],
+);
 
 export const contacts = pgTable(
   "contacts",

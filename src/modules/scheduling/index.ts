@@ -49,6 +49,9 @@ export const eventTypes = makeEventTypes({
 
 export const availability = makeAvailability({
   schedules: drizzleScheduleRepository,
+  bookings: drizzleBookingRepository,
+  clock,
+  ids,
 });
 
 export const contacts = makeContacts({
@@ -177,6 +180,12 @@ export {
   type MarketingConsent,
   parseContactDetails,
 } from "./domain/contact";
+export {
+  type DateException,
+  DateExceptionNotFoundError,
+  DateExceptionOverlapError,
+  MAX_NOTE_LENGTH as MAX_EXCEPTION_NOTE_LENGTH,
+} from "./domain/date-exceptions";
 export {
   type EventType,
   type EventTypeField,

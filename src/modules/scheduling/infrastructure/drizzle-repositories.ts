@@ -28,6 +28,7 @@ import {
   contactActivity,
   contacts,
   eventTypes,
+  scheduleExceptions,
   schedules,
 } from "@/db/schema";
 import type {
@@ -53,6 +54,7 @@ import {
   ContactEmailTakenError,
   ERASED_NAME,
 } from "../domain/contact";
+import { DateExceptionOverlapError } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
 
 // ─── Event types ────────────────────────────────────────────────────────────
@@ -168,6 +170,45 @@ export const drizzleScheduleRepository: ScheduleRepository = {
       .insert(schedules)
       .values({ tenantId, ...values })
       .onConflictDoUpdate({ target: schedules.tenantId, set: values });
+  },
+  async listExceptions(tenantId, from) {
+    const rows = await db()
+      .select()
+      .from(scheduleExceptions)
+      .where(
+        and(
+          eq(scheduleExceptions.tenantId, tenantId),
+          gte(scheduleExceptions.endsOn, from),
+        ),
+      )
+      .orderBy(asc(scheduleExceptions.startsOn));
+    return rows.map((row) => ({ ...row }));
+  },
+  async addException(exception) {
+    try {
+      await db()
+        .insert(scheduleExceptions)
+        .values({
+          ...exception,
+          ranges: exception.ranges.map((r) => ({ start: r.start, end: r.end })),
+        });
+    } catch (error) {
+      // schedule_exceptions_no_overlap (0011).
+      if (isOverlap(error)) throw new DateExceptionOverlapError();
+      throw error;
+    }
+  },
+  async deleteException(tenantId, id) {
+    const rows = await db()
+      .delete(scheduleExceptions)
+      .where(
+        and(
+          eq(scheduleExceptions.tenantId, tenantId),
+          eq(scheduleExceptions.id, id),
+        ),
+      )
+      .returning({ id: scheduleExceptions.id });
+    return rows.length > 0;
   },
 };
 

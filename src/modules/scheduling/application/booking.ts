@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { type ActivityAction, formatWhen } from "../domain/activity";
-import { defaultSchedule } from "../domain/availability";
 import { dropsText } from "../domain/blocking";
 import {
   attendeeCanChange,
@@ -33,6 +32,7 @@ import {
   MS_PER_MINUTE,
   zonedToUtc,
 } from "../domain/time";
+import { loadSchedule } from "./availability";
 import { makeBlocker } from "./blocker";
 import { makeConsent } from "./consent";
 import type {
@@ -152,11 +152,9 @@ export function makeBooking(deps: BookingDeps) {
   const describe = (tenant: TenantContext, title: string, at: Date) =>
     `${title} · ${formatWhen(at, tenant.timeZone)}`;
 
-  async function scheduleOf(tenant: TenantContext) {
-    return (
-      (await schedules.find(tenant.id)) ?? defaultSchedule(tenant.timeZone)
-    );
-  }
+  /** The week's hours with its closed days and special hours. */
+  const scheduleOf = (tenant: TenantContext) =>
+    loadSchedule(schedules, tenant, clock.now());
 
   async function activeEventType(tenant: TenantContext, slug: string) {
     const eventType = await eventTypes.findBySlug(tenant.id, slug);

@@ -12,6 +12,7 @@ import {
   ERASED_NAME,
   NO_CONSENT,
 } from "../domain/contact";
+import { DateExceptionOverlapError } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
 import type {
   ActivityRepository,
@@ -201,6 +202,72 @@ export function schedulingRepositoriesContract(
       expect((await repos.eventTypes.findById(tenant, used.id))?.active).toBe(
         false,
       );
+    });
+
+    it("keeps closed days per tenant, never two on the same day", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const period = (
+        tenantId: string,
+        startsOn: string,
+        endsOn: string,
+        ranges: { start: number; end: number }[] = [],
+      ) => ({
+        id: id(),
+        tenantId,
+        startsOn,
+        endsOn,
+        ranges,
+        note: null,
+        createdAt: at("2026-12-01T10:00:00Z"),
+      });
+      const summer = period(tenant, "2027-08-01", "2027-08-15");
+      const eve = period(tenant, "2027-12-24", "2027-12-24", [
+        { start: 540, end: 840 },
+      ]);
+      const old = period(tenant, "2026-01-01", "2026-01-06");
+      await repos.schedules.addException(eve);
+      await repos.schedules.addException(summer);
+      await repos.schedules.addException(old);
+      // Another business can close the same days.
+      await repos.schedules.addException(
+        period(other, "2027-08-10", "2027-08-12"),
+      );
+      await expect(
+        repos.schedules.addException(
+          period(tenant, "2027-08-15", "2027-08-16"),
+        ),
+      ).rejects.toBeInstanceOf(DateExceptionOverlapError);
+
+      const listed = await repos.schedules.listExceptions(tenant, "2027-01-01");
+      expect(listed.map((e) => e.startsOn)).toEqual([
+        "2027-08-01",
+        "2027-12-24",
+      ]);
+      expect(listed[1]).toMatchObject({
+        endsOn: "2027-12-24",
+        ranges: [{ start: 540, end: 840 }],
+        note: null,
+      });
+      expect(
+        (await repos.schedules.listExceptions(tenant, "2027-08-15")).length,
+      ).toBe(2);
+
+      expect(await repos.schedules.deleteException(other, summer.id)).toBe(
+        false,
+      );
+      expect(await repos.schedules.deleteException(tenant, summer.id)).toBe(
+        true,
+      );
+      expect(
+        (await repos.schedules.listExceptions(other, "2027-01-01")).length,
+      ).toBe(1);
+      expect(
+        (await repos.schedules.listExceptions(tenant, "2027-01-01")).map(
+          (e) => e.startsOn,
+        ),
+      ).toEqual(["2027-12-24"]);
     });
 
     it("stores one schedule per tenant", async () => {

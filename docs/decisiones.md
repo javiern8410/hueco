@@ -7,6 +7,21 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Días cerrados y horario especial
+
+- **Decisión:** los días que no siguen la semana se guardan como periodos (`schedule_exceptions`: desde, hasta incluido, tramos y motivo). Sin tramos, cerrado; con tramos, ese horario sustituye al de la semana. Dos periodos de un negocio no pueden compartir un día: lo impide Postgres con una restricción de exclusión (`0011`), como con las citas.
+- **Motivo:** un periodo cubre vacaciones y festivos con una sola fila, y prohibir solapes evita decidir qué horario manda.
+- **Decisión:** las citas que ya hay esos días no se cancelan; el panel dice cuántas quedan fuera del horario nuevo, como al ocultar un servicio.
+- **Decisión:** el panel también los respeta al crear o mover citas. Un festivo vale para todos.
+- **Descartado por ahora:** festivos nacionales y autonómicos precargados (fase 2 del plan). Se añaden a mano.
+- **Quién:** desarrollo, encargo de Javier ("haz los días cerrados").
+
+### Demo de peluquería canina
+
+- **Decisión:** un script aparte (`pnpm db:seed:grooming`) crea un negocio inventado de peluquería canina, solo contra una base de datos local, con los propios casos de uso de la app.
+- **Motivo:** enseñar Hueco con un ejemplo del sector del primer cliente que buscamos, sin tocar la demo general.
+- **Quién:** desarrollo, encargo de Javier.
+
 ### Arreglos de la auditoría de seguridad
 
 Informe completo en `docs/seguridad.md`.

@@ -6,6 +6,7 @@ import {
 } from "../domain/booking";
 import { ContactRestrictedError } from "../domain/contact";
 import { createInMemoryRepositories } from "../infrastructure/in-memory-repositories";
+import { makeAvailability } from "./availability";
 import {
   EventTypeUnavailableError,
   InvalidStaffBookingError,
@@ -103,6 +104,55 @@ describe("booking flow", () => {
 
     const after = await ctx.booking.slots(tenant, type, from, to);
     expect(after).toHaveLength(7);
+  });
+
+  it("offers and takes nothing on a closed day, but keeps its bookings", async () => {
+    const type = await ctx.booking.activeEventType(tenant, "visita");
+    await ctx.booking.book(
+      tenant,
+      "visita",
+      request("2027-01-04T08:00:00.000Z"),
+    );
+    const availability = makeAvailability({
+      schedules: ctx.repos.schedules,
+      bookings: ctx.repos.bookings,
+      clock: { now: () => now },
+      ids: { next: () => "closed-1" },
+    });
+    const added = await availability.addException(tenant, {
+      startsOn: "2027-01-04",
+      ranges: [],
+      note: "Inventario",
+    });
+    expect(added.bookings).toBe(1);
+    // Other hours that still hold the booking (9:00-10:00 Madrid): no warning.
+    await availability.removeException(tenant.id, "closed-1");
+    const shorter = await availability.addException(tenant, {
+      startsOn: "2027-01-04",
+      ranges: [{ start: "09:00", end: "12:00" }],
+    });
+    expect(shorter.bookings).toBe(0);
+    await availability.removeException(tenant.id, "closed-1");
+    await availability.addException(tenant, {
+      startsOn: "2027-01-04",
+      ranges: [],
+      note: "Inventario",
+    });
+    const from = new Date("2027-01-04T00:00:00+01:00");
+    const to = new Date("2027-01-05T00:00:00+01:00");
+    expect(await ctx.booking.slots(tenant, type, from, to)).toEqual([]);
+    await expect(
+      ctx.booking.book(
+        tenant,
+        "visita",
+        request("2027-01-04T10:00:00.000Z", "luis@example.com"),
+      ),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+    expect(await availability.exceptions(tenant)).toMatchObject([
+      { note: "Inventario", bookings: 1 },
+    ]);
+    await availability.removeException(tenant.id, "closed-1");
+    expect(await ctx.booking.slots(tenant, type, from, to)).toHaveLength(7);
   });
 
   it("asks to confirm marketing emails only when ticked, and logs the booking", async () => {

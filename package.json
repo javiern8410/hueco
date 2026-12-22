@@ -20,7 +20,8 @@
     "db:local": "node scripts/local-db.mjs",
     "mail:local": "node scripts/local-mail.mjs",
     "blocked:open": "tsx --conditions=react-server scripts/open-blocked.ts",
-    "db:seed": "tsx --conditions=react-server scripts/seed-demo.ts"
+    "db:seed": "tsx --conditions=react-server scripts/seed-demo.ts",
+    "db:seed:grooming": "tsx --conditions=react-server scripts/seed-dog-grooming.ts"
   },
   "dependencies": {
     "better-auth": "1.7.31",

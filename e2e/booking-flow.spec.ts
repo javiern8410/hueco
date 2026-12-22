@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { emailWith, openBusiness } from "./helpers";
+import { emailWith, openBusiness, field as visibleField } from "./helpers";
 
 test.use({ actionTimeout: 8000 });
 
@@ -414,4 +414,75 @@ test("the team records consent, merges a duplicate card and erases a client", as
   const log = page.getByRole("region", { name: "Registro del negocio" });
   await expect(log.getByText("Eliminó la ficha de un cliente")).toBeVisible();
   await expect(log).not.toContainText("Nuria");
+});
+
+test("a business closes days and its page offers nothing on them", async ({
+  page,
+}) => {
+  const id = Date.now().toString(36);
+  const slug = `cierre-${id}`;
+  await openBusiness(
+    page,
+    { name: "Marta Gil", email: `closed-${id}@example.com` },
+    { name: "Taller Marta", slug },
+  );
+  await page.getByRole("link", { name: "Nuevo servicio" }).click();
+  await page.getByLabel("Nombre", { exact: true }).fill("Revisión");
+  await page.getByLabel("Precio total, con impuestos").fill("20 €");
+  await page.getByLabel("Antelación mínima (horas)").fill("0");
+  await page.getByRole("button", { name: "Crear servicio" }).click();
+  await expect(page.getByRole("heading", { name: "Revisión" })).toBeVisible();
+
+  // Closed for a year: nothing to book this month or the next.
+  const madrid = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toLocaleDateString("sv-SE", {
+      timeZone: "Europe/Madrid",
+    });
+  await page.goto("/panel/disponibilidad");
+  const section = page.getByRole("region", {
+    name: "Días cerrados y horario especial",
+  });
+  await expect(
+    section.getByText("No hay días cerrados próximos."),
+  ).toBeVisible();
+  await visibleField(page, "Desde").fill(madrid(0));
+  await visibleField(page, "Hasta (incluido)").fill(madrid(365));
+  await visibleField(page, "Motivo (opcional)").fill("Obras");
+  await page
+    .getByRole("button", { name: "Guardar", exact: true })
+    .last()
+    .click();
+  await expect(page.getByText(/^Guardado\./)).toBeVisible();
+  await expect(section.getByText(/Cerrado · Obras/)).toBeVisible();
+
+  // A second period on the same days is refused.
+  await visibleField(page, "Desde").fill(madrid(10));
+  await page
+    .getByRole("button", { name: "Guardar", exact: true })
+    .last()
+    .click();
+  await expect(
+    page.getByText("Alguno de esos días ya tiene su propio horario."),
+  ).toBeVisible();
+
+  await page.goto(`/${slug}`);
+  await page.getByRole("link", { name: /Revisión/ }).click();
+  await expect(page.getByText("No quedan huecos este mes.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^\d{2}:\d{2}$/ })).toHaveCount(
+    0,
+  );
+
+  // Removed, the week's hours are back.
+  await page.goto("/panel/disponibilidad");
+  await section.getByRole("button", { name: "Quitar" }).click();
+  await expect(
+    section.getByText("No hay días cerrados próximos."),
+  ).toBeVisible();
+  await page.goto(`/${slug}`);
+  await page.getByRole("link", { name: /Revisión/ }).click();
+  if (await page.getByText("No quedan huecos este mes.").isVisible())
+    await page.getByRole("link", { name: "Mes siguiente" }).click();
+  await expect(
+    page.getByRole("link", { name: /^\d{2}:\d{2}$/ }).first(),
+  ).toBeVisible();
 });

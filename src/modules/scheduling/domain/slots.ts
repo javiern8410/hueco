@@ -1,5 +1,5 @@
 // Domain: pure TypeScript. The slot engine: which start times can be booked.
-import type { WeeklySchedule } from "./availability";
+import { rangesOn, type ScheduleWithExceptions } from "./date-exceptions";
 import {
   addDays,
   eachDate,
@@ -24,7 +24,7 @@ export interface BusyInterval {
 }
 
 export interface SlotQuery {
-  readonly schedule: WeeklySchedule;
+  readonly schedule: ScheduleWithExceptions;
   readonly rules: SlotRules;
   readonly busy: readonly BusyInterval[];
   /** Window to search, end exclusive. */
@@ -37,7 +37,8 @@ const DAY_MS = 24 * 60 * MS_PER_MINUTE;
 
 /**
  * Start instants (UTC) that can be booked in the window, sorted.
- * A slot must fit inside one opening range, respect minimum notice and the
+ * A slot must fit inside one opening range of its day (the weekly hours, or
+ * the day's own hours when it has them), respect minimum notice and the
  * booking horizon, and its buffered block must not overlap a busy interval.
  */
 export function computeSlots(query: SlotQuery): Date[] {
@@ -60,8 +61,7 @@ export function computeSlots(query: SlotQuery): Date[] {
 
   const slots: Date[] = [];
   for (const date of eachDate(firstDate, lastDate)) {
-    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-    for (const range of schedule.days[weekday] ?? []) {
+    for (const range of rangesOn(schedule, date)) {
       for (
         let minute = range.start;
         minute + rules.durationMinutes <= range.end;

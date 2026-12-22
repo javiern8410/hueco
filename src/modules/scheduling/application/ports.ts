@@ -10,8 +10,10 @@ import type {
   ContactSummary,
   MarketingConsent,
 } from "../domain/contact";
+import type { DateException } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
 import type { BusyInterval } from "../domain/slots";
+import type { LocalDate } from "../domain/time";
 
 // Driven ports: implemented in infrastructure/, injected in index.ts.
 // Every method is scoped by tenantId: a tenant never reads another's data.
@@ -33,6 +35,12 @@ export interface EventTypeRepository {
 export interface ScheduleRepository {
   find(tenantId: string): Promise<WeeklySchedule | null>;
   save(tenantId: string, schedule: WeeklySchedule): Promise<void>;
+  /** Periods that end on or after `from`, in date order. */
+  listExceptions(tenantId: string, from: LocalDate): Promise<DateException[]>;
+  /** Throws DateExceptionOverlapError if a period of the tenant shares a day. */
+  addException(exception: DateException): Promise<void>;
+  /** False when the tenant has no such period. */
+  deleteException(tenantId: string, id: string): Promise<boolean>;
 }
 
 export type BookingScope = "upcoming" | "past" | "cancelled";

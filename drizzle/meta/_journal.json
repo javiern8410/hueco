@@ -71,6 +71,20 @@
       "when": 1797941364266,
       "tag": "0009_business_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797953802336,
+      "tag": "0010_schedule_exceptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797953803269,
+      "tag": "0011_schedule_exceptions_no_overlap",
+      "breakpoints": true
     }
   ]
 }

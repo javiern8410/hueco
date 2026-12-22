@@ -24,6 +24,11 @@ import {
   ContactEmailTakenError,
   ERASED_NAME,
 } from "../domain/contact";
+import {
+  type DateException,
+  DateExceptionOverlapError,
+  overlaps as sharesDay,
+} from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
 
 const startOfUtcDay = (date: Date) =>
@@ -77,10 +82,33 @@ export function createInMemoryRepositories() {
     },
   };
 
+  const exceptionRows: DateException[] = [];
   const schedules: ScheduleRepository = {
     find: async (tenantId) => scheduleRows.get(tenantId) ?? null,
     save: async (tenantId, schedule) => {
       scheduleRows.set(tenantId, schedule);
+    },
+    listExceptions: async (tenantId, from) =>
+      exceptionRows
+        .filter((e) => e.tenantId === tenantId && e.endsOn >= from)
+        .sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1)),
+    addException: async (exception) => {
+      // Same rule as the schedule_exceptions_no_overlap constraint.
+      if (
+        exceptionRows.some(
+          (e) => e.tenantId === exception.tenantId && sharesDay(e, exception),
+        )
+      )
+        throw new DateExceptionOverlapError();
+      exceptionRows.push(exception);
+    },
+    deleteException: async (tenantId, id) => {
+      const index = exceptionRows.findIndex(
+        (e) => e.tenantId === tenantId && e.id === id,
+      );
+      if (index < 0) return false;
+      exceptionRows.splice(index, 1);
+      return true;
     },
   };
 
