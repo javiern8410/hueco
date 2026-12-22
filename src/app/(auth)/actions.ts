@@ -126,6 +126,8 @@ export async function signInAction(
     });
   } catch (error) {
     if (error instanceof APIError) {
+      if (error.status === "TOO_MANY_REQUESTS")
+        return { status: "error", message: TOO_MANY, values };
       // Only said to whoever knows the password.
       if (error.body?.code === "EMAIL_NOT_VERIFIED")
         return {
@@ -153,7 +155,7 @@ export async function signInWithGoogleAction(formData: FormData) {
       provider: "google",
       callbackURL: next,
       newUserCallbackURL: "/onboarding",
-      errorCallbackURL: "/entrar?error=google",
+      errorCallbackURL: "/entrar",
       disableRedirect: true,
     },
     headers: await headers(),
@@ -176,12 +178,11 @@ export async function requestResetAction(
     !(await withinLimit("reset-ip", await clientIp(), { max: 20, minutes: 60 }))
   )
     return { status: "error", message: TOO_MANY, values };
-  // Over the limit for one address nothing is sent, and it is not said.
-  if (await withinLimit("reset", email, { max: 3, minutes: 60 }))
-    await auth().api.requestPasswordReset({
-      body: { email, redirectTo: "/restablecer" },
-      headers: await headers(),
-    });
+  // The limit per address is in the email sender (src/auth/server.ts).
+  await auth().api.requestPasswordReset({
+    body: { email, redirectTo: "/restablecer" },
+    headers: await headers(),
+  });
   return {
     status: "ok",
     message:

@@ -62,6 +62,19 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Corregido
 
+- **Seguridad (auditoría del 22 de diciembre, ver `docs/seguridad.md`):**
+  - Entrar con Google ya no une una cuenta que ya tiene contraseña. Quien la tenga entra con ella; la página lo explica.
+  - Límite de intentos para entrar también por cuenta (50 por hora), venga de donde venga.
+  - Como mucho 3 correos por hora a una misma dirección para cambiar la contraseña o confirmar el correo, también por la dirección interna.
+  - Los límites ya no vuelven a cero a medianoche ni con la limpieza diaria.
+  - El enlace de "volver a donde estabas" tras entrar ya no puede llevar a otra web.
+  - Las versiones de prueba en Vercel tienen el registro cerrado, como producción, hasta que esté todo lo necesario.
+  - No se reserva online con el correo de una ficha que tiene el uso limitado.
+  - Como mucho 10 reservas al día con un mismo correo en todo Hueco.
+  - Un administrador que cambia la marca o el logo ya no puede deshacer el plazo de conservación que eligió el propietario.
+  - Una persona solo puede crear un negocio, aunque envíe el formulario dos veces a la vez.
+  - Una cita cancelada no vuelve a quedar confirmada si el cliente la cambiaba justo a la vez.
+  - El archivo de calendario (.ics) ya no deja colar líneas nuevas.
 - **Seguridad:** el límite de intentos para entrar, crear cuenta y recuperar la contraseña también se aplica si alguien llama directamente a la dirección interna de inicio de sesión, y se cuenta en la base de datos (antes, en la memoria de cada servidor).
 - Buscar `%` o `_` en clientes ya no devuelve resultados de más (se buscaban como comodines).
 - Cambiar de sección en el panel ya no se queda esperando a que lleguen los datos: aparece al momento un esqueleto de la página (aviso "Insight" de Next.js en desarrollo).

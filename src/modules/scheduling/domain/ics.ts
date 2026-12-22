@@ -21,7 +21,10 @@ const stamp = (date: Date) =>
 const escapeText = (value: string) =>
   value
     .replace(/\\/g, "\\\\")
-    .replace(/\r?\n/g, "\\n")
+    // Any line break, a lone CR too: some readers start a new line on it.
+    .replace(/\r\n|\r|\n/g, "\\n")
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: removing them
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
     .replace(/[,;]/g, (match) => `\\${match}`);
 
 /** Lines longer than 75 octets are folded, as the RFC asks. */

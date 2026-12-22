@@ -23,9 +23,14 @@ export function safeNext(
   fallback: string,
 ): string {
   const path = typeof value === "string" ? value : "";
-  return path.startsWith("/") &&
-    !path.startsWith("//") &&
-    !path.startsWith("/\\")
-    ? path
+  // Browsers drop tabs and line breaks, and read a backslash as "/", before
+  // they follow a link: "/<tab>/other.site" would leave the site.
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: that is the point
+  if (!path.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(path))
+    return fallback;
+  const base = "https://hueco.invalid";
+  const url = new URL(path, base);
+  return url.origin === base
+    ? `${url.pathname}${url.search}${url.hash}`
     : fallback;
 }

@@ -11,7 +11,11 @@ import type {
 import type { ActivityEntry } from "../domain/activity";
 import type { WeeklySchedule } from "../domain/availability";
 import type { BlockedRecord } from "../domain/blocking";
-import { type Booking, SlotUnavailableError } from "../domain/booking";
+import {
+  type Booking,
+  BookingStateError,
+  SlotUnavailableError,
+} from "../domain/booking";
 import type { ConsentEvent } from "../domain/consent";
 import {
   type Contact,
@@ -100,6 +104,8 @@ export function createInMemoryRepositories() {
     update: async (booking) => {
       const current = bookingRows.get(booking.id);
       if (current?.tenantId !== booking.tenantId) return;
+      if (current.status === "cancelled" && booking.status !== "cancelled")
+        throw new BookingStateError("not_confirmed");
       if (overlaps(booking)) throw new SlotUnavailableError();
       bookingRows.set(booking.id, booking);
     },

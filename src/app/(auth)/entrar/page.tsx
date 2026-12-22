@@ -40,11 +40,15 @@ async function SignIn({
           />
         </div>
       ) : null}
-      {error === "google" ? (
+      {error && !verificado ? (
         <div className="mb-4">
           <FormMessage
             status="error"
-            message="No hemos podido entrar con Google. Inténtalo de nuevo o usa tu correo."
+            message={
+              error === "account_not_linked"
+                ? "Ya tienes una cuenta con ese correo y contraseña. Entra con ella; si no la recuerdas, usa «He olvidado la contraseña»."
+                : "No hemos podido entrar con Google. Inténtalo de nuevo o usa tu correo."
+            }
           />
         </div>
       ) : null}

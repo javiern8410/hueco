@@ -210,3 +210,22 @@ test("the sign-in endpoint limits password guesses per address", async ({
   // Someone else, from another address, can still try.
   expect((await guess(ip((run % 200) + 50))).status()).not.toBe(429);
 });
+
+test("password guesses against one account run out from any address", async ({
+  request,
+  baseURL,
+}) => {
+  const email = `objetivo-${crypto.randomUUID()}@example.com`;
+  const guess = (n: number) =>
+    request.post("/api/auth/sign-in/email", {
+      headers: {
+        "x-real-ip": `198.51.${Math.floor(n / 250)}.${(n % 250) + 1}`,
+        origin: baseURL ?? "",
+      },
+      data: { email, password: "no-es-esta-1" },
+    });
+  const statuses: number[] = [];
+  for (let i = 0; i < 51; i++) statuses.push((await guess(i)).status());
+  expect(statuses.slice(0, 50)).not.toContain(429);
+  expect(statuses[50]).toBe(429);
+});

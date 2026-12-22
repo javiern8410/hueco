@@ -1,14 +1,14 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { env, signUpOpen } from "@/lib/env";
-import { authLimitStorage } from "./limits";
+import { authLimitStorage, withinLimit } from "./limits";
 
 // Identity is a generic subdomain: Better Auth owns users, sessions and
 // passwords. This folder is its adapter, like infrastructure/ in a module.
@@ -18,6 +18,13 @@ import { authLimitStorage } from "./limits";
 const withoutTokens = async <T extends object>(account: T) => ({
   data: { ...account, accessToken: null, refreshToken: null, idToken: null },
 });
+
+/** Sign-in attempts per account and hour, from anywhere. */
+export const SIGN_IN_PER_ACCOUNT = { max: 50, minutes: 60 };
+
+/** Reset and confirmation emails per address and hour. */
+const withinMailLimit = (email: string) =>
+  withinLimit("auth-mail", email.trim().toLowerCase(), { max: 3, minutes: 60 });
 
 /** Without an email provider (local development) nobody could confirm. */
 export const emailsOn = () => Boolean(process.env.RESEND_API_KEY);
@@ -39,9 +46,14 @@ function createAuth() {
     }),
     socialProviders: googleProvider(config),
     account: {
-      // A Google sign-in with the email of an existing account joins that
-      // account instead of failing. Google confirms the email it returns.
-      accountLinking: { enabled: true, trustedProviders: ["google"] },
+      // A Google sign-in never joins an account that already has a password:
+      // whoever chose that password may not own the mailbox, and joining
+      // would let them in afterwards. Those people enter with the password.
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google"],
+        disableImplicitLinking: true,
+      },
     },
     emailAndPassword: {
       enabled: true,
@@ -53,8 +65,11 @@ function createAuth() {
       requireEmailVerification: emailsOn(),
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 60 * 60,
-      sendResetPassword: ({ user, url }) =>
-        sendEmail({
+      sendResetPassword: async ({ user, url }) => {
+        // Per address, whichever way the request came: over it, nothing is
+        // sent and nothing is said.
+        if (!(await withinMailLimit(user.email))) return;
+        await sendEmail({
           to: user.email,
           subject: "Cambia tu contraseña de Hueco",
           lines: [
@@ -63,14 +78,16 @@ function createAuth() {
             "Si no has sido tú, no hagas nada: tu contraseña sigue igual.",
           ],
           link: { label: "Cambiar la contraseña", href: url },
-        }),
+        });
+      },
     },
     emailVerification: {
       sendOnSignUp: true,
       // Trying to enter unverified, with the right password, sends it again.
       sendOnSignIn: true,
-      sendVerificationEmail: ({ user, url }) =>
-        sendEmail({
+      sendVerificationEmail: async ({ user, url }) => {
+        if (!(await withinMailLimit(user.email))) return;
+        await sendEmail({
           to: user.email,
           subject: "Confirma tu correo para entrar en Hueco",
           lines: [
@@ -78,7 +95,8 @@ function createAuth() {
             "El enlace caduca en una hora. Si no has creado una cuenta, no hagas nada.",
           ],
           link: { label: "Confirmar mi correo", href: url },
-        }),
+        });
+      },
     },
     databaseHooks: {
       account: {
@@ -87,6 +105,18 @@ function createAuth() {
       },
     },
     hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // Per account as well as per visitor, so guesses from many addresses
+        // still run out. Our form and the endpoint both pass through here.
+        if (ctx.path !== "/sign-in/email") return;
+        const email = String(ctx.body?.email ?? "")
+          .trim()
+          .toLowerCase();
+        if (!(await withinLimit("sign-in-account", email, SIGN_IN_PER_ACCOUNT)))
+          throw new APIError("TOO_MANY_REQUESTS", {
+            message: "Too many attempts for this account",
+          });
+      }),
       after: createAuthMiddleware(async (ctx) => {
         // Coming back from Google, the session ends with the browser too.
         if (ctx.path !== "/sign-in/social") return;
@@ -116,8 +146,9 @@ function createAuth() {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
     },
-    // Per visitor address, in the database (see limits.ts). The same limits
-    // as our forms, so going to the endpoint directly gains nothing.
+    // Per visitor address, in the database (see limits.ts). The limits per
+    // account and per email address live in the hooks and the email senders
+    // above, so going to the endpoint directly gains nothing.
     rateLimit: {
       enabled: true,
       window: 60,

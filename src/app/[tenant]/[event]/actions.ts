@@ -8,6 +8,7 @@ import { tenantContext } from "@/lib/tenant-context";
 import {
   type BookingField,
   booking,
+  ContactRestrictedError,
   EventTypeUnavailableError,
   InvalidBookingError,
   SlotUnavailableError,
@@ -38,7 +39,7 @@ export async function bookAction(
     if (!tenant.legal) throw new EventTypeUnavailableError();
     // Nobody can fill a calendar or flood an inbox that is not theirs.
     const email = (values.email ?? "").trim().toLowerCase();
-    const [ipOk, emailOk] = await Promise.all([
+    const [ipOk, emailOk, inboxOk] = await Promise.all([
       withinLimit("book", `${tenant.id}|${await clientIp()}`, {
         max: 10,
         minutes: 60,
@@ -47,8 +48,10 @@ export async function bookAction(
         max: 5,
         minutes: 24 * 60,
       }),
+      // Across all businesses too: one inbox cannot be flooded from many.
+      withinLimit("book-inbox", inboxOf(email), { max: 10, minutes: 24 * 60 }),
     ]);
-    if (!ipOk || !emailOk)
+    if (!ipOk || !emailOk || !inboxOk)
       return {
         status: "error",
         message:
@@ -86,6 +89,14 @@ export async function bookAction(
         values,
       };
     }
+    if (error instanceof ContactRestrictedError) {
+      return {
+        status: "error",
+        message:
+          "No podemos tomar esta reserva online. Ponte en contacto con el negocio.",
+        values,
+      };
+    }
     if (
       error instanceof EventTypeUnavailableError ||
       error instanceof TenantNotFoundError
@@ -98,4 +109,12 @@ export async function bookAction(
     throw error;
   }
   redirect(`/reserva/${id}?t=${encodeURIComponent(token)}&nueva=1`);
+}
+
+/** The inbox an address reaches: "ana+x@" and, at Gmail, "a.na@" are Ana's. */
+function inboxOf(email: string): string {
+  const [local = "", domain = ""] = email.split("@");
+  const base = local.split("+")[0] ?? "";
+  const gmail = domain === "gmail.com" || domain === "googlemail.com";
+  return `${gmail ? base.replaceAll(".", "") : base}@${gmail ? "gmail.com" : domain}`;
 }

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { defaultSchedule } from "../domain/availability";
 import type { BlockedRecord } from "../domain/blocking";
-import { type Booking, SlotUnavailableError } from "../domain/booking";
+import {
+  type Booking,
+  BookingStateError,
+  SlotUnavailableError,
+} from "../domain/booking";
 import {
   type Contact,
   ContactEmailTakenError,
@@ -228,6 +232,17 @@ export function schedulingRepositoriesContract(
           "2027-01-04T09:00:00Z",
           "2027-01-04T09:30:00Z",
         ),
+      );
+      // A change read before the cancellation cannot bring it back.
+      await expect(
+        repos.bookings.update({
+          ...first,
+          startsAt: new Date("2027-01-04T10:00:00Z"),
+          endsAt: new Date("2027-01-04T10:30:00Z"),
+        }),
+      ).rejects.toBeInstanceOf(BookingStateError);
+      expect((await repos.bookings.findById(first.id))?.status).toBe(
+        "cancelled",
       );
     });
 

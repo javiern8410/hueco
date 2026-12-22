@@ -138,7 +138,8 @@ export const memberships = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.userId] }),
-    index("memberships_user_id_idx").on(table.userId),
+    // One business per user for now: also stops two onboardings at once.
+    uniqueIndex("memberships_user_id_key").on(table.userId),
   ],
 );
 

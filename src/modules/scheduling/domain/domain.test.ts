@@ -162,6 +162,28 @@ describe("ics", () => {
     expect(ics).toContain("LOCATION:Calle Mayor 1\\, Valencia");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });
+
+  it("keeps a business's text inside its own property", () => {
+    const ics = buildIcs({
+      uid: "b2@agenda",
+      start: new Date("2027-01-04T08:00:00Z"),
+      end: new Date("2027-01-04T08:30:00Z"),
+      summary: "Visita",
+      location: "Calle Mayor 1\rATTENDEE:mailto:x@example.com\u0007",
+      description: "Trae\r\nel informe\nfirmado",
+      organizerName: "Clínica Sol",
+      now: new Date("2027-01-01T00:00:00Z"),
+    });
+    const lines = ics.split("\r\n");
+    expect(lines.some((line) => line.startsWith("ATTENDEE"))).toBe(false);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: checking none is left
+    expect(ics).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/);
+    expect(ics).toContain(
+      "LOCATION:Calle Mayor 1\\nATTENDEE:mailto:x@example.com",
+    );
+    expect(ics).toContain("DESCRIPTION:Trae\\nel informe\\nfirmado");
+    expect(ics.replace(/\r\n/g, "")).not.toContain("\r");
+  });
 });
 
 describe("client changes and reminders", () => {

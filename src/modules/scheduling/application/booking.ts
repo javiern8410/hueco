@@ -21,6 +21,7 @@ import {
 import {
   type Contact,
   type ContactField,
+  ContactRestrictedError,
   NO_CONSENT,
   parseContactDetails,
 } from "../domain/contact";
@@ -287,6 +288,11 @@ export function makeBooking(deps: BookingDeps) {
       ) {
         throw new SlotUnavailableError();
       }
+
+      // A card whose use is limited (RGPD art. 18) is not touched or used
+      // until the business settles the request, as in the panel.
+      const known = await contacts.findByEmail(tenant.id, request.email);
+      if (known?.restrictedAt) throw new ContactRestrictedError();
 
       const contact = await contacts.upsertByEmail({
         id: deps.ids.next(),

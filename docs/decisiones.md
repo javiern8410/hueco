@@ -7,6 +7,43 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Arreglos de la auditoría de seguridad
+
+Informe completo en `docs/seguridad.md`.
+
+- **Decisión:** entrar con Google no une una cuenta que ya tiene contraseña (`disableImplicitLinking`). Quien se registró con correo y contraseña entra con ella.
+- **Motivo:** alguien podía registrarse con el correo de otra persona y elegir la contraseña. Si esa persona confirmaba el correo y luego entraba con Google, la contraseña del otro seguía sirviendo.
+- **Descartado:** borrar la contraseña al unir con Google. Era más cómodo para quien entra con Google, pero dejaba sin contraseña a quien sí la había elegido, sin avisarle.
+- **Quién:** desarrollo, dentro de "arregla los fallos de la auditoría".
+
+- **Decisión:** límite de intentos para entrar por cuenta: 50 por hora, venga de la dirección que venga. Sigue el de 10 cada 15 minutos por correo y dirección del visitante.
+- **Motivo:** quien prueba contraseñas desde muchas direcciones tenía 10 intentos nuevos con cada una.
+- **Riesgo aceptado:** quien conozca el correo de un negocio puede dejarlo sin entrar con contraseña hasta una hora. Lo puede seguir haciendo con Google o cambiando la contraseña.
+- **Quién:** desarrollo.
+
+- **Decisión:** como mucho 3 correos por hora a una dirección para cambiar la contraseña o confirmar el correo, contados al enviar, sea cual sea el camino.
+- **Motivo:** la dirección interna de Better Auth solo contaba por visitante.
+- **Quién:** desarrollo.
+
+- **Decisión:** los contadores de intentos cuentan también la huella del día anterior, y la limpieza diaria solo borra lo que tiene más de un día.
+- **Motivo:** a medianoche (UTC) y a las 03:15 todos los límites volvían a cero.
+- **Quién:** desarrollo.
+
+- **Decisión:** el registro se abre solo fuera de Vercel (en local y en las pruebas) o cuando no falta nada para el lanzamiento, también en las versiones de prueba de Vercel.
+- **Motivo:** una versión de prueba pública dejaba registrarse sin confirmar el correo.
+- **Quién:** desarrollo.
+
+- **Decisión:** si la ficha de un correo tiene el uso limitado (RGPD art. 18), la reserva online se rechaza y se pide contactar con el negocio.
+- **Motivo:** el panel ya lo impedía; la reserva online seguía usando la ficha.
+- **Descartado:** reservar sin unir la cita a la ficha. Seguía tratando los datos de alguien que había pedido limitarlos.
+- **Quién:** desarrollo.
+
+- **Decisión:** un índice único en `memberships(user_id)`: una persona, un negocio. Cambiar esto será parte de "equipos".
+- **Motivo:** dos envíos a la vez del alta creaban dos negocios.
+- **Quién:** desarrollo.
+
+- **Pendiente de decidir con Javier:** el registro de quién elimina una ficha o exporta todo el negocio necesita una tabla de actividad del negocio, porque hoy el registro va unido a cada ficha y se borra con ella.
+
 ### Límites de intentos de la librería de cuentas, en la base de datos
 
 - **Decisión:** las direcciones internas de Better Auth (/api/auth) cuentan los intentos en nuestra tabla `attempts` (huella con clave que cambia cada día, como los formularios) y por dirección del visitante: entrar, 10 cada 15 minutos; crear cuenta, 30 por hora; pedir el cambio de contraseña o un correo de confirmación, 5 por hora.

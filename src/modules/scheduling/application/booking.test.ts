@@ -4,6 +4,7 @@ import {
   BookingStateError,
   SlotUnavailableError,
 } from "../domain/booking";
+import { ContactRestrictedError } from "../domain/contact";
 import { createInMemoryRepositories } from "../infrastructure/in-memory-repositories";
 import {
   EventTypeUnavailableError,
@@ -148,6 +149,34 @@ describe("booking flow", () => {
       await ctx.repos.activity.listByContact(tenant.id, contactId, 10)
     ).find((e) => e.action === "booking_cancelled");
     expect(cancelled?.actor?.name).toBe("Javi");
+  });
+
+  it("does not book online for a card whose use is limited", async () => {
+    await ctx.repos.contacts.upsertByEmail({
+      id: "c-limited",
+      tenantId: tenant.id,
+      email: "limitada@example.com",
+      name: "Limitada",
+      phone: null,
+      notes: null,
+      tags: [],
+      marketingConsent: { given: false, at: null, source: null },
+      restrictedAt: now,
+      createdAt: now,
+    } as never);
+    await expect(
+      ctx.booking.book(
+        tenant,
+        "visita",
+        request("2027-01-04T08:00:00.000Z", "limitada@example.com"),
+      ),
+    ).rejects.toBeInstanceOf(ContactRestrictedError);
+    expect(ctx.notifier.bookingCreated).not.toHaveBeenCalled();
+    const card = await ctx.repos.contacts.findByEmail(
+      tenant.id,
+      "limitada@example.com",
+    );
+    expect(card?.phone).toBeNull();
   });
 
   it("refuses a taken slot, a slot outside hours and inactive services", async () => {

@@ -115,7 +115,15 @@ export const drizzleTenantRepository: TenantRepository = {
   },
 
   async update(tenant) {
-    const { id, createdAt: _createdAt, legal: _legal, ...values } = tenant;
+    // Legal data and retention are the owner's, and only saveLegal writes
+    // them: a save from a stale copy must not undo the owner's choice.
+    const {
+      id,
+      createdAt: _createdAt,
+      legal: _legal,
+      retentionMonths: _retentionMonths,
+      ...values
+    } = tenant;
     await db().update(tenants).set(values).where(eq(tenants.id, id));
   },
 

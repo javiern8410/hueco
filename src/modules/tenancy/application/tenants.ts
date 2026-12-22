@@ -71,7 +71,14 @@ export function makeTenants(deps: {
         retentionMonths: DEFAULT_RETENTION_MONTHS,
         createdAt: now,
       };
-      await tenants.createWithOwner(tenant, userId, now);
+      try {
+        await tenants.createWithOwner(tenant, userId, now);
+      } catch (error) {
+        // Two requests at once: the database lets only one through.
+        if (await tenants.findMembershipByUser(userId))
+          throw new AlreadyMemberError();
+        throw error;
+      }
       return tenant;
     },
 

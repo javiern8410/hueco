@@ -25,7 +25,7 @@ Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemo
 | Datos bloqueados: lo que se borra o se corrige                                     | Copia cifrada, con clave fuera de la base de datos | **Nadie desde el panel**                    |
 | Datos legales del negocio                                                          | Negocio                                            | Públicos en su página de reservas           |
 | Cuenta: nombre, correo, contraseña (hash) y sesiones con IP y navegador            | Tablas de acceso                                   | Nadie desde el panel                        |
-| Intentos: códigos HMAC de IP y correo, para frenar abusos                          | `attempts`                                         | Nadie                                       |
+| Intentos: códigos HMAC de IP y correo, para frenar abusos (también por cuenta)     | `attempts`                                         | Nadie                                       |
 
 No se guardan los tokens de Google. En los campos libres se pide no escribir datos de salud.
 
@@ -67,7 +67,7 @@ Confirmar el correo, cambiar la contraseña y copia del contrato. Solo a la pers
 | Datos bloqueados                       | 3 años; después se destruyen, también la cita que quedaba sin datos                                                                               |
 | Enlace de la cita                      | 30 días desde la cita                                                                                                                             |
 | Sesión                                 | Se cierra con el navegador; 30 días si se marca "Mantener la sesión iniciada"                                                                     |
-| Sesiones y códigos caducados, intentos | Limpieza diaria                                                                                                                                   |
+| Sesiones y códigos caducados, intentos | Limpieza diaria; los intentos, cuando tienen más de un día                                                                                        |
 
 Lo aplica cada noche `/api/cron/privacy`, que exige `CRON_SECRET`. El panel avisa de cuántos clientes cumplen el plazo en 30 días.
 
@@ -92,11 +92,12 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 
 - **Separación entre negocios:** cada consulta filtra por negocio y los tests lo comprueban en memoria y en Postgres.
 - **Acceso al panel:** cada página y acción comprueba la sesión y el contrato (`e2e/panel-access.spec.ts`, `e2e/legal.spec.ts`).
-- **Cuentas:** correo confirmado antes de entrar, recuperación que no revela si el correo existe y que cierra las sesiones abiertas, y límites de intentos.
-- **Reservas:** 10 por hora e IP en cada negocio y 5 al día por correo. Reservar con el correo de otro no cambia su ficha.
+- **Cuentas:** correo confirmado antes de entrar, recuperación que no revela si el correo existe y que cierra las sesiones abiertas, y límites de intentos por visitante y por cuenta (50 por hora). Como mucho 3 correos de cambio de contraseña o de confirmación por hora a una dirección. Entrar con Google no une una cuenta que ya tiene contraseña.
+- **Reservas:** 10 por hora e IP en cada negocio, 5 al día por correo en cada negocio y 10 al día por buzón en todo Hueco (`ana+x@` o, en Gmail, `a.na@` cuentan como `ana@`). Reservar con el correo de otro no cambia su ficha. Si la ficha de ese correo tiene el uso limitado, no se reserva online: se pide contactar con el negocio.
 - **Permisos:** exportar, fusionar, eliminar y limitar, solo propietarios y administradores. El contrato, solo el propietario.
 - **Cookies:** solo la de sesión. Las páginas de reserva no usan ninguna. Sin analítica ni recursos de terceros: el logo se sube a Hueco.
-- **Producción cerrada por defecto:** el registro no se abre hasta que estén los datos del titular, el correo, `BLOCKED_DATA_KEY` y `CRON_SECRET` (`missingForLaunch`).
+- **Producción cerrada por defecto:** en Vercel (producción y versiones de prueba) el registro no se abre hasta que estén los datos del titular, el correo, `BLOCKED_DATA_KEY` y `CRON_SECRET` (`missingForLaunch`).
+- **Auditoría de seguridad:** resultados y arreglos en `docs/seguridad.md`.
 
 ## 7. Pendiente
 

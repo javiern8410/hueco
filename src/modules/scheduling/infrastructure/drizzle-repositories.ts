@@ -40,7 +40,11 @@ import type {
   ScheduleRepository,
 } from "../application/ports";
 import type { ActivityEntry } from "../domain/activity";
-import { type Booking, SlotUnavailableError } from "../domain/booking";
+import {
+  type Booking,
+  BookingStateError,
+  SlotUnavailableError,
+} from "../domain/booking";
 import {
   type Contact,
   ContactEmailTakenError,
@@ -238,7 +242,7 @@ export const drizzleBookingRepository: BookingRepository = {
   },
   async update(booking) {
     try {
-      await db()
+      const changed = await db()
         .update(bookings)
         .set({
           status: booking.status,
@@ -252,8 +256,27 @@ export const drizzleBookingRepository: BookingRepository = {
           and(
             eq(bookings.tenantId, booking.tenantId),
             eq(bookings.id, booking.id),
+            // A cancellation is final: a change read before it must not
+            // bring the booking back.
+            booking.status === "cancelled"
+              ? undefined
+              : ne(bookings.status, "cancelled"),
           ),
-        );
+        )
+        .returning({ id: bookings.id });
+      if (changed.length === 0 && booking.status !== "cancelled") {
+        const [row] = await db()
+          .select({ status: bookings.status })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.tenantId, booking.tenantId),
+              eq(bookings.id, booking.id),
+            ),
+          );
+        if (row?.status === "cancelled")
+          throw new BookingStateError("not_confirmed");
+      }
     } catch (error) {
       if (isOverlap(error)) throw new SlotUnavailableError();
       throw error;

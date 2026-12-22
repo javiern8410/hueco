@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.int.test.ts"],
     environment: "node",
+    // One file at a time: the local database (PGlite) has one connection.
+    fileParallelism: false,
   },
 });

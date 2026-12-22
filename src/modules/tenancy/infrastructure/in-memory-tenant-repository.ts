@@ -20,6 +20,9 @@ export function createInMemoryTenantRepository(
       if ([...tenants.values()].some((t) => t.slug === tenant.slug)) {
         throw new Error("duplicate slug");
       }
+      if (members.some((m) => m.userId === ownerUserId)) {
+        throw new Error("duplicate member");
+      }
       tenants.set(tenant.id, tenant);
       members.push({
         tenantId: tenant.id,
@@ -47,8 +50,12 @@ export function createInMemoryTenantRepository(
       return userList.find((u) => u.id === owner?.userId)?.email ?? null;
     },
     async update(tenant) {
-      const legal = tenants.get(tenant.id)?.legal ?? null;
-      tenants.set(tenant.id, { ...tenant, legal });
+      const saved = tenants.get(tenant.id);
+      tenants.set(tenant.id, {
+        ...tenant,
+        legal: saved?.legal ?? null,
+        retentionMonths: saved?.retentionMonths ?? tenant.retentionMonths,
+      });
     },
     async saveLegal(tenant, change) {
       tenants.set(tenant.id, tenant);

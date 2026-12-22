@@ -79,6 +79,15 @@ export function missingForLaunch(config: Env = env()): string[] {
   ).filter((key) => !config[key]);
 }
 
-/** Sign-ups stay closed in production until nothing is missing. */
+/**
+ * Sign-ups stay closed on every Vercel deployment (production and previews)
+ * until nothing is missing. Only off Vercel (your computer, the tests) are
+ * they always open.
+ */
 export const signUpOpen = () =>
-  process.env.VERCEL_ENV !== "production" || missingForLaunch().length === 0;
+  signUpOpenOn(process.env.VERCEL_ENV, () => missingForLaunch());
+
+export const signUpOpenOn = (
+  vercelEnv: string | undefined,
+  missing: () => string[],
+) => !vercelEnv || missing().length === 0;

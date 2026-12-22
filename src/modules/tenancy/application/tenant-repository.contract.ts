@@ -54,6 +54,16 @@ export function tenantRepositoryContract(
       expect(members[0]).toMatchObject({ userId, email, role: "owner" });
     });
 
+    it("lets a user own one business only, even when two requests race", async () => {
+      const { repository, createUser } = await setup();
+      const userId = await createUser(`${unique()}@example.com`);
+      const results = await Promise.allSettled([
+        repository.createWithOwner(tenant(), userId, new Date()),
+        repository.createWithOwner(tenant(), userId, new Date()),
+      ]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    });
+
     it("returns nothing for unknown slugs and users", async () => {
       const { repository } = await setup();
       expect(await repository.findBySlug(`nope-${unique()}`)).toBeNull();
@@ -103,8 +113,15 @@ export function tenantRepositoryContract(
       const saved = await repository.findById(value.id);
       expect(saved).toEqual({ ...value, legal, retentionMonths: 24 });
       if (saved)
-        await repository.update({ ...saved, name: "Sol", legal: null });
-      expect((await repository.findById(value.id))?.legal).toEqual(legal);
+        await repository.update({
+          ...saved,
+          name: "Sol",
+          legal: null,
+          retentionMonths: 6,
+        });
+      const after = await repository.findById(value.id);
+      expect(after?.legal).toEqual(legal);
+      expect(after?.retentionMonths).toBe(24);
       expect((await repository.listAll()).some((t) => t.id === value.id)).toBe(
         true,
       );
