@@ -1,6 +1,10 @@
 import type { ActivityAction, Actor } from "../domain/activity";
 import { addMonths, type BlockReason, dropsText } from "../domain/blocking";
 import {
+  BUSINESS_ACTIVITY_YEARS,
+  type BusinessAction,
+} from "../domain/business-activity";
+import {
   type Contact,
   type ContactDetails,
   ContactEmailTakenError,
@@ -20,6 +24,7 @@ import type {
   ActivityRepository,
   BlockedDataRepository,
   BookingRepository,
+  BusinessActivityRepository,
   Clock,
   ConsentRepository,
   ContactRepository,
@@ -50,6 +55,7 @@ export function makeContacts(deps: {
   contacts: ContactRepository;
   bookings: BookingRepository;
   activity: ActivityRepository;
+  businessActivity: BusinessActivityRepository;
   consents: ConsentRepository;
   blocked: BlockedDataRepository;
   sealer: Sealer;
@@ -70,6 +76,22 @@ export function makeContacts(deps: {
     ]);
     return { contact, bookings: history, activity: log, consent };
   }
+
+  /** The business's own log: who erased or exported, never whose data. */
+  const logBusiness = (
+    tenantId: string,
+    actor: Actor | null,
+    action: BusinessAction,
+    detail: string | null = null,
+  ) =>
+    deps.businessActivity.record({
+      id: ids.next(),
+      tenantId,
+      actor,
+      action,
+      detail,
+      createdAt: clock.now(),
+    });
 
   const eraseAndBlock = async (contact: Contact, reason: BlockReason) =>
     contacts.erase(
@@ -353,13 +375,14 @@ export function makeContacts(deps: {
      * cancelled first. `typedName` must match the client's name. A sealed copy
      * stays blocked until its destruction date (LOPDGDD art. 32).
      */
-    async erase(tenantId: string, id: string, typedName: string) {
+    async erase(tenantId: string, id: string, typedName: string, actor: Actor) {
       const contact = await found(tenantId, id);
       if (!confirmsErasure(typedName, contact.name))
         throw new ErasureNotConfirmedError();
       const pending = await pendingOf(tenantId, id);
       if (pending > 0) throw new ContactHasPendingBookingsError(pending);
       await eraseAndBlock(contact, "erasure");
+      await logBusiness(tenantId, actor, "client_erased");
     },
 
     /** Erases the clients with no bookings for longer than the business keeps. */
@@ -370,6 +393,13 @@ export function makeContacts(deps: {
         500,
       );
       for (const contact of inactive) await eraseAndBlock(contact, "retention");
+      if (inactive.length > 0)
+        await logBusiness(
+          tenantId,
+          null,
+          "clients_erased_by_retention",
+          String(inactive.length),
+        );
       return inactive.length;
     },
 
@@ -383,6 +413,28 @@ export function makeContacts(deps: {
       );
       return list.length;
     },
+
+    /** A full export is a bulk copy of personal data: it goes in the log. */
+    recordExport: (
+      tenantId: string,
+      actor: Actor,
+      what: "clients" | "business",
+    ) =>
+      logBusiness(
+        tenantId,
+        actor,
+        what === "clients" ? "clients_exported" : "business_exported",
+      ),
+
+    /** What was erased or exported, and by whom. Newest first. */
+    businessLog: (tenantId: string, limit = 50) =>
+      deps.businessActivity.listByTenant(tenantId, limit),
+
+    /** Deletes business log entries past their three years. */
+    purgeBusinessLog: () =>
+      deps.businessActivity.deleteBefore(
+        addMonths(clock.now(), -12 * BUSINESS_ACTIVITY_YEARS),
+      ),
 
     blockedCount: (tenantId: string) => deps.blocked.count(tenantId),
 

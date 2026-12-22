@@ -5,8 +5,8 @@ import { tenants } from "@/modules/tenancy";
 
 /**
  * Daily clean-up (vercel.json): erases clients past the period their business
- * chose, destroys blocked data after its three years and deletes expired
- * sessions, codes and limits. Logs figures only.
+ * chose, destroys blocked data and the business log after their three years
+ * and deletes expired sessions, codes and limits. Logs figures only.
  */
 export async function GET(request: Request) {
   if (!cronAuthorized(request))
@@ -29,6 +29,7 @@ export async function GET(request: Request) {
     }
   }
   const destroyed = await contacts.destroyExpiredBlocked();
+  await contacts.purgeBusinessLog();
   await deleteExpired();
   const result = { erased, destroyed, failed };
   console.info("[privacy] clean-up", result);

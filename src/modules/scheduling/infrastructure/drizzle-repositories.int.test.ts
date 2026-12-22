@@ -5,6 +5,7 @@ import {
   drizzleActivityRepository,
   drizzleBlockedDataRepository,
   drizzleBookingRepository,
+  drizzleBusinessActivityRepository,
   drizzleConsentRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
@@ -18,6 +19,7 @@ schedulingRepositoriesContract("drizzle/postgres", async () => ({
   bookings: drizzleBookingRepository,
   contacts: drizzleContactRepository,
   activity: drizzleActivityRepository,
+  businessActivity: drizzleBusinessActivityRepository,
   consents: drizzleConsentRepository,
   blocked: drizzleBlockedDataRepository,
   async createTenant() {

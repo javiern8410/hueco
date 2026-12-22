@@ -410,4 +410,8 @@ test("the team records consent, merges a duplicate card and erases a client", as
   await expect(page.getByRole("table")).toHaveCount(0);
   await page.goto("/panel/ajustes/legal");
   await expect(visible(/Ahora hay \d+ registros/)).toBeVisible();
+  // The business log says who erased, but not whom.
+  const log = page.getByRole("region", { name: "Registro del negocio" });
+  await expect(log.getByText("Eliminó la ficha de un cliente")).toBeVisible();
+  await expect(log).not.toContainText("Nuria");
 });

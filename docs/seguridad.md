@@ -27,7 +27,7 @@ En total, unos 60 agentes. Ninguno ejecutó el código de Hueco: todo es lectura
 
 ### Resultado
 
-18 hallazgos confirmados: ninguno crítico ni alto, 4 medios y 14 bajos. Se han arreglado 15. Quedan 3 bajos, que necesitan una decisión.
+18 hallazgos confirmados: ninguno crítico ni alto, 4 medios y 14 bajos. Están todos arreglados: 15 el 22 de diciembre y los 3 últimos ese mismo día, tras la decisión de Javier.
 
 | #   | Hallazgo                                                                                                                                                              | Gravedad | Estado                                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
@@ -46,16 +46,16 @@ En total, unos 60 agentes. Ninguno ejecutó el código de Hueco: todo es lectura
 | 13  | El archivo de calendario (.ics) dejaba colar una línea nueva con un retorno de carro suelto                                                                           | Baja     | Arreglado                                                           |
 | 14  | Si el cliente cambiaba la hora justo cuando el negocio cancelaba la cita, la cita volvía a quedar confirmada                                                          | Baja     | Arreglado: una cancelación ya no se deshace                         |
 | 15  | Lo mismo que el 1, encontrado por otro camino                                                                                                                         | Media    | Arreglado con el 1                                                  |
-| 16  | Cualquiera puede reservar con un correo ajeno y poner hasta 100 caracteres suyos (el nombre) en el correo de confirmación                                             | Baja     | Pendiente. Ahora lo frena el límite por buzón del 8                 |
-| 17  | Eliminar una ficha no deja constancia de quién lo hizo y borra su registro de actividad                                                                               | Baja     | Pendiente                                                           |
-| 18  | Exportar todos los datos del negocio no queda en el registro de actividad                                                                                             | Baja     | Pendiente                                                           |
+| 16  | Cualquiera puede reservar con un correo ajeno y poner hasta 100 caracteres suyos (el nombre) en el correo de confirmación                                             | Baja     | Arreglado: el saludo no lleva el nombre en las reservas online      |
+| 17  | Eliminar una ficha no deja constancia de quién lo hizo y borra su registro de actividad                                                                               | Baja     | Arreglado: registro del negocio aparte (migración `0009`)           |
+| 18  | Exportar todos los datos del negocio no queda en el registro de actividad                                                                                             | Baja     | Arreglado: registro del negocio aparte (migración `0009`)           |
 
 El 4 y el 15 tienen la misma causa que el 3 y el 1: el mismo arreglo cubre los dos.
 
-**Pendientes, para decidir con Javier:**
+**Los tres últimos:**
 
-- 16: saludar sin el nombre en los correos a direcciones sin confirmar, o quitar del nombre las direcciones web. Cambia cómo se ve el correo.
-- 17 y 18: hace falta un registro de actividad del negocio, separado de cada ficha, porque el actual se borra con la ficha. Es una tabla nueva (con `tenant_id`) y su caso de aislamiento.
+- 16: en las reservas online el saludo es "Hola:", sin el nombre que escribió quien reservó.
+- 17 y 18: un registro del negocio (`business_activity`), aparte del de cada ficha, anota quién elimina una ficha o exporta la lista o todo el negocio, y cuántas borra la limpieza automática. No guarda datos del cliente, dura 3 años y se ve en "Datos legales y privacidad".
 
 ### Lo que hay que comprobar fuera del código
 
@@ -80,6 +80,8 @@ Entre otros: los enlaces de la cita y del consentimiento (192 bits aleatorios, c
 - `src/modules/scheduling/application/booking.test.ts`: no se reserva online con una ficha limitada, y su ficha no cambia.
 - `src/modules/scheduling/domain/domain.test.ts`: el .ics no deja colar propiedades.
 - Contrato de repositorios (en memoria y en Postgres): una persona, un negocio, aunque lleguen dos altas a la vez; guardar la marca no cambia la conservación; una cita cancelada no vuelve.
+- `email-booking-notifier.test.ts`: ningún correo al cliente de una reserva online lleva el texto del nombre.
+- `contacts.test.ts` y el contrato de repositorios: el registro del negocio anota eliminaciones, exportaciones y la limpieza, sin datos del cliente, separado por negocio, y se borra a los 3 años.
 - `e2e/legal.spec.ts`: 50 intentos contra una cuenta desde 50 direcciones distintas, y el siguiente se rechaza.
 
 Los datos de trabajo de la auditoría (respuestas de cada agente e informe en inglés) están fuera del repositorio, en `~/security-audit-skill/hueco/run-1/` del PC de Javier.

@@ -1,5 +1,6 @@
 import { requireMembership } from "@/auth/session";
 import { toCsv } from "@/lib/csv";
+import { actorOf } from "@/lib/panel-context";
 import { contacts, zonedParts } from "@/modules/scheduling";
 import { canManage } from "@/modules/tenancy";
 
@@ -14,7 +15,7 @@ function localDateTime(date: Date | null, timeZone: string): string {
 
 /** Every client of the business as CSV (portability, backups, Excel). */
 export async function GET() {
-  const { membership } = await requireMembership();
+  const { user, membership } = await requireMembership();
   // A full export is a bulk copy of personal data: owners and admins only.
   if (!canManage(membership.role)) {
     return new Response("No tienes permiso para exportar clientes.", {
@@ -23,6 +24,7 @@ export async function GET() {
   }
   const { id, timeZone, slug } = membership.tenant;
   const list = await contacts.exportAll(id);
+  await contacts.recordExport(id, actorOf(user), "clients");
   const csv = toCsv([
     [
       "Nombre",

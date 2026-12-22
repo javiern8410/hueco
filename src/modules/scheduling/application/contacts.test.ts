@@ -16,6 +16,8 @@ import { makeConsent } from "./consent";
 import { makeContacts } from "./contacts";
 import type { BookingNotifier, TenantContext } from "./ports";
 
+const staff = { userId: "u1", name: "Lucía" };
+
 function setup() {
   const repos = createInMemoryRepositories();
   let n = 0;
@@ -256,7 +258,7 @@ describe("contacts (CRM)", () => {
       contact: { id, name: "Carmen" },
     });
     await repos.bookings.create(bookingOf(id, "2026-12-01T09:00:00Z"));
-    await contacts.erase("t1", id, "Carmen Ruiz");
+    await contacts.erase("t1", id, "Carmen Ruiz", staff);
     const [, erased] = repos.blockedRows;
     expect(erased.destroyAt).toEqual(new Date("2029-12-19T12:00:00Z"));
     expect(erased.payload).toContain("Prefiere tardes");
@@ -285,6 +287,37 @@ describe("contacts (CRM)", () => {
     expect(await contacts.get("t1", active)).toBeTruthy();
     expect(await contacts.get("t2", foreign)).toBeTruthy();
     expect(repos.blockedRows[0].reason).toBe("retention");
+  });
+
+  it("logs erasures and exports for the business, without the client's data", async () => {
+    const { contacts, repos, clock } = setup();
+    const id = await contacts.create(
+      "t1",
+      details({ name: "Carmen", email: "carmen@example.com" }),
+    );
+    await contacts.create("t1", details({ name: "Quieta" }));
+    await contacts.erase("t1", id, "Carmen", staff);
+    clock.current = new Date(clock.current.getTime() + 60_000);
+    await contacts.recordExport("t1", staff, "business");
+    clock.current = new Date("2030-01-01T12:00:00Z");
+    expect(await contacts.applyRetention("t1", 12)).toBe(1);
+    expect(await contacts.applyRetention("t1", 12)).toBe(0);
+
+    const log = await contacts.businessLog("t1");
+    expect(log.map((e) => e.action)).toEqual([
+      "clients_erased_by_retention",
+      "business_exported",
+      "client_erased",
+    ]);
+    expect(log[0]).toMatchObject({ actor: null, detail: "1" });
+    expect(log[2].actor).toEqual(staff);
+    expect(JSON.stringify(log)).not.toMatch(/Carmen|carmen@|Quieta/);
+    expect(await contacts.businessLog("t2")).toEqual([]);
+    expect(await repos.businessActivity.listByTenant("t1", 10)).toHaveLength(3);
+
+    clock.current = new Date("2033-01-01T12:00:00Z");
+    expect(await contacts.purgeBusinessLog()).toBe(2);
+    expect(await contacts.businessLog("t1")).toHaveLength(1);
   });
 
   it("keeps but does not use a card whose use is limited", async () => {
@@ -369,19 +402,21 @@ describe("contacts (CRM)", () => {
     await repos.bookings.create(past);
     await repos.bookings.create(upcoming);
 
-    await expect(contacts.erase("t1", id, "Luis")).rejects.toThrow(
+    await expect(contacts.erase("t1", id, "Luis", staff)).rejects.toThrow(
       ErasureNotConfirmedError,
     );
-    const blocked = await contacts.erase("t1", id, " carmen ").catch((e) => e);
+    const blocked = await contacts
+      .erase("t1", id, " carmen ", staff)
+      .catch((e) => e);
     expect(blocked).toBeInstanceOf(ContactHasPendingBookingsError);
     expect(blocked.pending).toBe(1);
     expect(await contacts.pendingBookings("t1", id)).toBe(1);
 
     await repos.bookings.update({ ...upcoming, status: "cancelled" });
-    await expect(contacts.erase("t2", id, "Carmen")).rejects.toThrow(
+    await expect(contacts.erase("t2", id, "Carmen", staff)).rejects.toThrow(
       ContactNotFoundError,
     );
-    await contacts.erase("t1", id, "Carmen");
+    await contacts.erase("t1", id, "Carmen", staff);
     await expect(contacts.get("t1", id)).rejects.toThrow(ContactNotFoundError);
     const kept = await repos.bookings.findById(past.id);
     expect(kept).toMatchObject({

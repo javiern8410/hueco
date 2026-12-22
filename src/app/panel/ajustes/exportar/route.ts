@@ -1,13 +1,14 @@
 import { requireMembership } from "@/auth/session";
 import { exportable } from "@/lib/client-data";
 import { download } from "@/lib/download";
+import { actorOf } from "@/lib/panel-context";
 import { tenantContext } from "@/lib/tenant-context";
 import { availability, contacts, eventTypes } from "@/modules/scheduling";
 import { canManage, tenants } from "@/modules/tenancy";
 
 /** Everything the business has here, to take it elsewhere (RGPD art. 28.3.g). */
 export async function GET() {
-  const { membership } = await requireMembership();
+  const { user, membership } = await requireMembership();
   const { tenant, role } = membership;
   if (!canManage(role))
     return new Response("No tienes permiso para exportar el negocio.", {
@@ -19,6 +20,7 @@ export async function GET() {
     contacts.allData(tenant.id),
     tenants.members(tenant.id),
   ]);
+  await contacts.recordExport(tenant.id, actorOf(user), "business");
   const body = {
     formato: "hueco-1",
     exportado: new Date(),

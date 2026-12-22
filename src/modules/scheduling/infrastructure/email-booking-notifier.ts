@@ -10,6 +10,20 @@ export interface NotifierConfig {
   send: (message: EmailMessage) => Promise<void>;
 }
 
+/**
+ * Whoever books online types the name, and nobody has confirmed the address:
+ * their words do not go into an email from us. A name the business typed in
+ * the panel does.
+ */
+export function greeting(booking: {
+  source: string;
+  attendee: { name: string };
+}): string {
+  return booking.source === "panel"
+    ? `Hola, ${booking.attendee.name}:`
+    : "Hola:";
+}
+
 export function manageUrl(appUrl: string, bookingId: string, token: string) {
   return `${appUrl.replace(/\/$/, "")}/reserva/${bookingId}?t=${encodeURIComponent(token)}`;
 }
@@ -47,7 +61,7 @@ export function createEmailBookingNotifier(
             subject: `Cita confirmada con ${tenant.name}`,
             replyTo: tenant.notifyEmail ?? undefined,
             lines: [
-              `Hola, ${booking.attendee.name}:`,
+              greeting(booking),
               `Tu cita con ${tenant.name} está confirmada.`,
               `${eventType.title}: ${when} (${timeZoneLabel(booking.attendeeTimeZone, booking.startsAt)}).`,
               ...(where ? [`Lugar: ${where}`] : []),
@@ -97,7 +111,7 @@ export function createEmailBookingNotifier(
             to: booking.attendee.email,
             subject: `Cita cancelada con ${tenant.name}`,
             lines: [
-              `Hola, ${booking.attendee.name}:`,
+              greeting(booking),
               `La cita del ${formatRange(booking.startsAt, booking.endsAt, booking.attendeeTimeZone)} se ha cancelado.`,
               // Only what the business explains; not the client's own words back.
               ...(tenant.actor && booking.cancelReason
@@ -146,7 +160,7 @@ export function createEmailBookingNotifier(
             subject: `Cita cambiada con ${tenant.name}`,
             replyTo: tenant.notifyEmail ?? undefined,
             lines: [
-              `Hola, ${booking.attendee.name}:`,
+              greeting(booking),
               byClient
                 ? `Has cambiado la hora de tu cita con ${tenant.name}.`
                 : `${tenant.name} ha cambiado la hora de tu cita.`,
@@ -205,7 +219,7 @@ export function createEmailBookingNotifier(
         subject: `Recordatorio: tu cita de mañana con ${tenant.name}`,
         replyTo: tenant.notifyEmail ?? undefined,
         lines: [
-          `Hola, ${booking.attendee.name}:`,
+          greeting(booking),
           `Te recordamos tu cita con ${tenant.name}.`,
           `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
           ...(where ? [`Lugar: ${where}`] : []),

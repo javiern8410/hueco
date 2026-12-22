@@ -22,6 +22,7 @@ Aquí está todo junto: qué datos tratamos, qué enviamos y a quién, qué hemo
 | "¿Algo que debamos saber?", nota interna y motivo de cancelación                   | Cita                                               | Todo el equipo; **no van en ningún correo** |
 | Permiso comercial: texto aceptado, correo, fechas de petición, confirmación y baja | Historial de permisos                              | El equipo ve el estado en la ficha          |
 | Actividad: quién hizo qué y cuándo, sin valores ni textos                          | Ficha                                              | Todo el equipo                              |
+| Registro del negocio: quién eliminó fichas o exportó todo, sin datos de clientes   | Negocio                                            | Propietarios y administradores              |
 | Datos bloqueados: lo que se borra o se corrige                                     | Copia cifrada, con clave fuera de la base de datos | **Nadie desde el panel**                    |
 | Datos legales del negocio                                                          | Negocio                                            | Públicos en su página de reservas           |
 | Cuenta: nombre, correo, contraseña (hash) y sesiones con IP y navegador            | Tablas de acceso                                   | Nadie desde el panel                        |
@@ -43,7 +44,7 @@ No se guardan los tokens de Google. En los campos libres se pide no escribir dat
 | "No vino", notas, fusionar, eliminar, ocultar un servicio | Nunca                                                                  | Nunca      |
 
 - **Al negocio:** servicio, fecha, hora y enlace al panel. Sin nombre ni datos del cliente.
-- **Al cliente:** el servicio va en el cuerpo, no en el asunto. Sin notas ni motivos. Lleva quién es el negocio y su página de privacidad.
+- **Al cliente:** el servicio va en el cuerpo, no en el asunto. Sin notas ni motivos. Si reservó online, el saludo no lleva el nombre que escribió: nadie ha confirmado ese correo. Si la cita la creó el equipo, sí. Lleva quién es el negocio y su página de privacidad.
 - Son parte del servicio (RGPD art. 6.1.b): no dependen del permiso comercial ni pueden llevar publicidad. El recordatorio tampoco.
 - Sin clave de Resend no se envía nada. En la consola solo se anotan el identificador de la cita y el servicio.
 
@@ -65,6 +66,7 @@ Confirmar el correo, cambiar la contraseña y copia del contrato. Solo a la pers
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clientes                               | 12, 24 o 36 meses desde la última cita (o el alta de la ficha), según elija el negocio. No se aplica si hay citas próximas o el uso está limitado |
 | Datos bloqueados                       | 3 años; después se destruyen, también la cita que quedaba sin datos                                                                               |
+| Registro del negocio                   | 3 años                                                                                                                                            |
 | Enlace de la cita                      | 30 días desde la cita                                                                                                                             |
 | Sesión                                 | Se cierra con el navegador; 30 días si se marca "Mantener la sesión iniciada"                                                                     |
 | Sesiones y códigos caducados, intentos | Limpieza diaria; los intentos, cuando tienen más de un día                                                                                        |

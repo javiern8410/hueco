@@ -2,6 +2,7 @@ import type { ActivityEntry, Actor } from "../domain/activity";
 import type { WeeklySchedule } from "../domain/availability";
 import type { BlockedRecord } from "../domain/blocking";
 import type { Booking } from "../domain/booking";
+import type { BusinessActivityEntry } from "../domain/business-activity";
 import type { ConsentEvent } from "../domain/consent";
 import type {
   Contact,
@@ -182,6 +183,17 @@ export interface BlockedDataRepository {
 /** Encrypts the copy of blocked data. */
 export interface Sealer {
   seal(plain: string): string;
+}
+
+export interface BusinessActivityRepository {
+  record(entry: BusinessActivityEntry): Promise<void>;
+  /** Newest first. */
+  listByTenant(
+    tenantId: string,
+    limit: number,
+  ): Promise<BusinessActivityEntry[]>;
+  /** Deletes entries older than `before`, in every business. */
+  deleteBefore(before: Date): Promise<number>;
 }
 
 export interface ActivityRepository {

@@ -257,6 +257,31 @@ export const contacts = pgTable(
 );
 
 /**
+ * What was done to the business as a whole (erasing a card, exporting), and
+ * who did it. Holds no client data, so it stays when a card is erased.
+ */
+export const businessActivity = pgTable(
+  "business_activity",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    // Null when the daily clean-up did it.
+    actorUserId: text("actor_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    actorName: text("actor_name"),
+    action: text("action").notNull(),
+    detail: text("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("business_activity_tenant_idx").on(table.tenantId, table.createdAt),
+  ],
+);
+
+/**
  * What happened to a client's card and bookings, and who did it. Deleted with
  * the card (it holds personal data), so an erased client leaves no trace here.
  */

@@ -103,6 +103,12 @@ test("nothing about clients opens before the contract is accepted", async ({
     negocio: { retentionMonths: 12, legal: { taxId: "B12345674" } },
     clientes: [],
   });
+  await page.goto("/panel/ajustes/legal");
+  await expect(
+    page
+      .getByRole("region", { name: "Registro del negocio" })
+      .getByText("Exportó todos los datos del negocio"),
+  ).toBeVisible();
 });
 
 test("accounts: confirmed email, short sessions and password recovery", async ({

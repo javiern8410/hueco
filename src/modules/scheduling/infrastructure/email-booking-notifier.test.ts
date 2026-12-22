@@ -138,6 +138,37 @@ describe("booking emails for the team's own actions", () => {
     }
   });
 
+  it("puts no text the booker typed in emails to an address nobody confirmed", async () => {
+    const { notifier, sent } = setup();
+    const online: Booking = {
+      ...booking,
+      source: "online",
+      attendee: {
+        name: "Gana un premio en evil.example",
+        email: "c@x.test",
+        phone: null,
+      },
+    };
+    const ctx = { booking: online, eventType, tenant };
+    await notifier.bookingCreated(ctx, { attendee: true, business: false });
+    await notifier.bookingRescheduled(
+      {
+        ...ctx,
+        previousStartsAt: booking.startsAt,
+        previousEndsAt: booking.endsAt,
+      },
+      { attendee: true, business: false },
+    );
+    await notifier.bookingCancelled(ctx, { attendee: true, business: false });
+    await notifier.bookingReminder(ctx);
+    const client = sent().filter((m) => m.to === "c@x.test");
+    expect(client.length).toBeGreaterThanOrEqual(4);
+    for (const mail of client) {
+      expect(mail.text).not.toContain("evil.example");
+      expect(mail.text).toContain("Hola:");
+    }
+  });
+
   it("reminds the client only, without notes, and says who moved a booking", async () => {
     const { notifier, sent } = setup();
     const online = {

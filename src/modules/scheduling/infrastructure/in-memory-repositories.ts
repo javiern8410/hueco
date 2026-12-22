@@ -3,6 +3,7 @@ import type {
   BlockedDataRepository,
   BookingListItem,
   BookingRepository,
+  BusinessActivityRepository,
   ConsentRepository,
   ContactRepository,
   EventTypeRepository,
@@ -16,6 +17,7 @@ import {
   BookingStateError,
   SlotUnavailableError,
 } from "../domain/booking";
+import type { BusinessActivityEntry } from "../domain/business-activity";
 import type { ConsentEvent } from "../domain/consent";
 import {
   type Contact,
@@ -369,6 +371,24 @@ export function createInMemoryRepositories() {
         .slice(0, limit),
   };
 
+  const businessActivityRows: BusinessActivityEntry[] = [];
+  const businessActivity: BusinessActivityRepository = {
+    record: async (entry) => {
+      businessActivityRows.push(entry);
+    },
+    listByTenant: async (tenantId, limit) =>
+      businessActivityRows
+        .filter((e) => e.tenantId === tenantId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit),
+    deleteBefore: async (before) => {
+      const kept = businessActivityRows.filter((e) => e.createdAt >= before);
+      const removed = businessActivityRows.length - kept.length;
+      businessActivityRows.splice(0, businessActivityRows.length, ...kept);
+      return removed;
+    },
+  };
+
   const consents: ConsentRepository = {
     record: async (event) => {
       consentRows.push(event);
@@ -404,6 +424,7 @@ export function createInMemoryRepositories() {
     bookings,
     contacts,
     activity,
+    businessActivity,
     consents,
     blocked,
     /** For unit tests: what was sealed. */

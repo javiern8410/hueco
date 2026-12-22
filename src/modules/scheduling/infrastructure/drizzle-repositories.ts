@@ -23,6 +23,7 @@ import { db } from "@/db";
 import {
   blockedRecords,
   bookings,
+  businessActivity,
   consentEvents,
   contactActivity,
   contacts,
@@ -34,6 +35,7 @@ import type {
   BlockedDataRepository,
   BookingListItem,
   BookingRepository,
+  BusinessActivityRepository,
   ConsentRepository,
   ContactRepository,
   EventTypeRepository,
@@ -45,6 +47,7 @@ import {
   BookingStateError,
   SlotUnavailableError,
 } from "../domain/booking";
+import type { BusinessAction } from "../domain/business-activity";
 import {
   type Contact,
   ContactEmailTakenError,
@@ -799,5 +802,47 @@ export const drizzleActivityRepository: ActivityRepository = {
       detail: row.detail,
       createdAt: row.createdAt,
     }));
+  },
+};
+
+export const drizzleBusinessActivityRepository: BusinessActivityRepository = {
+  async record(entry) {
+    await db()
+      .insert(businessActivity)
+      .values({
+        id: entry.id,
+        tenantId: entry.tenantId,
+        actorUserId: entry.actor?.userId || null,
+        actorName: entry.actor?.name ?? null,
+        action: entry.action,
+        detail: entry.detail,
+        createdAt: entry.createdAt,
+      });
+  },
+  async listByTenant(tenantId, limit) {
+    const rows = await db()
+      .select()
+      .from(businessActivity)
+      .where(eq(businessActivity.tenantId, tenantId))
+      .orderBy(desc(businessActivity.createdAt))
+      .limit(limit);
+    return rows.map((row) => ({
+      id: row.id,
+      tenantId: row.tenantId,
+      actor:
+        row.actorName === null
+          ? null
+          : { userId: row.actorUserId ?? "", name: row.actorName },
+      action: row.action as BusinessAction,
+      detail: row.detail,
+      createdAt: row.createdAt,
+    }));
+  },
+  async deleteBefore(before) {
+    const rows = await db()
+      .delete(businessActivity)
+      .where(lt(businessActivity.createdAt, before))
+      .returning({ id: businessActivity.id });
+    return rows.length;
   },
 };

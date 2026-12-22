@@ -17,6 +17,7 @@ import type {
   ActivityRepository,
   BlockedDataRepository,
   BookingRepository,
+  BusinessActivityRepository,
   ConsentRepository,
   ContactRepository,
   EventTypeRepository,
@@ -29,6 +30,7 @@ export interface SchedulingRepositories {
   bookings: BookingRepository;
   contacts: ContactRepository;
   activity: ActivityRepository;
+  businessActivity: BusinessActivityRepository;
   consents: ConsentRepository;
   blocked: BlockedDataRepository;
   /** Creates a tenant the adapters accept and returns its id. */
@@ -109,6 +111,49 @@ export function schedulingRepositoriesContract(
   });
 
   describe(`Scheduling repositories contract: ${name}`, () => {
+    it("keeps the business log per tenant and deletes old entries", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const log = (tenantId: string, iso: string, actor: boolean) =>
+        repos.businessActivity.record({
+          id: id(),
+          tenantId,
+          actor: actor ? { userId: "", name: "Javi" } : null,
+          action: "client_erased",
+          detail: iso,
+          createdAt: at(iso),
+        });
+      await log(tenant, "2020-01-01T10:00:00Z", true);
+      await log(tenant, "2026-12-01T10:00:00Z", false);
+      await log(tenant, "2026-12-02T10:00:00Z", true);
+      await log(other, "2026-12-03T10:00:00Z", true);
+
+      const entries = await repos.businessActivity.listByTenant(tenant, 10);
+      expect(entries.map((e) => e.detail)).toEqual([
+        "2026-12-02T10:00:00Z",
+        "2026-12-01T10:00:00Z",
+        "2020-01-01T10:00:00Z",
+      ]);
+      expect(entries[0].actor?.name).toBe("Javi");
+      expect(entries[1].actor).toBeNull();
+      expect(
+        (await repos.businessActivity.listByTenant(tenant, 1)).length,
+      ).toBe(1);
+
+      expect(
+        await repos.businessActivity.deleteBefore(at("2021-01-01T00:00:00Z")),
+      ).toBeGreaterThanOrEqual(1);
+      expect(
+        (await repos.businessActivity.listByTenant(tenant, 10)).map(
+          (e) => e.detail,
+        ),
+      ).toEqual(["2026-12-02T10:00:00Z", "2026-12-01T10:00:00Z"]);
+      expect(await repos.businessActivity.listByTenant(other, 10)).toHaveLength(
+        1,
+      );
+    });
+
     it("saves, finds and updates event types inside their tenant only", async () => {
       const repos = await setup();
       const tenantA = await repos.createTenant();

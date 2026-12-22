@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
+import { formatShortDateTime } from "@/lib/format";
 import { fillIn } from "@/lib/legal-docs";
-import { contacts } from "@/modules/scheduling";
+import { BUSINESS_ACTIVITY_LABELS, contacts } from "@/modules/scheduling";
 import { canManage } from "@/modules/tenancy";
 import { PageHeader } from "../../page-header";
 import { LegalDataForm } from "./legal-data-form";
@@ -16,9 +17,10 @@ export default async function LegalSettingsPage() {
   const { tenant, role } = membership;
   const { legal } = tenant;
   const owner = role === "owner";
-  const [blocked, soon] = await Promise.all([
+  const [blocked, soon, log] = await Promise.all([
     contacts.blockedCount(tenant.id),
     contacts.soonErased(tenant.id, tenant.retentionMonths),
+    canManage(role) ? contacts.businessLog(tenant.id, 20) : [],
   ]);
   const day = new Intl.DateTimeFormat("es-ES", {
     dateStyle: "long",
@@ -118,6 +120,39 @@ export default async function LegalSettingsPage() {
               >
                 Descargar todo
               </a>
+            </section>
+          ) : null}
+          {canManage(role) ? (
+            <section className="card p-5" aria-labelledby="business-log">
+              <h2 id="business-log" className="text-lg">
+                Registro del negocio
+              </h2>
+              <p className="mt-2 text-sm text-ink-soft">
+                Quién elimina fichas o descarga datos de todos tus clientes. Se
+                guarda 3 años, sin datos de los clientes.
+              </p>
+              {log.length === 0 ? (
+                <p className="mt-2 text-sm text-ink-soft">
+                  Todavía no hay nada.
+                </p>
+              ) : (
+                <ol className="mt-2 divide-y divide-line text-sm">
+                  {log.map((entry) => (
+                    <li key={entry.id} className="py-2">
+                      <p>
+                        <strong>
+                          {BUSINESS_ACTIVITY_LABELS[entry.action]}
+                        </strong>
+                        {entry.detail ? ` · ${entry.detail}` : null}
+                      </p>
+                      <p className="text-ink-soft">
+                        {formatShortDateTime(entry.createdAt, tenant.timeZone)}{" "}
+                        · {entry.actor?.name ?? "Limpieza automática"}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </section>
           ) : null}
           <section className="card p-5">

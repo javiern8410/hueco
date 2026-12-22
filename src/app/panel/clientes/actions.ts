@@ -189,11 +189,11 @@ export async function eraseContactAction(
   _prev: EraseFormState,
   formData: FormData,
 ): Promise<EraseFormState> {
-  const { tenantId } = await manager();
+  const { tenantId, actor } = await manager();
   const id = String(formData.get("id") ?? "");
   const typed = String(formData.get("confirmName") ?? "");
   try {
-    await contacts.erase(tenantId, id, typed);
+    await contacts.erase(tenantId, id, typed, actor);
   } catch (error) {
     if (error instanceof ErasureNotConfirmedError)
       return {

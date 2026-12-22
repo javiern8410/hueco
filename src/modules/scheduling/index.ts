@@ -11,6 +11,7 @@ import {
   drizzleActivityRepository,
   drizzleBlockedDataRepository,
   drizzleBookingRepository,
+  drizzleBusinessActivityRepository,
   drizzleConsentRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
@@ -54,6 +55,7 @@ export const contacts = makeContacts({
   contacts: drizzleContactRepository,
   bookings: drizzleBookingRepository,
   activity: drizzleActivityRepository,
+  businessActivity: drizzleBusinessActivityRepository,
   consents: drizzleConsentRepository,
   blocked: drizzleBlockedDataRepository,
   sealer,
@@ -147,6 +149,10 @@ export {
   MAX_INTERNAL_NOTE_LENGTH,
   SlotUnavailableError,
 } from "./domain/booking";
+export {
+  BUSINESS_ACTIVITY_LABELS,
+  type BusinessActivityEntry,
+} from "./domain/business-activity";
 export {
   CONSENT_REQUEST_DAYS,
   type ConsentEvent,

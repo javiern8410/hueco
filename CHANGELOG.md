@@ -9,6 +9,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Registro del negocio** en "Datos legales y privacidad" (propietarios y administradores): quién elimina fichas o descarga los datos de todos los clientes, y cuántas fichas borra la limpieza automática. Sin datos de los clientes; se guarda 3 años.
 - **Recordatorios por correo:** el día antes, por la tarde, cada cliente recibe un recordatorio con la hora, el lugar y el enlace para cambiarla o cancelarla. Se puede apagar en "Marca y ajustes". No se envía a clientes con el uso de sus datos limitado.
 - **El cliente cambia la hora** desde el enlace de su cita, entre las horas libres del servicio y hasta su antelación mínima. A él y al negocio les llega un correo con la hora nueva y la anterior.
 - **Legal · Datos legales y contrato:** al dar de alta el negocio se piden sus datos legales y se acepta el contrato de encargado. Hasta entonces no se abren el panel ni la página de reservas. Llega copia por correo y se descarga desde "Datos legales y privacidad".
@@ -75,6 +76,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
   - Una persona solo puede crear un negocio, aunque envíe el formulario dos veces a la vez.
   - Una cita cancelada no vuelve a quedar confirmada si el cliente la cambiaba justo a la vez.
   - El archivo de calendario (.ics) ya no deja colar líneas nuevas.
+  - En los correos de una reserva online, el saludo ya no lleva el nombre que escribió quien reservó.
 - **Seguridad:** el límite de intentos para entrar, crear cuenta y recuperar la contraseña también se aplica si alguien llama directamente a la dirección interna de inicio de sesión, y se cuenta en la base de datos (antes, en la memoria de cada servidor).
 - Buscar `%` o `_` en clientes ya no devuelve resultados de más (se buscaban como comodines).
 - Cambiar de sección en el panel ya no se queda esperando a que lleguen los datos: aparece al momento un esqueleto de la página (aviso "Insight" de Next.js en desarrollo).

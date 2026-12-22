@@ -42,7 +42,15 @@ Informe completo en `docs/seguridad.md`.
 - **Motivo:** dos envíos a la vez del alta creaban dos negocios.
 - **Quién:** desarrollo.
 
-- **Pendiente de decidir con Javier:** el registro de quién elimina una ficha o exporta todo el negocio necesita una tabla de actividad del negocio, porque hoy el registro va unido a cada ficha y se borra con ella.
+- **Decisión:** un registro del negocio (`business_activity`), aparte del de cada ficha, con quién elimina una ficha, quién exporta la lista o todo el negocio, y cuántas fichas borra la limpieza automática. Sin nombre ni datos del cliente, porque sobrevive a la ficha. Se guarda 3 años, como los datos bloqueados, y lo ven propietarios y administradores en "Datos legales y privacidad".
+- **Motivo:** el registro de la ficha se borra con ella, y exportar todo no dejaba rastro. Aprobado por Javier ("haz los dos pendientes").
+- **Descartado:** guardar el nombre del cliente eliminado. Deshacía la supresión.
+- **Quién:** desarrollo.
+
+- **Decisión:** en los correos al cliente de una reserva online, el saludo es "Hola:", sin el nombre. Con las citas que crea el equipo, se mantiene el nombre.
+- **Motivo:** quien reserva puede poner cualquier correo y cualquier texto en el nombre, y ese texto salía en un correo nuestro.
+- **Descartado:** quitar solo las direcciones web del nombre. Siempre queda texto engañoso que no es una dirección.
+- **Quién:** desarrollo, aprobado por Javier.
 
 ### Límites de intentos de la librería de cuentas, en la base de datos
 

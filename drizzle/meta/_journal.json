@@ -64,6 +64,13 @@
       "when": 1797938571274,
       "tag": "0008_one_business_per_user",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797941364266,
+      "tag": "0009_business_activity",
+      "breakpoints": true
     }
   ]
 }
