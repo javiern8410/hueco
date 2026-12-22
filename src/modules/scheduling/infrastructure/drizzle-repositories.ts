@@ -7,6 +7,7 @@ import {
   gte,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -312,6 +313,29 @@ export const drizzleBookingRepository: BookingRepository = {
       )
       .limit(limit);
     return rows.map(toListItem);
+  },
+  async listToRemind(tenantId, from, to) {
+    const rows = await db()
+      .select()
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.tenantId, tenantId),
+          eq(bookings.status, "confirmed"),
+          isNotNull(bookings.attendeeEmail),
+          gte(bookings.startsAt, from),
+          lt(bookings.startsAt, to),
+          sql`${bookings.reminderSentFor} is distinct from ${bookings.startsAt}`,
+        ),
+      )
+      .orderBy(asc(bookings.startsAt));
+    return rows.map(toBooking);
+  },
+  async markReminded(tenantId, id, startsAt) {
+    await db()
+      .update(bookings)
+      .set({ reminderSentFor: startsAt })
+      .where(and(eq(bookings.tenantId, tenantId), eq(bookings.id, id)));
   },
   async countPending(tenantId, eventTypeId, now) {
     const [row] = await db()

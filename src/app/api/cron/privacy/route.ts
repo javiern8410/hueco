@@ -1,10 +1,7 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { deleteExpired } from "@/auth/limits";
-import { env } from "@/lib/env";
+import { cronAuthorized } from "@/lib/cron";
 import { contacts } from "@/modules/scheduling";
 import { tenants } from "@/modules/tenancy";
-
-const digest = (value: string) => createHash("sha256").update(value).digest();
 
 /**
  * Daily clean-up (vercel.json): erases clients past the period their business
@@ -12,9 +9,7 @@ const digest = (value: string) => createHash("sha256").update(value).digest();
  * sessions, codes and limits. Logs figures only.
  */
 export async function GET(request: Request) {
-  const secret = env().CRON_SECRET;
-  const given = request.headers.get("authorization") ?? "";
-  if (!secret || !timingSafeEqual(digest(given), digest(`Bearer ${secret}`)))
+  if (!cronAuthorized(request))
     return new Response("Unauthorized", { status: 401 });
 
   let erased = 0;

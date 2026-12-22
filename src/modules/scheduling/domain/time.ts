@@ -135,6 +135,15 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   );
 }
 
+/** First instant of a local date (or the first valid minute if midnight is skipped). */
+export function startOfDay(date: LocalDate, timeZone: string): Date {
+  for (let minute = 0; minute < 180; minute += 30) {
+    const instant = zonedToUtc(date, minute, timeZone);
+    if (instant) return instant;
+  }
+  throw new Error(`No valid start of day for ${date} in ${timeZone}`);
+}
+
 export function weekdayOf(date: LocalDate): Weekday {
   const [y, m, d] = parseLocalDate(date);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay() as Weekday;

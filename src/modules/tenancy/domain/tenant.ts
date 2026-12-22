@@ -17,6 +17,8 @@ export interface Tenant {
   readonly notifyEmail: string | null;
   /** How many days ahead the team can book from the panel (1-730). */
   readonly panelMaxDaysAhead: number;
+  /** Clients get an email the day before their booking. */
+  readonly remindersEnabled: boolean;
   /** Null until the owner fills it in and accepts the contract. */
   readonly legal: TenantLegal | null;
   /** Months without bookings after which a client's data is erased. */
@@ -243,6 +245,8 @@ const brandingSchema = z.object({
         .max(MAX_PANEL_DAYS_AHEAD, `Máximo ${MAX_PANEL_DAYS_AHEAD} días`)
         .optional(),
     ),
+  /** Optional: when left out, the current value is kept. */
+  remindersEnabled: z.boolean().optional(),
 });
 
 const legalSchema = z.object({

@@ -103,6 +103,8 @@ export const tenants = pgTable("tenants", {
   notifyEmail: text("notify_email"),
   /** How many days ahead the team can book from the panel. */
   panelMaxDaysAhead: integer("panel_max_days_ahead").notNull().default(90),
+  /** Email clients a reminder the day before their booking. */
+  remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   // Who answers for the clients' data (RGPD art. 13, LSSI-CE art. 10). Null
   // until the owner fills it in; until then nothing of a client is processed.
   legalName: text("legal_name"),
@@ -411,6 +413,8 @@ export const bookings = pgTable(
     manageToken: text("manage_token").notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelReason: text("cancel_reason"),
+    /** The start time a reminder was sent for: moving the booking sends another. */
+    reminderSentFor: timestamp("reminder_sent_for", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [

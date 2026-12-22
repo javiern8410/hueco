@@ -17,6 +17,8 @@ export interface BrandingValues {
   welcomeMessage: string;
   notifyEmail: string;
   panelMaxDaysAhead: string;
+  /** "on" or "" (an unticked box is not sent). */
+  remindersEnabled?: string;
 }
 
 /** Same rule as the server (textOnBrand): white or near-black, whichever reads better. */
@@ -154,6 +156,21 @@ export function BrandingForm({
           hint="Hasta cuántos días en el futuro puede dar cita tu equipo (por defecto, 90). Lo que reservan tus clientes en tu página lo decide cada servicio."
           error={errors.panelMaxDaysAhead}
         />
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            name="remindersEnabled"
+            defaultChecked={v.remindersEnabled === "on"}
+            className="mt-1 size-5 accent-brand-700"
+          />
+          <span>
+            Recordar la cita a tus clientes el día antes
+            <span className="hint block">
+              Les llega un correo por la tarde con la hora y el enlace para
+              cambiarla o cancelarla. Así hay menos citas a las que nadie viene.
+            </span>
+          </span>
+        </label>
         <SubmitButton>Guardar</SubmitButton>
       </form>
 

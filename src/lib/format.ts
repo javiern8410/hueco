@@ -21,6 +21,12 @@ export const formatLongDate = (date: Date, timeZone: string) =>
     year: "numeric",
   }).format(date);
 
+/** "lun, 4 ene" */
+export const formatShortDay = (date: Date, timeZone: string) =>
+  fmt(timeZone, { weekday: "short", day: "numeric", month: "short" }).format(
+    date,
+  );
+
 /** "09:30" */
 export const formatClock = (date: Date, timeZone: string) =>
   fmt(timeZone, {

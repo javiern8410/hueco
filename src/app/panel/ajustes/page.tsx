@@ -42,6 +42,7 @@ export default async function SettingsPage() {
           welcomeMessage: t.welcomeMessage ?? "",
           notifyEmail: t.notifyEmail ?? "",
           panelMaxDaysAhead: String(t.panelMaxDaysAhead),
+          remindersEnabled: t.remindersEnabled ? "on" : "",
         }}
       />
       <section className="card mt-6 flex flex-wrap items-center justify-between gap-4 p-5">

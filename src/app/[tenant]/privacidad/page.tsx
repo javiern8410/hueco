@@ -52,9 +52,11 @@ async function Privacy({
         <Block title="Para qué los usamos y por qué podemos">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              <strong>Gestionar tu cita y avisarte de cambios.</strong> Es
-              necesario para prestarte el servicio que pides (artículo 6.1.b del
-              RGPD).
+              <strong>
+                Gestionar tu cita, recordártela y avisarte de cambios.
+              </strong>{" "}
+              Es necesario para prestarte el servicio que pides (artículo 6.1.b
+              del RGPD).
             </li>
             <li>
               <strong>Enviarte ofertas y novedades por correo.</strong> Solo si

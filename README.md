@@ -20,7 +20,8 @@ Plan de producto y fases: `cubecompany/docs/productos/hueco/`.
 - **Horario semanal** con varios tramos por día (jornada partida) y zona horaria.
 - **Página pública de reservas** con calendario mensual, huecos calculados en la zona horaria del visitante
   y formulario sin registro.
-- **Gestión de la cita por el cliente:** enlace secreto para verla, añadirla al calendario (.ics) o cancelarla.
+- **Gestión de la cita por el cliente:** enlace secreto para verla, añadirla al calendario (.ics), cambiar la hora o cancelarla.
+- **Recordatorio por correo** el día antes (se puede apagar por negocio).
 - **Cumplimiento legal:** contrato con cada negocio, privacidad, plazos y bloqueo de datos. Ver `docs/privacidad.md`.
 - **Panel:** citas próximas, pasadas y canceladas; cancelar con motivo.
 - **Clientes (CRM):** cada reserva crea o actualiza la ficha; historial y notas internas.

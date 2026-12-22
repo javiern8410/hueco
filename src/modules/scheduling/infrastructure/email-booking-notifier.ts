@@ -51,10 +51,10 @@ export function createEmailBookingNotifier(
               `Tu cita con ${tenant.name} está confirmada.`,
               `${eventType.title}: ${when} (${timeZoneLabel(booking.attendeeTimeZone, booking.startsAt)}).`,
               ...(where ? [`Lugar: ${where}`] : []),
-              "Si no puedes venir, cancela desde el enlace para liberar el hueco.",
+              "Si no puedes venir, cambia la hora o cancela desde el enlace para liberar el hueco.",
             ],
             footer: privacyLine(tenant),
-            link: { label: "Ver o cancelar la cita", href: link },
+            link: { label: "Ver, cambiar o cancelar la cita", href: link },
           }),
         );
       }
@@ -137,6 +137,8 @@ export function createEmailBookingNotifier(
       const tasks: Promise<void>[] = [];
       const tz = booking.attendeeTimeZone;
       const where = describeLocation(eventType);
+      // No actor: the client moved it from their link.
+      const byClient = !tenant.actor;
       if (audience.attendee && booking.attendee.email) {
         tasks.push(
           send({
@@ -145,14 +147,18 @@ export function createEmailBookingNotifier(
             replyTo: tenant.notifyEmail ?? undefined,
             lines: [
               `Hola, ${booking.attendee.name}:`,
-              `${tenant.name} ha cambiado la hora de tu cita.`,
+              byClient
+                ? `Has cambiado la hora de tu cita con ${tenant.name}.`
+                : `${tenant.name} ha cambiado la hora de tu cita.`,
               `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
               `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tz)}.`,
               ...(where ? [`Lugar: ${where}`] : []),
-              "Si no te viene bien, cancela desde el enlace o responde a este correo.",
+              byClient
+                ? "Si necesitas cambiarla otra vez, usa el mismo enlace."
+                : "Si no te viene bien, cámbiala o cancela desde el enlace, o responde a este correo.",
             ],
             link: {
-              label: "Ver o cancelar la cita",
+              label: "Ver, cambiar o cancelar la cita",
               href: manageUrl(config.appUrl, booking.id, booking.manageToken),
             },
             footer: privacyLine(tenant),
@@ -165,12 +171,18 @@ export function createEmailBookingNotifier(
             to: tenant.notifyEmail,
             subject: "Cita cambiada",
             lines: [
-              "Se ha cambiado una cita desde el panel.",
+              byClient
+                ? `El cliente ha cambiado la hora de una cita de ${eventType.title}.`
+                : "Se ha cambiado una cita desde el panel.",
               `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
               `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tenant.timeZone)}.`,
-              audience.attendee && booking.attendee.email
-                ? "Hemos avisado al cliente por correo."
-                : "No hemos avisado al cliente: hazlo tú si hace falta.",
+              ...(byClient
+                ? []
+                : [
+                    audience.attendee && booking.attendee.email
+                      ? "Hemos avisado al cliente por correo."
+                      : "No hemos avisado al cliente: hazlo tú si hace falta.",
+                  ]),
             ],
             link: {
               label: "Abrir la cita",
@@ -180,6 +192,31 @@ export function createEmailBookingNotifier(
         );
       }
       await Promise.all(tasks);
+    },
+
+    async bookingReminder({ booking, eventType, tenant }) {
+      const email = booking.attendee.email;
+      if (!email) return;
+      const tz = booking.attendeeTimeZone;
+      const where = describeLocation(eventType);
+      // Only the client: the business sees its day in the panel.
+      await send({
+        to: email,
+        subject: `Recordatorio: tu cita de mañana con ${tenant.name}`,
+        replyTo: tenant.notifyEmail ?? undefined,
+        lines: [
+          `Hola, ${booking.attendee.name}:`,
+          `Te recordamos tu cita con ${tenant.name}.`,
+          `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+          ...(where ? [`Lugar: ${where}`] : []),
+          "Si no puedes venir, cambia la hora o cancela desde el enlace para liberar el hueco.",
+        ],
+        link: {
+          label: "Ver, cambiar o cancelar la cita",
+          href: manageUrl(config.appUrl, booking.id, booking.manageToken),
+        },
+        footer: privacyLine(tenant),
+      });
     },
 
     async consentRequested({ contact, tenant, token }) {
@@ -215,6 +252,9 @@ export const logBookingNotifier: BookingNotifier = {
   },
   async bookingRescheduled({ booking }) {
     console.info(`[scheduling] booking ${booking.id} rescheduled (email off)`);
+  },
+  async bookingReminder({ booking }) {
+    console.info(`[scheduling] booking ${booking.id} reminded (email off)`);
   },
   async consentRequested() {
     console.info("[scheduling] consent requested (email off)");

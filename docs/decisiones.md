@@ -7,6 +7,19 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Recordatorio el día antes, a una hora fija
+
+- **Decisión:** una tarea diaria a las 16:00 UTC (17:00 en invierno y 18:00 en verano en la España peninsular) envía el recordatorio de las citas del día siguiente, en la zona horaria de cada negocio. Activado por defecto; cada negocio lo apaga en "Marca y ajustes". Se guarda la hora para la que se envió: si la cita cambia, se envía otro.
+- **Motivo:** reducir las citas a las que nadie viene. El plan gratuito de Vercel solo permite tareas diarias; "24 horas antes, exactas" necesitaría una tarea cada hora (Vercel Pro).
+- **Descartado:** recordatorio por SMS o WhatsApp (coste y otro proveedor con datos), y elegir la antelación (nadie lo ha pedido).
+- **Quién:** Javier aprobó hacer los recordatorios; la hora fija la eligió desarrollo.
+
+### El cliente cambia la hora hasta la antelación mínima del servicio
+
+- **Decisión:** desde su enlace, entre las horas que cualquiera podría reservar online, y hasta la antelación mínima del servicio. Después, o si el servicio está oculto, tiene que llamar o escribir al negocio. Hasta 5 cambios al día por cita.
+- **Motivo:** las mismas reglas que reservar; el límite evita que alguien vaya bloqueando horas.
+- **Quién:** desarrollo (completa la tarea 2.8 del plan del CRM).
+
 ### Abogado y contrato de Vercel, después del primer cliente
 
 - **Decisión:** la revisión de los textos por un abogado y el paso a Vercel Pro, con su contrato de encargado, se hacen después de conseguir el primer cliente, no antes.

@@ -113,6 +113,24 @@ test("a business signs up and a client books and cancels an appointment", async 
   await page.reload();
   await expect(consent).toContainText("Retirado");
 
+  // The client moves it from the same link; the business is told.
+  await client.goto(manageUrl);
+  await client.getByRole("link", { name: "Cambiar la hora" }).click();
+  await client
+    .getByRole("listitem")
+    .getByRole("link", { name: /^\d{2}:\d{2}$/ })
+    .first()
+    .click();
+  await client.getByRole("button", { name: "Cambiar a esta hora" }).click();
+  await expect(client.getByText("Hora cambiada")).toBeVisible();
+  const moved = await emailWith(
+    page,
+    `luis-${id}@example.com`,
+    "Cita cambiada",
+  );
+  expect(moved.text).toContain("Has cambiado la hora");
+  await emailWith(page, email, "Cita cambiada");
+
   // The client cancels from the manage link.
   await client.goto(manageUrl);
   await client.getByText("No puedo ir: cancelar la cita").click();

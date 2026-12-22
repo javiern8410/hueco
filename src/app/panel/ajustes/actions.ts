@@ -42,6 +42,7 @@ export async function saveBrandingAction(
       welcomeMessage: values.welcomeMessage ?? "",
       notifyEmail: values.notifyEmail ?? "",
       panelMaxDaysAhead: values.panelMaxDaysAhead ?? "",
+      remindersEnabled: values.remindersEnabled === "on",
     });
   } catch (error) {
     if (error instanceof InvalidTenantError)

@@ -33,18 +33,18 @@ Estimación en días de trabajo de agente, orientativa. Se revisa el orden con l
 
 ### Iteración 2 · Citas desde el backoffice (hecha, 2026-12-19)
 
-| #   | Tarea                                                                                                                   | Estado    |
-| --- | ----------------------------------------------------------------------------------------------------------------------- | --------- |
-| 2.1 | Crear una cita a mano desde Citas o desde la ficha (`/panel/citas/nueva`): cliente existente o nuevo, solo horas libres | Hecho     |
-| 2.2 | Solo servicios visibles y hasta 90 días vista, configurable por negocio en "Marca y ajustes" (petición de Javier)       | Hecho     |
-| 2.3 | Aviso opcional al cliente por correo al crearla o cambiarla; el negocio recibe siempre copia (petición de Javier)       | Hecho     |
-| 2.4 | Página de cada cita (`/panel/citas/[id]`): detalles, origen (online o panel), cambiar hora, cancelar, asistencia y nota | Hecho     |
-| 2.5 | Reprogramar desde el panel (`/panel/citas/[id]/cambiar`), con aviso opcional al cliente con la hora nueva y la anterior | Hecho     |
-| 2.6 | Marcar una cita pasada como **"No vino"** y deshacerlo; ausencias en la ficha, en la lista de clientes y en el CSV      | Hecho     |
-| 2.7 | Nota interna por cita (lo que se hizo en la sesión), en la lista de pasadas y en el historial de la ficha               | Hecho     |
-| 2.8 | Que el cliente cambie la hora desde el enlace de su correo                                                              | Pendiente |
+| #   | Tarea                                                                                                                   | Estado |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ------ |
+| 2.1 | Crear una cita a mano desde Citas o desde la ficha (`/panel/citas/nueva`): cliente existente o nuevo, solo horas libres | Hecho  |
+| 2.2 | Solo servicios visibles y hasta 90 días vista, configurable por negocio en "Marca y ajustes" (petición de Javier)       | Hecho  |
+| 2.3 | Aviso opcional al cliente por correo al crearla o cambiarla; el negocio recibe siempre copia (petición de Javier)       | Hecho  |
+| 2.4 | Página de cada cita (`/panel/citas/[id]`): detalles, origen (online o panel), cambiar hora, cancelar, asistencia y nota | Hecho  |
+| 2.5 | Reprogramar desde el panel (`/panel/citas/[id]/cambiar`), con aviso opcional al cliente con la hora nueva y la anterior | Hecho  |
+| 2.6 | Marcar una cita pasada como **"No vino"** y deshacerlo; ausencias en la ficha, en la lista de clientes y en el CSV      | Hecho  |
+| 2.7 | Nota interna por cita (lo que se hizo en la sesión), en la lista de pasadas y en el historial de la ficha               | Hecho  |
+| 2.8 | Que el cliente cambie la hora desde el enlace de su correo, con recordatorio el día antes (2026-12-22)                  | Hecho  |
 
-La 2.8 se queda para la fase 1 del plan general (página de gestión de la cita del cliente): hoy el cliente cancela y vuelve a reservar.
+La 2.8 se hizo el 2026-12-22, junto con el recordatorio por correo el día antes.
 
 ### Iteración 3 · Protección de datos y limpieza (hecha, 2026-12-20)
 
@@ -68,7 +68,7 @@ La 3.7 va con el primer envío de correos comerciales: hoy Hueco no envía ningu
 
 ### Después (según pilotos)
 
-Recordatorios por correo y WhatsApp, cumpleaños, campañas a una etiqueta, bonos y paquetes de sesiones, campos personalizados en la ficha, adjuntos (consentimientos firmados).
+Recordatorios por WhatsApp (por correo ya están), cumpleaños, campañas a una etiqueta, bonos y paquetes de sesiones, campos personalizados en la ficha, adjuntos (consentimientos firmados).
 
 ## Cómo se trabaja cada tarea
 

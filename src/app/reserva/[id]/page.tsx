@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { TenantFooter, TenantHeader } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
 import { formatRange, timeZoneLabel } from "@/lib/format";
-import { describeLocation } from "@/modules/scheduling";
+import { attendeeCanChange, describeLocation } from "@/modules/scheduling";
 import { CancelForm } from "./cancel-form";
 import { bookingForAttendee } from "./data";
 
@@ -28,6 +28,11 @@ async function ManageBooking({
   const cancelled = booking.status === "cancelled";
   const past = booking.startsAt <= new Date();
   const location = describeLocation(eventType);
+  const changeable =
+    eventType.active &&
+    Boolean(eventType.price) &&
+    attendeeCanChange(booking, eventType.minNoticeMinutes, new Date());
+  const link = `?t=${encodeURIComponent(booking.manageToken)}`;
 
   return (
     <TenantTheme color={tenant.brandColor} className="flex flex-1 flex-col">
@@ -44,7 +49,9 @@ async function ManageBooking({
               ? "Cancelada"
               : query.nueva
                 ? "Reserva confirmada"
-                : "Confirmada"}
+                : query.cambiada
+                  ? "Hora cambiada"
+                  : "Confirmada"}
           </p>
           <h1 className="text-3xl">{eventType.title}</h1>
           <p className="text-lg">
@@ -70,12 +77,27 @@ async function ManageBooking({
           ) : null}
           {!cancelled && !past ? (
             <div className="flex flex-col gap-4 border-t border-line pt-4">
-              <a
-                href={`/reserva/${booking.id}/ics?t=${encodeURIComponent(booking.manageToken)}`}
-                className="btn btn-secondary self-start"
-              >
-                Añadir a mi calendario
-              </a>
+              <div className="flex flex-wrap gap-2">
+                {changeable ? (
+                  <Link
+                    href={`/reserva/${booking.id}/cambiar${link}`}
+                    className="btn btn-primary"
+                  >
+                    Cambiar la hora
+                  </Link>
+                ) : null}
+                <a
+                  href={`/reserva/${booking.id}/ics${link}`}
+                  className="btn btn-secondary"
+                >
+                  Añadir a mi calendario
+                </a>
+              </div>
+              {changeable ? null : (
+                <p className="hint">
+                  Para cambiar la hora, escribe o llama a {tenant.name}.
+                </p>
+              )}
               <CancelForm id={booking.id} token={booking.manageToken} />
             </div>
           ) : null}
@@ -89,8 +111,8 @@ async function ManageBooking({
           ) : null}
         </div>
         <p className="hint mt-4 text-center">
-          Guarda este enlace: es la forma de consultar o cancelar tu cita. Deja
-          de funcionar 30 días después.
+          Guarda este enlace: es la forma de consultar, cambiar o cancelar tu
+          cita. Deja de funcionar 30 días después.
         </p>
       </main>
       <TenantFooter tenant={tenant} />

@@ -32,6 +32,7 @@ function setup() {
     bookingCreated: vi.fn(async () => {}),
     bookingCancelled: vi.fn(async () => {}),
     bookingRescheduled: vi.fn(async () => {}),
+    bookingReminder: vi.fn(async () => {}),
     consentRequested: vi.fn(async () => {}),
   };
   const onNotifyError = vi.fn();
@@ -526,5 +527,228 @@ describe("bookings made and managed by the team", () => {
     await expect(
       later.booking.setInternalNote({ ...tenant, id: "t2" }, booked.id, "x"),
     ).rejects.toBeInstanceOf(BookingNotFoundError);
+  });
+});
+
+describe("the client moves their booking and is reminded of it", () => {
+  let ctx: ReturnType<typeof setup>;
+  const service = (overrides: Record<string, unknown> = {}) => ({
+    title: "Corte",
+    slug: "corte",
+    description: "",
+    price: "20 €",
+    durationMinutes: 60,
+    locationType: "in_person" as const,
+    locationValue: "",
+    bufferBeforeMinutes: 0,
+    bufferAfterMinutes: 0,
+    minNoticeMinutes: 120,
+    maxDaysAhead: 60,
+    slotIntervalMinutes: "",
+    active: true,
+    ...overrides,
+  });
+  beforeEach(async () => {
+    ctx = setup();
+    await ctx.eventTypes.create(tenant.id, service());
+  });
+
+  it("moves it to a free time with its token, until the notice", async () => {
+    const booked = await ctx.booking.book(
+      tenant,
+      "corte",
+      request("2027-01-04T08:00:00.000Z"),
+    );
+    const other = await ctx.booking.book(
+      tenant,
+      "corte",
+      request("2027-01-04T09:00:00.000Z", "otra@example.com"),
+    );
+    const move = (start: string, token = booked.manageToken, id = booked.id) =>
+      ctx.booking.rescheduleByAttendee(tenant, id, token, start);
+
+    await expect(
+      move("2027-01-04T10:00:00.000Z", "nope"),
+    ).rejects.toBeInstanceOf(BookingNotFoundError);
+    await expect(
+      ctx.booking.rescheduleByAttendee(
+        { ...tenant, id: "t2" },
+        booked.id,
+        booked.manageToken,
+        "2027-01-04T10:00:00.000Z",
+      ),
+    ).rejects.toBeInstanceOf(BookingNotFoundError);
+    // Someone else's time, outside opening hours, or the same time.
+    for (const taken of [
+      "2027-01-04T09:00:00.000Z",
+      "2027-01-04T05:00:00.000Z",
+      "2027-01-04T08:00:00.000Z",
+      "mañana",
+    ])
+      await expect(move(taken)).rejects.toBeInstanceOf(SlotUnavailableError);
+
+    const moved = await move("2027-01-04T10:00:00.000Z");
+    expect(moved.endsAt.toISOString()).toBe("2027-01-04T11:00:00.000Z");
+    expect(ctx.notifier.bookingRescheduled).toHaveBeenCalledWith(
+      expect.objectContaining({
+        previousStartsAt: new Date("2027-01-04T08:00:00.000Z"),
+      }),
+      { attendee: true, business: true },
+    );
+    const log = await ctx.repos.activity.listByContact(
+      tenant.id,
+      moved.contactId ?? "",
+      10,
+    );
+    const entry = log.find((e) => e.action === "booking_rescheduled");
+    expect(entry?.detail).toContain("por el cliente");
+    expect(entry?.actor).toBeNull();
+
+    // Its slots leave out other people's bookings, not its own.
+    const type = await ctx.booking.activeEventType(tenant, "corte");
+    const slots = await ctx.booking.attendeeSlots(
+      tenant,
+      type,
+      new Date("2027-01-04T00:00:00+01:00"),
+      new Date("2027-01-05T00:00:00+01:00"),
+      booked.id,
+    );
+    const iso = slots.map((s) => s.toISOString());
+    expect(iso).toContain("2027-01-04T10:00:00.000Z");
+    expect(iso).not.toContain(other.startsAt.toISOString());
+
+    // A hidden service is not moved online.
+    await ctx.repos.eventTypes.save({ ...type, active: false });
+    await expect(move("2027-01-04T12:00:00.000Z")).rejects.toBeInstanceOf(
+      EventTypeUnavailableError,
+    );
+  });
+
+  it("stops online changes inside the service's notice", async () => {
+    const type = await ctx.booking.activeEventType(tenant, "corte");
+    // An hour from now, with two hours' notice.
+    const soon = {
+      id: "soon",
+      tenantId: tenant.id,
+      eventTypeId: type.id,
+      contactId: null,
+      startsAt: new Date("2027-01-01T13:00:00Z"),
+      endsAt: new Date("2027-01-01T14:00:00Z"),
+      status: "confirmed" as const,
+      source: "online" as const,
+      attendee: { name: "Ana", email: "ana@example.com", phone: null },
+      notes: null,
+      internalNote: null,
+      attendeeTimeZone: "Europe/Madrid",
+      manageToken: "tok-soon",
+      cancelledAt: null,
+      cancelReason: null,
+      createdAt: now,
+    };
+    await ctx.repos.bookings.create(soon);
+    await expect(
+      ctx.booking.rescheduleByAttendee(
+        tenant,
+        "soon",
+        "tok-soon",
+        "2027-01-04T10:00:00.000Z",
+      ),
+    ).rejects.toMatchObject({ reason: "too_late" });
+  });
+
+  it("reminds tomorrow's clients once, and again if the time changes", async () => {
+    const type = await ctx.booking.activeEventType(tenant, "corte");
+    let n = 0;
+    const add = async (startsAt: string, overrides: object = {}) => {
+      const start = new Date(startsAt);
+      const b = {
+        id: `b${++n}`,
+        tenantId: tenant.id,
+        eventTypeId: type.id,
+        contactId: null,
+        startsAt: start,
+        endsAt: new Date(start.getTime() + 3_600_000),
+        status: "confirmed" as const,
+        source: "online" as const,
+        attendee: { name: "Ana", email: `ana${n}@example.com`, phone: null },
+        notes: null,
+        internalNote: null,
+        attendeeTimeZone: "Europe/Madrid",
+        manageToken: `tok-b${n}`,
+        cancelledAt: null,
+        cancelReason: null,
+        createdAt: now,
+        ...overrides,
+      };
+      await ctx.repos.bookings.create(b);
+      return b;
+    };
+    // Now is Friday 1 January, 13:00 in Madrid: tomorrow is Saturday 2.
+    const first = await add("2027-01-01T23:00:00Z"); // 00:00 on the 2nd
+    const second = await add("2027-01-02T18:00:00Z");
+    await add("2027-01-02T20:00:00Z", {
+      status: "cancelled",
+      cancelledAt: now,
+    });
+    await add("2027-01-02T21:00:00Z", {
+      attendee: { name: "Luis", email: null, phone: "600" },
+    });
+    await add("2027-01-01T22:00:00Z"); // still today in Madrid
+    await add("2027-01-02T23:00:00Z"); // the 3rd
+    const restricted = await ctx.repos.contacts.upsertByEmail({
+      id: "c-limited",
+      tenantId: tenant.id,
+      email: "limitada@example.com",
+      name: "Limitada",
+      phone: null,
+      notes: null,
+      tags: [],
+      marketingConsent: {
+        given: false,
+        at: null,
+        source: null,
+      },
+      restrictedAt: now,
+      createdAt: now,
+    } as never);
+    await add("2027-01-02T10:00:00Z", { contactId: restricted.id });
+
+    expect(await ctx.booking.sendReminders(tenant)).toEqual({
+      sent: 2,
+      failed: 0,
+    });
+    const reminded = vi
+      .mocked(ctx.notifier.bookingReminder)
+      .mock.calls.map(([d]) => d.booking.id);
+    expect(reminded.sort()).toEqual([first.id, second.id].sort());
+    expect(await ctx.booking.sendReminders(tenant)).toEqual({
+      sent: 0,
+      failed: 0,
+    });
+    // Other businesses are not touched.
+    expect(await ctx.booking.sendReminders({ ...tenant, id: "t2" })).toEqual({
+      sent: 0,
+      failed: 0,
+    });
+
+    // Moved to another time tomorrow: reminded of the new one.
+    await ctx.repos.bookings.update({
+      ...second,
+      startsAt: new Date("2027-01-02T16:00:00Z"),
+      endsAt: new Date("2027-01-02T17:00:00Z"),
+    });
+    expect((await ctx.booking.sendReminders(tenant)).sent).toBe(1);
+
+    // A failed email is counted, not marked, and does not stop the rest.
+    vi.mocked(ctx.notifier.bookingReminder).mockRejectedValueOnce(
+      new Error("down"),
+    );
+    await add("2027-01-02T12:00:00Z");
+    expect(await ctx.booking.sendReminders(tenant)).toEqual({
+      sent: 0,
+      failed: 1,
+    });
+    expect(ctx.onNotifyError).toHaveBeenCalled();
+    expect((await ctx.booking.sendReminders(tenant)).sent).toBe(1);
   });
 });

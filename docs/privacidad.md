@@ -33,16 +33,18 @@ No se guardan los tokens de Google. En los campos libres se pide no escribir dat
 
 ### Avisos de la cita
 
-| Qué pasa                                                  | Al cliente                                 | Al negocio |
-| --------------------------------------------------------- | ------------------------------------------ | ---------- |
-| Reserva online                                            | Siempre                                    | Siempre    |
-| El equipo crea la cita o cambia la hora                   | Si el equipo marca la casilla y hay correo | Siempre    |
-| Cancela el cliente o el equipo                            | Siempre, si hay correo                     | Siempre    |
-| "No vino", notas, fusionar, eliminar, ocultar un servicio | Nunca                                      | Nunca      |
+| Qué pasa                                                  | Al cliente                                                             | Al negocio |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- | ---------- |
+| Reserva online                                            | Siempre                                                                | Siempre    |
+| El equipo crea la cita o cambia la hora                   | Si el equipo marca la casilla y hay correo                             | Siempre    |
+| Cancela el cliente o el equipo                            | Siempre, si hay correo                                                 | Siempre    |
+| El cliente cambia la hora desde su enlace                 | Siempre                                                                | Siempre    |
+| Recordatorio el día antes                                 | Si el negocio no lo ha apagado y hay correo; nunca con el uso limitado | Nunca      |
+| "No vino", notas, fusionar, eliminar, ocultar un servicio | Nunca                                                                  | Nunca      |
 
 - **Al negocio:** servicio, fecha, hora y enlace al panel. Sin nombre ni datos del cliente.
 - **Al cliente:** el servicio va en el cuerpo, no en el asunto. Sin notas ni motivos. Lleva quién es el negocio y su página de privacidad.
-- Son parte del servicio: no dependen del permiso comercial ni pueden llevar publicidad.
+- Son parte del servicio (RGPD art. 6.1.b): no dependen del permiso comercial ni pueden llevar publicidad. El recordatorio tampoco.
 - Sin clave de Resend no se envía nada. En la consola solo se anotan el identificador de la cita y el servicio.
 
 ### Permiso comercial

@@ -9,6 +9,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Recordatorios por correo:** el día antes, por la tarde, cada cliente recibe un recordatorio con la hora, el lugar y el enlace para cambiarla o cancelarla. Se puede apagar en "Marca y ajustes". No se envía a clientes con el uso de sus datos limitado.
+- **El cliente cambia la hora** desde el enlace de su cita, entre las horas libres del servicio y hasta su antelación mínima. A él y al negocio les llega un correo con la hora nueva y la anterior.
 - **Legal · Datos legales y contrato:** al dar de alta el negocio se piden sus datos legales y se acepta el contrato de encargado. Hasta entonces no se abren el panel ni la página de reservas. Llega copia por correo y se descarga desde "Datos legales y privacidad".
 - **Legal · Páginas públicas:** aviso legal, privacidad, cookies, condiciones y contrato de Hueco (borradores), y página de privacidad de cada negocio. Las páginas de reserva dicen quién es el negocio.
 - **Legal · Plazo de conservación:** cada negocio elige 12, 24 o 36 meses desde la última cita; después, los datos se borran solos.

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { InvalidScheduleError, parseSchedule } from "./availability";
 import {
+  attendeeCanChange,
   type Booking,
   BookingNotCancellableError,
   cancelBooking,
   InvalidBookingError,
   parseBookingRequest,
+  tomorrowIn,
 } from "./booking";
 import { InvalidEventTypeError, parseEventType, slugify } from "./event-type";
 import { buildIcs } from "./ics";
@@ -159,5 +161,53 @@ describe("ics", () => {
     expect(ics).toContain("DTSTART:20270104T080000Z");
     expect(ics).toContain("LOCATION:Calle Mayor 1\\, Valencia");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+});
+
+describe("client changes and reminders", () => {
+  const booking = {
+    status: "confirmed",
+    startsAt: new Date("2027-01-04T10:00:00Z"),
+  } as Booking;
+
+  it("lets the client change it until the notice", () => {
+    expect(
+      attendeeCanChange(booking, 120, new Date("2027-01-04T07:59:00Z")),
+    ).toBe(true);
+    expect(
+      attendeeCanChange(booking, 120, new Date("2027-01-04T08:00:00Z")),
+    ).toBe(false);
+    expect(
+      attendeeCanChange(booking, 0, new Date("2027-01-04T10:00:00Z")),
+    ).toBe(false);
+    expect(
+      attendeeCanChange(
+        { ...booking, status: "cancelled" },
+        0,
+        new Date("2027-01-01T00:00:00Z"),
+      ),
+    ).toBe(false);
+  });
+
+  it("takes tomorrow in the business's time zone, also when the clocks change", () => {
+    const madrid = tomorrowIn(
+      new Date("2027-01-01T23:30:00Z"),
+      "Europe/Madrid",
+    );
+    // 00:30 on the 2nd in Madrid: tomorrow is the 3rd.
+    expect(madrid.from.toISOString()).toBe("2027-01-02T23:00:00.000Z");
+    expect(madrid.to.toISOString()).toBe("2027-01-03T23:00:00.000Z");
+    // The 28th of March 2027 has 23 hours in Madrid.
+    const spring = tomorrowIn(
+      new Date("2027-03-27T12:00:00Z"),
+      "Europe/Madrid",
+    );
+    expect(spring.from.toISOString()).toBe("2027-03-27T23:00:00.000Z");
+    expect(spring.to.toISOString()).toBe("2027-03-28T22:00:00.000Z");
+    const canary = tomorrowIn(
+      new Date("2027-01-01T12:00:00Z"),
+      "Atlantic/Canary",
+    );
+    expect(canary.from.toISOString()).toBe("2027-01-02T00:00:00.000Z");
   });
 });

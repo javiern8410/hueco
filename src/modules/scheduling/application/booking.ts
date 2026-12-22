@@ -3,9 +3,11 @@ import { type ActivityAction, formatWhen } from "../domain/activity";
 import { defaultSchedule } from "../domain/availability";
 import { dropsText } from "../domain/blocking";
 import {
+  attendeeCanChange,
   type Booking,
   BookingNotFoundError,
   type BookingRequestInput,
+  BookingStateError,
   cancelBooking,
   manageLinkExpired,
   markAttended,
@@ -14,6 +16,7 @@ import {
   parseBookingRequest,
   rescheduleBooking,
   SlotUnavailableError,
+  tomorrowIn,
 } from "../domain/booking";
 import {
   type Contact,
@@ -527,6 +530,127 @@ export function makeBooking(deps: BookingDeps) {
         ),
       );
       return moved;
+    },
+
+    /** Free times to move the client's own booking to (the service's rules). */
+    async attendeeSlots(
+      tenant: TenantContext,
+      eventType: EventType,
+      from: Date,
+      to: Date,
+      bookingId: string,
+    ): Promise<Date[]> {
+      const [schedule, busy] = await Promise.all([
+        scheduleOf(tenant),
+        busyExcept(tenant, eventType, from, to, bookingId),
+      ]);
+      return computeSlots({
+        schedule,
+        rules: eventType,
+        busy,
+        from,
+        to,
+        now: clock.now(),
+      });
+    },
+
+    /**
+     * The client moves their booking from their link, to a time anyone could
+     * book online, until the service's minimum notice.
+     */
+    async rescheduleByAttendee(
+      tenant: TenantContext,
+      id: string,
+      token: string,
+      start: string,
+    ): Promise<Booking> {
+      const booking = await bookings.findById(id);
+      if (
+        !booking ||
+        booking.tenantId !== tenant.id ||
+        !safeEqual(booking.manageToken, token)
+      )
+        throw new BookingNotFoundError();
+      const eventType = await eventTypes.findById(
+        tenant.id,
+        booking.eventTypeId,
+      );
+      if (!eventType?.active || !eventType.price)
+        throw new EventTypeUnavailableError();
+      const now = clock.now();
+      if (
+        booking.status === "confirmed" &&
+        !attendeeCanChange(booking, eventType.minNoticeMinutes, now)
+      )
+        throw new BookingStateError("too_late");
+      const parsed = isoInstant.safeParse(start);
+      if (!parsed.success) throw new SlotUnavailableError();
+      const moved = rescheduleBooking(booking, parsed.data, now);
+      const [schedule, busy] = await Promise.all([
+        scheduleOf(tenant),
+        busyExcept(tenant, eventType, moved.startsAt, moved.endsAt, id),
+      ]);
+      if (
+        moved.startsAt.getTime() === booking.startsAt.getTime() ||
+        !isSlotAvailable(
+          { schedule, rules: eventType, busy, now },
+          moved.startsAt,
+        )
+      )
+        throw new SlotUnavailableError();
+      await bookings.update(moved);
+      await log(
+        tenant,
+        moved,
+        "booking_rescheduled",
+        `${eventType.title} · de ${formatWhen(booking.startsAt, tenant.timeZone)} a ${formatWhen(moved.startsAt, tenant.timeZone)} · por el cliente`,
+      );
+      await notify(() =>
+        notifier.bookingRescheduled(
+          {
+            booking: moved,
+            eventType,
+            tenant,
+            previousStartsAt: booking.startsAt,
+            previousEndsAt: booking.endsAt,
+          },
+          { attendee: true, business: true },
+        ),
+      );
+      return moved;
+    },
+
+    /**
+     * Emails tomorrow's clients (in the business's time zone), once per start
+     * time. Leaves out clients whose data is limited (RGPD art. 18).
+     */
+    async sendReminders(
+      tenant: TenantContext,
+    ): Promise<{ sent: number; failed: number }> {
+      const { from, to } = tomorrowIn(clock.now(), tenant.timeZone);
+      let sent = 0;
+      let failed = 0;
+      for (const booking of await bookings.listToRemind(tenant.id, from, to)) {
+        if (booking.contactId) {
+          const contact = await contacts.findById(tenant.id, booking.contactId);
+          if (contact?.restrictedAt) continue;
+        }
+        const eventType = await eventTypes.findById(
+          tenant.id,
+          booking.eventTypeId,
+        );
+        if (!eventType) continue;
+        try {
+          await notifier.bookingReminder({ booking, eventType, tenant });
+          await bookings.markReminded(tenant.id, booking.id, booking.startsAt);
+          sent += 1;
+        } catch (error) {
+          // One failure must not stop the other reminders.
+          failed += 1;
+          deps.onNotifyError?.(error);
+        }
+      }
+      return { sent, failed };
     },
 
     /** The client did not come. */

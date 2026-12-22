@@ -320,6 +320,73 @@ export function schedulingRepositoriesContract(
       expect(await repos.bookings.findInTenant(other, next.id)).toBeNull();
     });
 
+    it("lists bookings to remind once per start time, per tenant", async () => {
+      const repos = await setup();
+      const tenant = await repos.createTenant();
+      const other = await repos.createTenant();
+      const type = eventType(tenant);
+      await repos.eventTypes.save(type);
+      const due = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-05T09:00:00Z",
+        "2027-01-05T09:30:00Z",
+      );
+      const phoneOnly = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-05T10:00:00Z",
+        "2027-01-05T10:30:00Z",
+        { attendee: { name: "Luis", email: null, phone: "600" } },
+      );
+      const cancelled = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-05T11:00:00Z",
+        "2027-01-05T11:30:00Z",
+        { status: "cancelled", cancelledAt: at("2026-12-02T10:00:00Z") },
+      );
+      const dayAfter = booking(
+        tenant,
+        type.id,
+        null,
+        "2027-01-06T09:00:00Z",
+        "2027-01-06T09:30:00Z",
+      );
+      for (const b of [due, phoneOnly, cancelled, dayAfter])
+        await repos.bookings.create(b);
+      const from = at("2027-01-05T00:00:00Z");
+      const to = at("2027-01-06T00:00:00Z");
+      expect(
+        (await repos.bookings.listToRemind(tenant, from, to)).map((b) => b.id),
+      ).toEqual([due.id]);
+      expect(await repos.bookings.listToRemind(other, from, to)).toEqual([]);
+
+      // Another tenant cannot mark it.
+      await repos.bookings.markReminded(other, due.id, due.startsAt);
+      expect(await repos.bookings.listToRemind(tenant, from, to)).toHaveLength(
+        1,
+      );
+      await repos.bookings.markReminded(tenant, due.id, due.startsAt);
+      expect(await repos.bookings.listToRemind(tenant, from, to)).toEqual([]);
+
+      // Moved within the day: due again, for its new time.
+      const moved = {
+        ...due,
+        startsAt: at("2027-01-05T15:00:00Z"),
+        endsAt: at("2027-01-05T15:30:00Z"),
+      };
+      await repos.bookings.update(moved);
+      expect(
+        (await repos.bookings.listToRemind(tenant, from, to)).map((b) =>
+          b.startsAt.toISOString(),
+        ),
+      ).toEqual(["2027-01-05T15:00:00.000Z"]);
+    });
+
     it("updates times, no-shows and internal notes, keeping the no-overlap rule", async () => {
       const repos = await setup();
       const tenant = await repos.createTenant();

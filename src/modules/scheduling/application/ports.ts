@@ -68,6 +68,13 @@ export interface BookingRepository {
     tenantId: string,
     contactId: string,
   ): Promise<BookingListItem[]>;
+  /**
+   * Confirmed bookings with an email that start in [from, to) and have not
+   * been reminded for that start time.
+   */
+  listToRemind(tenantId: string, from: Date, to: Date): Promise<Booking[]>;
+  /** Records that the reminder for `startsAt` went out. */
+  markReminded(tenantId: string, id: string, startsAt: Date): Promise<void>;
   /** Confirmed bookings of a service that have not ended yet. */
   countPending(
     tenantId: string,
@@ -218,6 +225,8 @@ export interface BookingNotifier {
     details: RescheduleDetails,
     audience: NoticeAudience,
   ): Promise<void>;
+  /** The day before: when, where and the link to change or cancel. */
+  bookingReminder(details: BookingDetails): Promise<void>;
   /** Asks the client to confirm they want marketing emails. */
   consentRequested(details: {
     contact: Contact;

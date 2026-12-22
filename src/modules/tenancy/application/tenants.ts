@@ -66,6 +66,7 @@ export function makeTenants(deps: {
         welcomeMessage: null,
         notifyEmail: null,
         panelMaxDaysAhead: DEFAULT_PANEL_MAX_DAYS_AHEAD,
+        remindersEnabled: true,
         legal: null,
         retentionMonths: DEFAULT_RETENTION_MONTHS,
         createdAt: now,
@@ -93,12 +94,15 @@ export function makeTenants(deps: {
       input: BrandingInput,
     ): Promise<Tenant> {
       if (!canManage(membership.role)) throw new ForbiddenError();
-      const { panelMaxDaysAhead, ...branding } = parseBranding(input);
+      const { panelMaxDaysAhead, remindersEnabled, ...branding } =
+        parseBranding(input);
       const updated: Tenant = {
         ...membership.tenant,
         ...branding,
         panelMaxDaysAhead:
           panelMaxDaysAhead ?? membership.tenant.panelMaxDaysAhead,
+        remindersEnabled:
+          remindersEnabled ?? membership.tenant.remindersEnabled,
       };
       await tenants.update(updated);
       return updated;

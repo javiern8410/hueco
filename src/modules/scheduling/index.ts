@@ -134,6 +134,7 @@ export {
   type WeeklySchedule,
 } from "./domain/availability";
 export {
+  attendeeCanChange,
   type Booking,
   type BookingField,
   BookingNotCancellableError,
@@ -186,6 +187,7 @@ export {
   isLocalDate,
   isValidTimeZone,
   type LocalDate,
+  startOfDay,
   weekdayOf,
   zonedParts,
   zonedToUtc,

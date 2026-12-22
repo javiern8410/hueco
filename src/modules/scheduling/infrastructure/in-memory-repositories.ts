@@ -90,6 +90,8 @@ export function createInMemoryRepositories() {
         b.endsAt > booking.startsAt,
     );
 
+  /** Booking id → the start time it was reminded for. */
+  const reminded = new Map<string, number>();
   const bookings: BookingRepository = {
     create: async (booking) => {
       if (overlaps(booking)) throw new SlotUnavailableError();
@@ -132,6 +134,20 @@ export function createInMemoryRepositories() {
         )
         .slice(0, limit)
         .map(withTitle),
+    listToRemind: async (tenantId, from, to) =>
+      [...bookingRows.values()].filter(
+        (b) =>
+          b.tenantId === tenantId &&
+          b.status === "confirmed" &&
+          b.attendee.email !== null &&
+          b.startsAt >= from &&
+          b.startsAt < to &&
+          reminded.get(b.id) !== b.startsAt.getTime(),
+      ),
+    markReminded: async (tenantId, id, startsAt) => {
+      if (bookingRows.get(id)?.tenantId === tenantId)
+        reminded.set(id, startsAt.getTime());
+    },
     countPending: async (tenantId, eventTypeId, now) =>
       [...bookingRows.values()].filter(
         (b) =>

@@ -87,7 +87,8 @@ describe("booking emails for the team's own actions", () => {
           attendee: { ...booking.attendee, email: "c@x.test" },
         },
         eventType,
-        tenant,
+        // Moved by the team in the panel.
+        tenant: { ...tenant, actor: { userId: "u1", name: "Rosa" } },
         previousStartsAt: new Date("2027-01-04T08:00:00Z"),
         previousEndsAt: new Date("2027-01-04T09:00:00Z"),
       },
@@ -135,5 +136,44 @@ describe("booking emails for the team's own actions", () => {
       expect(mail.text).toContain("https://hueco.test/fisio-turia/privacidad");
       expect(mail.text).not.toContain("operan");
     }
+  });
+
+  it("reminds the client only, without notes, and says who moved a booking", async () => {
+    const { notifier, sent } = setup();
+    const online = {
+      ...booking,
+      source: "online" as const,
+      attendee: { name: "Carmen", email: "c@x.test", phone: null },
+      notes: "Me operan pronto",
+    };
+    await notifier.bookingReminder({ booking: online, eventType, tenant });
+    expect(sent()).toHaveLength(1);
+    const [reminder] = sent();
+    expect(reminder.to).toBe("c@x.test");
+    expect(reminder.subject).toBe(
+      "Recordatorio: tu cita de mañana con Fisio Turia",
+    );
+    expect(reminder.text).toContain("https://hueco.test/reserva/b1?t=tok");
+    expect(reminder.text).toContain("cambia la hora o cancela");
+    expect(reminder.text).not.toContain("operan");
+    // Nobody to remind without an address.
+    await notifier.bookingReminder({ booking, eventType, tenant });
+    expect(sent()).toHaveLength(1);
+
+    const moved = {
+      booking: online,
+      eventType,
+      tenant,
+      previousStartsAt: new Date("2027-01-03T09:00:00Z"),
+      previousEndsAt: new Date("2027-01-03T10:00:00Z"),
+    };
+    await notifier.bookingRescheduled(moved, {
+      attendee: true,
+      business: true,
+    });
+    const [toClient, toBusiness] = sent().slice(1);
+    expect(toClient.text).toContain("Has cambiado la hora de tu cita");
+    expect(toBusiness.text).toContain("El cliente ha cambiado la hora");
+    expect(toBusiness.text).not.toContain("Carmen");
   });
 });

@@ -50,6 +50,13 @@
       "when": 1797857383203,
       "tag": "0006_legal_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797936469192,
+      "tag": "0007_booking_reminders",
+      "breakpoints": true
     }
   ]
 }

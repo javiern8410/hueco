@@ -182,11 +182,12 @@ test("legal pages are public and leave no blanks or cookies", async ({
   expect(await page.context().cookies()).toEqual([]);
 });
 
-test("the clean-up only answers to its secret", async ({ request }) => {
-  for (const authorization of ["", "Bearer undefined", "Bearer nope"]) {
-    const response = await request.get("/api/cron/privacy", {
-      headers: { authorization },
-    });
-    expect(response.status()).toBe(401);
-  }
+test("the daily tasks only answer to their secret", async ({ request }) => {
+  for (const path of ["/api/cron/privacy", "/api/cron/reminders"])
+    for (const authorization of ["", "Bearer undefined", "Bearer nope"]) {
+      const response = await request.get(path, {
+        headers: { authorization },
+      });
+      expect(response.status(), path).toBe(401);
+    }
 });

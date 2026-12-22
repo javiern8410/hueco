@@ -1,6 +1,6 @@
 // Domain: pure TypeScript. A confirmed or cancelled appointment.
 import { z } from "zod";
-import { isValidTimeZone } from "./time";
+import { addDays, isValidTimeZone, startOfDay, zonedParts } from "./time";
 
 /** no_show: a past booking the client did not come to. */
 export type BookingStatus = "confirmed" | "cancelled" | "no_show";
@@ -82,7 +82,8 @@ export class BookingStateError extends Error {
       | "not_no_show"
       | "not_started"
       | "already_started"
-      | "in_the_past",
+      | "in_the_past"
+      | "too_late",
   ) {
     super(`Booking state does not allow this: ${reason}`);
     this.name = "BookingStateError";
@@ -95,6 +96,28 @@ export const MANAGE_LINK_DAYS = 30;
 export const manageLinkExpired = (booking: Booking, now: Date) =>
   now.getTime() - booking.endsAt.getTime() >
   MANAGE_LINK_DAYS * 24 * 60 * 60 * 1000;
+
+/**
+ * The client moves their own booking online until the service's minimum
+ * notice; after that, only the business can.
+ */
+export const attendeeCanChange = (
+  booking: Booking,
+  minNoticeMinutes: number,
+  now: Date,
+) =>
+  booking.status === "confirmed" &&
+  booking.startsAt.getTime() - now.getTime() >
+    Math.max(minNoticeMinutes, 0) * 60_000;
+
+/** Tomorrow in the business's time zone: the bookings reminded today. */
+export function tomorrowIn(now: Date, timeZone: string) {
+  const tomorrow = addDays(zonedParts(now, timeZone).date, 1);
+  return {
+    from: startOfDay(tomorrow, timeZone),
+    to: startOfDay(addDays(tomorrow, 1), timeZone),
+  };
+}
 
 export const MAX_INTERNAL_NOTE_LENGTH = 2000;
 

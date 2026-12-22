@@ -97,6 +97,21 @@ describe("tenants", () => {
       { ...branding, panelMaxDaysAhead: "180" },
     );
     expect(longer.panelMaxDaysAhead).toBe(180);
+    expect(longer.remindersEnabled).toBe(true);
+    const quiet = await tenants.updateBranding(
+      { tenant: longer, userId: "u1", role: "owner" },
+      { ...branding, remindersEnabled: false },
+    );
+    expect(quiet.remindersEnabled).toBe(false);
+    // Left out: kept.
+    expect(
+      (
+        await tenants.updateBranding(
+          { tenant: quiet, userId: "u1", role: "owner" },
+          branding,
+        )
+      ).remindersEnabled,
+    ).toBe(false);
     for (const bad of ["0", "731", "2.5", "mucho"]) {
       await expect(
         tenants.updateBranding(
