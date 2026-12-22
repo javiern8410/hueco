@@ -134,12 +134,7 @@ async function Booker({
           <p className="whitespace-pre-line text-sm">{eventType.description}</p>
         ) : null}
         {chosen ? (
-          <p
-            className="rounded-lg p-3 text-sm font-semibold"
-            style={{
-              background: "color-mix(in srgb, var(--tenant) 12%, white)",
-            }}
-          >
+          <p className="tenant-tint rounded-lg p-3 text-sm font-semibold">
             <span className="inline-block first-letter:uppercase">
               {formatLongDate(chosen, tz)}
             </span>
@@ -226,17 +221,16 @@ async function Booker({
                             href={href({ dia: day, hora: undefined })}
                             aria-label={`${label}, hay huecos`}
                             aria-current={isSelected ? "date" : undefined}
-                            className="grid aspect-square place-items-center rounded-lg font-semibold tabular-nums"
+                            className={`grid aspect-square place-items-center rounded-lg font-semibold tabular-nums ${
+                              isSelected ? "" : "tenant-tint"
+                            }`}
                             style={
                               isSelected
                                 ? {
                                     background: "var(--tenant)",
                                     color: "var(--tenant-text)",
                                   }
-                                : {
-                                    background:
-                                      "color-mix(in srgb, var(--tenant) 12%, white)",
-                                  }
+                                : undefined
                             }
                           >
                             {Number(day.slice(8))}

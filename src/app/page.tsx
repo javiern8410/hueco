@@ -12,6 +12,7 @@ import {
 } from "@/components/icons";
 import { BookingScene } from "@/components/landing/booking-scene";
 import { LegalFooter } from "@/components/legal-footer";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { product } from "@/config/product";
 
 const features = [
@@ -118,6 +119,7 @@ export default function Home() {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
           <ProductLogo />
           <nav className="flex items-center gap-2">
+            <ThemeToggle />
             <Link href="/entrar" className="btn btn-secondary btn-sm">
               Entrar
             </Link>
@@ -132,7 +134,7 @@ export default function Home() {
         {/* Hero */}
         <section className="mx-auto grid w-full max-w-6xl items-center gap-16 px-6 pt-14 pb-24 md:pt-20 lg:grid-cols-[1fr_1.05fr]">
           <div>
-            <p className="animate-enter mb-6 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold shadow-sm ring-1 ring-line">
+            <p className="animate-enter mb-6 inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold shadow-sm ring-1 ring-line">
               <span className="scene-pulse size-2 rounded-full bg-mint-500" />
               {product.name}, de {product.company}
             </p>
@@ -144,10 +146,12 @@ export default function Home() {
               {/* nowrap keeps the comma with its word on narrow screens */}
               <span className="whitespace-nowrap">
                 <span className="relative inline-block">
-                  <span className="relative z-10">solos</span>
+                  <span className="relative z-10 dark:text-peach-300">
+                    solos
+                  </span>
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-[-0.15em] bottom-[0.06em] -z-0 h-[0.38em] -rotate-1 rounded-md bg-peach-300"
+                    className="absolute inset-x-[-0.15em] bottom-[0.06em] -z-0 h-[0.38em] -rotate-1 rounded-md bg-peach-300 dark:bg-peach-400/25"
                   />
                 </span>
                 ,
@@ -199,7 +203,7 @@ export default function Home() {
         {/* Who it is for */}
         <section
           aria-label="Para qué negocios"
-          className="border-y border-line bg-white py-5"
+          className="border-y border-line bg-surface py-5"
         >
           <div className="flex w-max animate-marquee gap-3 hover:[animation-play-state:paused]">
             {[...businesses, ...businesses].map(([name, tone], i) => (
@@ -292,7 +296,7 @@ export default function Home() {
             {brandSamples.map((sample, i) => (
               <div
                 key={sample.name}
-                className={`animate-float w-48 overflow-hidden rounded-2xl border border-line bg-white shadow-xl ${sample.rotate}`}
+                className={`animate-float w-48 overflow-hidden rounded-2xl border border-line bg-surface shadow-xl ${sample.rotate}`}
                 style={{ animationDelay: `${i * -2}s` }}
               >
                 <div className="h-2" style={{ background: sample.color }} />
@@ -332,7 +336,7 @@ export default function Home() {
 
         {/* CTA */}
         <section className="mx-auto w-full max-w-6xl px-6 pb-24">
-          <div className="relative overflow-hidden rounded-[2rem] bg-brand-700 px-8 py-14 text-center text-white md:px-16">
+          <div className="relative overflow-hidden rounded-[2rem] bg-primary px-8 py-14 text-center text-white md:px-16">
             <div
               aria-hidden="true"
               className="absolute -top-16 -left-10 size-56 rounded-full bg-peach-400/40 blur-2xl"
@@ -344,7 +348,7 @@ export default function Home() {
             <h2 className="relative text-4xl md:text-5xl">
               Deja que la agenda se llene sola
             </h2>
-            <p className="relative mx-auto mt-4 max-w-xl text-brand-100">
+            <p className="relative mx-auto mt-4 max-w-xl text-brand-200">
               Crea tu página de reservas hoy. Empieza gratis, sin tarjeta.
             </p>
             <Link

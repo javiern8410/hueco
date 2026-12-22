@@ -37,7 +37,7 @@ export function SlotRadios({
         {slots.map((slot) => (
           <label
             key={slot.value}
-            className="btn btn-secondary btn-sm cursor-pointer tabular-nums has-checked:border-brand-700 has-checked:bg-brand-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+            className="btn btn-secondary btn-sm cursor-pointer tabular-nums has-checked:border-primary has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
           >
             <input
               type="radio"

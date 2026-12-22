@@ -71,7 +71,7 @@ const cell = (day: number, hour: number, span = 1): CSSProperties => ({
 function MeetingCard({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`w-52 rounded-2xl border border-line bg-white p-3 shadow-[0_12px_30px_-12px_rgb(23_34_79/0.35)] ${className}`}
+      className={`w-52 rounded-2xl border border-line bg-surface p-3 shadow-[0_12px_30px_-12px_rgb(23_34_79/0.35)] ${className}`}
     >
       <div className="mb-2 flex items-center justify-between text-xs font-semibold">
         <span className="flex items-center gap-1.5">
@@ -112,11 +112,11 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
       className="relative mx-auto w-full max-w-xl select-none"
     >
       {/* Soft color shapes behind the card */}
-      <div className="absolute -top-8 -left-6 size-40 rounded-full bg-peach-200 blur-2xl" />
-      <div className="absolute -right-4 -bottom-10 size-48 rounded-full bg-brand-200 blur-2xl" />
+      <div className="absolute -top-8 -left-6 size-40 rounded-full bg-peach-200 blur-2xl dark:bg-peach-400/30" />
+      <div className="absolute -right-4 -bottom-10 size-48 rounded-full bg-brand-200 blur-2xl dark:bg-brand-500/30" />
       <div className="absolute top-1/3 -right-10 size-28 rounded-full bg-mint-100 blur-xl" />
 
-      <div className="relative rounded-3xl border border-line bg-white p-4 text-ink shadow-[0_30px_60px_-25px_rgb(23_34_79/0.45)] sm:p-5">
+      <div className="relative rounded-3xl border border-line bg-surface p-4 text-ink shadow-[0_30px_60px_-25px_rgb(23_34_79/0.45)] sm:p-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
@@ -182,7 +182,7 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
             style={cell(TARGET.day, TARGET.hour)}
           />
           <span
-            className="scene-booking z-20 flex flex-col justify-center overflow-hidden rounded-lg bg-brand-700 px-1.5 leading-tight text-white shadow-lg"
+            className="scene-booking z-20 flex flex-col justify-center overflow-hidden rounded-lg bg-primary px-1.5 leading-tight text-white shadow-lg"
             style={cell(TARGET.day, TARGET.hour)}
           >
             <span className="truncate font-bold">
@@ -228,7 +228,7 @@ export function BookingScene({ compact = false }: { compact?: boolean }) {
       {!compact ? (
         <>
           <MeetingCard className="animate-float absolute -right-10 -bottom-14 z-30 hidden lg:block" />
-          <div className="animate-float-slow absolute -top-5 left-[40%] z-30 hidden items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2 text-xs font-semibold shadow-lg lg:flex">
+          <div className="animate-float-slow absolute -top-5 left-[40%] z-30 hidden items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 text-xs font-semibold shadow-lg lg:flex">
             <span className="grid size-7 place-items-center rounded-full bg-sun-100 text-sun-700">
               <BellIcon className="size-4" />
             </span>

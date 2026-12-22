@@ -28,10 +28,7 @@ export function ConfirmChange({
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="start" value={start} />
-      <p
-        className="rounded-lg p-3 font-semibold"
-        style={{ background: "color-mix(in srgb, var(--tenant) 12%, white)" }}
-      >
+      <p className="tenant-tint rounded-lg p-3 font-semibold">
         Nueva hora:{" "}
         <span className="inline-block first-letter:uppercase">{label}</span>
       </p>

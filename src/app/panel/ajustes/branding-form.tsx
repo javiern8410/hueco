@@ -72,7 +72,7 @@ export function BrandingForm({
               aria-label="Elegir color"
               value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#3450B0"}
               onChange={(e) => setColor(e.currentTarget.value.toUpperCase())}
-              className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-white p-1"
+              className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-surface p-1"
             />
             <input
               id="field-brandColor"
@@ -161,7 +161,7 @@ export function BrandingForm({
             type="checkbox"
             name="remindersEnabled"
             defaultChecked={v.remindersEnabled === "on"}
-            className="mt-1 size-5 accent-brand-700"
+            className="mt-1 size-5 accent-primary"
           />
           <span>
             Recordar la cita a tus clientes el día antes

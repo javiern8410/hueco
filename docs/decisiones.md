@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-22
 
+### Modo oscuro
+
+- **Decisión:** modo oscuro con los mismos tokens y otros valores (`[data-theme="dark"]` en `globals.css`), un interruptor de dos posiciones (claro / oscuro) y, mientras no se toque, el modo del sistema. La elección se guarda en `localStorage` (`hueco-theme`) y un script en línea la aplica antes de pintar. Nuevos tokens `surface` (tarjetas y campos) y `primary` (relleno fijo del botón principal). Las páginas de cada negocio también cambian; los correos no.
+- **Motivo:** Javier lo pidió. Con tokens, los componentes no llevan colores por modo y lo nuevo sale bien en los dos sin pensarlo. `localStorage` en vez de cookie: no viaja al servidor, no obliga a leer cookies al renderizar (Cache Components) y la elección solo se guarda si el usuario la pide (exenta de consentimiento, art. 22.2 LSSI).
+- **Descartado:** un selector de tres opciones (claro, oscuro, sistema): más difícil de entender en un botón pequeño; quien quiera volver al sistema borra los datos del sitio. Guardar la preferencia en la cuenta: no sirve para las páginas públicas y obliga a esperar a la sesión para pintar. Cookie: haría dinámicas páginas que hoy se sirven estáticas.
+- **Quién:** Javier pidió el modo oscuro y el interruptor; diseño y desarrollo eligieron la forma (revisable).
+
 ### Manual de identidad y diseño
 
 - **Decisión:** la marca de Hueco se explica en un documento visual, `docs/marca/identidad.html` (logo, color, tipos, piezas, movimiento, voz, páginas del negocio, accesibilidad y usos fuera de la app). `docs/diseno.md` sigue siendo la regla para el código; si no coinciden, manda `diseno.md`. Añade una versión del logo a una tinta (todo azul noche, la pieza en blanco con borde) para impresión en blanco y negro, sellos o grabado.

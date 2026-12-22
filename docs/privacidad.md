@@ -97,7 +97,7 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 - **Cuentas:** correo confirmado antes de entrar, recuperación que no revela si el correo existe y que cierra las sesiones abiertas, y límites de intentos por visitante y por cuenta (50 por hora). Como mucho 3 correos de cambio de contraseña o de confirmación por hora a una dirección. Entrar con Google no une una cuenta que ya tiene contraseña.
 - **Reservas:** 10 por hora e IP en cada negocio, 5 al día por correo en cada negocio y 10 al día por buzón en todo Hueco (`ana+x@` o, en Gmail, `a.na@` cuentan como `ana@`). Reservar con el correo de otro no cambia su ficha. Si la ficha de ese correo tiene el uso limitado, no se reserva online: se pide contactar con el negocio.
 - **Permisos:** exportar, fusionar, eliminar y limitar, solo propietarios y administradores. El contrato, solo el propietario.
-- **Cookies:** solo la de sesión. Las páginas de reserva no usan ninguna. Sin analítica ni recursos de terceros: el logo se sube a Hueco.
+- **Cookies:** solo la de sesión. Las páginas de reserva no usan ninguna. El interruptor de modo oscuro guarda `hueco-theme` (claro u oscuro) en el almacenamiento local del navegador solo si se toca; no es una cookie, no sale del navegador y no identifica a nadie (exento de consentimiento por art. 22.2 LSSI: lo pide el usuario). Explicado en la política de cookies. Sin analítica ni recursos de terceros: el logo se sube a Hueco.
 - **Producción cerrada por defecto:** en Vercel (producción y versiones de prueba) el registro no se abre hasta que estén los datos del titular, el correo, `BLOCKED_DATA_KEY` y `CRON_SECRET` (`missingForLaunch`).
 - **Auditoría de seguridad:** resultados y arreglos en `docs/seguridad.md`.
 

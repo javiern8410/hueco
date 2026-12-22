@@ -150,7 +150,7 @@ export function NewBookingForm({
               canEmail && (v.notify === undefined || v.notify === "on")
             }
             disabled={!canEmail}
-            className="mt-1 size-5 accent-brand-700"
+            className="mt-1 size-5 accent-primary"
           />
           <span>
             Enviar la confirmación al cliente por correo

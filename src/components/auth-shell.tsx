@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import { ProductLogo } from "@/components/brand/logo";
 import { BookingScene } from "@/components/landing/booking-scene";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /** Sign-in, sign-up and onboarding: form on the left, the animated agenda on the right. */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="grid flex-1 lg:grid-cols-2">
       <main className="flex flex-col px-6 py-8">
-        <ProductLogo />
+        <div className="flex items-center justify-between">
+          <ProductLogo />
+          <ThemeToggle />
+        </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-md">{children}</div>
         </div>

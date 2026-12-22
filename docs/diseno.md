@@ -77,6 +77,18 @@ Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo
 - **Bloque de llamada a la acción** (`bg-brand-700`, `rounded-[2rem]`): solo al final de la landing.
 - **Manchas difuminadas** (círculos `blur-2xl/3xl` de peach, mint, grape o brand al 25-40 %): solo detrás de la escena, en bloques oscuros y en la llamada final. Nunca detrás de texto que haya que leer ni en el panel.
 
+### 3.5 Modo oscuro
+
+- **Cómo se activa:** `<html data-theme="dark">`. Lo pone un script en `layout.tsx` antes de pintar (sin parpadeo blanco): la elección guardada (`hueco-theme` en `localStorage`) o, si no hay, la del sistema. El interruptor (`ThemeToggle`, `role="switch"`) está en la cabecera de la landing, en el acceso, abajo en el menú del panel (en móvil, junto a la inicial) y al pie de las páginas del negocio.
+- **Mismos nombres, otros valores.** No se escriben colores para el modo oscuro en los componentes: los tokens cambian solos en `globals.css`. Para casos sueltos existe la variante `dark:` (por ejemplo, el subrayado del héroe).
+- **Superficies:** `canvas` pasa a `#0C1129` y las tarjetas, campos y menús usan `surface` (`#151C3C`). **No uses `bg-white` para una superficie: usa `bg-surface`.** `bg-white/5`, `/10`, `/15` siguen bien dentro de bloques oscuros.
+- **Pares de acento:** el fondo `X-100` pasa a un tinte oscuro y el texto `X-700` a un tono claro, así que "casilla 100 + icono 700" e insignias siguen funcionando. Los rellenos 400/500 no cambian.
+- **`primary` (`#3450B0`) no cambia:** es el relleno del botón principal y de los bloques con texto blanco. **Para rellenos usa `bg-primary`, no `bg-brand-700`**, porque `brand-700` se aclara en oscuro (es también color de texto y enlaces).
+- **Fijos en los dos modos:** `brand-900` (bloques oscuros, texto sobre rellenos de acento), `brand-200` y `peach-300` (texto sobre bloques oscuros), el melocotón del logo.
+- **Logo:** `HuecoSymbol` toma los azules claros en oscuro por sí solo; `inverted` los fuerza en los dos modos.
+- **Páginas del negocio:** también siguen el modo. El tinte del color del negocio va con `.tenant-tint` (12 % sobre blanco en claro, 24 % sobre `surface` en oscuro).
+- **Correos y documentos descargados:** siempre en claro.
+
 ## 4. Tipografía
 
 - **Funnel Display 700** para titulares (h1-h3), cifras grandes y números de paso. Interlineado 1,05, espaciado −0,015 em, `text-wrap: balance`.
@@ -223,6 +235,18 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 
 _Calculado con la fórmula de luminancia relativa de WCAG 2.1 el 2026-12-19._
 
+Modo oscuro (calculado igual el 2026-12-22):
+
+| Par                                                     | Contraste                   |
+| ------------------------------------------------------- | --------------------------- |
+| `ink` sobre `canvas` / `surface`                        | 16,4 / 14,6                 |
+| `ink-soft` sobre `canvas` / `surface`                   | 9,1 / 8,1                   |
+| blanco sobre `primary`                                  | 7,2                         |
+| `brand-700` (claro) sobre `brand-100` / `surface`       | 7,4 / 8,9                   |
+| acento 700 sobre su 100 (mint, sun, grape, rose, peach) | 7,5 · 8,9 · 7,1 · 7,6 · 8,7 |
+| `danger` / `success` sobre `surface`                    | 7,3 / 8,5                   |
+| `focus` (`#FFA078`) sobre `canvas` / `brand-900`        | 9,4 / 7,7                   |
+
 - Foco visible siempre: anillo de 3 px `focus` con separación de 3 px. No se quita nunca.
 - Objetivos táctiles de 44 px como mínimo (salvo `.btn-sm` en barras de escritorio).
 - El color nunca es la única pista: los estados llevan texto ("Confirmada", "Cancelada") y los errores, mensaje.
@@ -243,6 +267,7 @@ _Calculado con la fórmula de luminancia relativa de WCAG 2.1 el 2026-12-19._
 3. Si la pantalla tiene sección propia, usa el color de la tabla 3.3 en su icono.
 4. Una acción principal y, como mucho, un bloque oscuro o destacado.
 5. Comprueba contraste, foco con teclado, movimiento reducido y las tres anchuras (375, 768 y 1280 px) sin scroll horizontal.
+6. Mírala también en modo oscuro: superficies con `bg-surface`, rellenos con `bg-primary` y nada con colores escritos a mano.
 
 ## Cambios hechos al escribir la guía (2026-12-19)
 

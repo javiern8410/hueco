@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/(auth)/actions";
 import { requireMembership } from "@/auth/session";
 import { ProductLogo } from "@/components/brand/logo";
 import { LogOutIcon } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { DismissableDetails } from "@/components/ui/dismissable-details";
 import { PanelNav } from "./nav";
 
@@ -79,7 +80,13 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         <Suspense fallback={null}>
           <PanelNav />
         </Suspense>
-        <div className="lg:mt-auto">
+        <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-3">
+          <div className="lg:hidden">
+            <ThemeToggle />
+          </div>
+          <div className="hidden lg:block">
+            <ThemeToggle withLabel />
+          </div>
           <Suspense fallback={<div className="size-11" />}>
             <Account />
           </Suspense>

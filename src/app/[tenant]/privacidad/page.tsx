@@ -129,7 +129,11 @@ async function Privacy({
         </Block>
 
         <Block title="Cookies">
-          <p>Para reservar no instalamos ninguna cookie en tu navegador.</p>
+          <p>
+            Para reservar no instalamos ninguna cookie en tu navegador. Solo si
+            tocas el interruptor de modo oscuro, tu navegador recuerda esa
+            elección (no es una cookie y no sale de tu dispositivo).
+          </p>
         </Block>
         <p className="pt-6">
           <Link href={`/${tenant.slug}`} className="btn btn-secondary">

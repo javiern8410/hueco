@@ -118,7 +118,7 @@ export default async function BookingsPage({
         <Link
           href={`/${membership.tenant.slug}`}
           target="_blank"
-          className="group col-span-3 flex items-center gap-4 rounded-2xl bg-brand-700 p-4 text-white transition-colors hover:bg-brand-900 xl:col-span-1"
+          className="group col-span-3 flex items-center gap-4 rounded-2xl bg-primary p-4 text-white transition-colors hover:bg-brand-900 xl:col-span-1"
         >
           <span className="grid size-11 place-items-center rounded-xl bg-white/15">
             <LinkIcon className="size-5" />

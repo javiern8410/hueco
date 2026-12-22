@@ -9,6 +9,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Modo oscuro** en toda la app (landing, acceso, panel y páginas de reserva de cada negocio). Sigue el modo del dispositivo hasta que tocas el interruptor "Modo oscuro", y entonces recuerda tu elección en ese navegador. Los correos siguen en claro.
 - **Manual de identidad y diseño de Hueco** (`docs/marca/identidad.html`): logo y sus versiones, colores, tipos, piezas, movimiento, voz y cómo se ven las páginas de cada negocio.
 - **Logo propio de Hueco:** una H hecha con las piezas de Expancube, con la pieza melocotón entrando en su hueco. Cambia en la cabecera, el panel, el acceso, las páginas legales y el icono de la pestaña.
 - **Días cerrados y horario especial** en "Horario": vacaciones, festivos o un día con otro horario, de un día o de un periodo. Mandan sobre el horario de la semana en la página de reservas, al cambiar la hora y en las citas del panel. Las citas que ya hubiera esos días no se cancelan: el panel avisa de cuántas quedan fuera del horario.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Tenant } from "@/modules/tenancy";
 
 export function TenantMark({
@@ -70,6 +71,7 @@ export function TenantFooter({ tenant }: { tenant: Tenant }) {
           Aviso legal de Hueco
         </Link>
       </p>
+      <ThemeToggle withLabel className="mt-2" />
     </footer>
   );
 }

@@ -42,7 +42,7 @@ export function RescheduleForm({
               canEmail && (v.notify === undefined || v.notify === "on")
             }
             disabled={!canEmail}
-            className="mt-1 size-5 accent-brand-700"
+            className="mt-1 size-5 accent-primary"
           />
           <span>
             Avisar al cliente por correo del cambio

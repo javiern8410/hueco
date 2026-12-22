@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Dark mode: <html data-theme="dark">, set before paint by the script in layout.tsx
+   (saved choice, else the system's). `dark:` utilities follow the same attribute. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* Expancube brand tokens, shared with expancube-web. Tenants override the accent
    on their public pages with --tenant and --tenant-text (see src/components/tenant-theme.tsx). */
 @theme {
@@ -34,13 +38,20 @@
   --color-rose-500: #f0607a;
   --color-rose-700: #b42a45;
 
-  --color-ink: var(--color-brand-900);
+  --color-ink: #17224f;
   --color-ink-soft: #3d4770;
   --color-canvas: #f7f8fc;
+  /* Cards, fields and menus: white in light mode, raised navy in dark mode. */
+  --color-surface: #ffffff;
   --color-line: #e3e7f3;
   --color-focus: #c2592b;
   --color-danger: #b42318;
+  --color-danger-line: #f4c7c3;
+  --color-danger-soft: #fef3f2;
   --color-success: #127a4b;
+  /* Fill of the main button and blocks with white text. Fixed in both modes
+     (brand-700 turns light in dark mode because it is also a text color). */
+  --color-primary: #3450b0;
 
   --font-sans: var(--font-funnel-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-funnel-display), var(--font-sans);
@@ -72,6 +83,40 @@
   }
 }
 
+/* ─── Dark mode tokens ────────────────────────────────────────────────────────
+   Same names, other values: every pair "X-100 background + X-700 text" turns into
+   "dark tint + light tone" and keeps its meaning. Fills (400/500), brand-900 and
+   primary do not change. Contrast checked in docs/diseno.md (section 10). */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0c1129;
+  --color-surface: #151c3c;
+  --color-line: #2b355f;
+  --color-ink: #edf0fa;
+  --color-ink-soft: #aab4d6;
+  --color-focus: #ffa078;
+  --color-danger: #ff8a7e;
+  --color-danger-line: #6b2a2a;
+  --color-danger-soft: #2e1620;
+  --color-success: #4fd08f;
+
+  --color-brand-50: #18204a;
+  --color-brand-100: #1d295c;
+  --color-brand-700: #a8bdf7;
+  --color-peach-50: #2a1a14;
+  --color-peach-100: #42230f;
+  --color-peach-200: #5a3018;
+  --color-peach-800: #ffbb97;
+  --color-mint-100: #0f3a36;
+  --color-mint-700: #5fddc8;
+  --color-sun-100: #3a2e0b;
+  --color-sun-700: #f4cf65;
+  --color-grape-100: #2a2163;
+  --color-grape-700: #bdaeff;
+  --color-rose-100: #44182b;
+  --color-rose-700: #ff9eb1;
+}
+
 @layer base {
   body {
     background: var(--color-canvas);
@@ -100,6 +145,10 @@
   ::selection {
     background: var(--color-peach-200);
   }
+  [data-theme="dark"] ::selection {
+    background: #3450b0;
+    color: #fff;
+  }
 }
 
 @layer components {
@@ -123,14 +172,14 @@
     cursor: progress;
   }
   .btn-primary {
-    background: var(--tenant, var(--color-brand-700));
+    background: var(--tenant, var(--color-primary));
     color: var(--tenant-text, #fff);
   }
   .btn-primary:hover {
     filter: brightness(0.94);
   }
   .btn-secondary {
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-ink);
     border: 1.5px solid var(--color-line);
   }
@@ -138,12 +187,12 @@
     border-color: var(--color-brand-300);
   }
   .btn-danger {
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-danger);
-    border: 1.5px solid #f4c7c3;
+    border: 1.5px solid var(--color-danger-line);
   }
   .btn-danger:hover {
-    background: #fef3f2;
+    background: var(--color-danger-soft);
   }
   .btn-sm {
     min-height: 2.25rem;
@@ -152,7 +201,7 @@
   }
 
   .card {
-    background: #fff;
+    background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: 1rem;
   }
@@ -173,7 +222,7 @@
     padding: 0.55rem 0.8rem;
     border: 1.5px solid var(--color-line);
     border-radius: 0.6rem;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-ink);
   }
   .input:hover {
@@ -217,6 +266,14 @@
     background: var(--color-canvas);
     color: var(--color-ink-soft);
     box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  /* Light wash of the business color behind ink text: free days, the chosen time. */
+  .tenant-tint {
+    background: color-mix(in srgb, var(--tenant) 12%, white);
+  }
+  [data-theme="dark"] .tenant-tint {
+    background: color-mix(in srgb, var(--tenant) 24%, var(--color-surface));
   }
 
   .link {

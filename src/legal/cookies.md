@@ -18,9 +18,13 @@ Los nombres pueden empezar por "__Secure-" en conexiones seguras.
 
 Las gestiona {{LEGAL_NAME}}, titular de Hueco.
 
+## Modo oscuro
+
+Si tocas el interruptor "Modo oscuro", tu navegador guarda tu elección (claro u oscuro) en su almacenamiento local, con el nombre **hueco-theme**, para que la próxima vez veas Hueco igual. No es una cookie, no se envía a nuestros servidores y no dice nada de ti. Si no tocas el interruptor, no se guarda nada: Hueco sigue el modo de tu dispositivo. Se borra al borrar los datos del sitio en tu navegador.
+
 ## Por qué no pedimos permiso
 
-La ley permite usar sin consentimiento las cookies estrictamente necesarias para prestar un servicio que has pedido (artículo 22.2 de la Ley 34/2002). Mantener la sesión durante más tiempo es opcional y solo ocurre si lo eliges.
+La ley permite usar sin consentimiento las cookies estrictamente necesarias para prestar un servicio que has pedido (artículo 22.2 de la Ley 34/2002). Mantener la sesión durante más tiempo es opcional y solo ocurre si lo eliges. Lo mismo vale para recordar el modo oscuro: solo se guarda cuando tú lo pides con el interruptor.
 
 Si algún día usamos otras cookies, te informaremos y pediremos permiso antes.
 

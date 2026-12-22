@@ -54,7 +54,7 @@ export function PanelNav() {
   return (
     <nav
       aria-label="Panel"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       {items.map(({ href, label, short, icon: ItemIcon, tone }) => {
         const active =
@@ -66,8 +66,8 @@ export function PanelNav() {
             aria-current={active ? "page" : undefined}
             className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[0.7rem] font-semibold transition-colors lg:min-h-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-2.5 lg:py-2 lg:text-base lg:font-medium ${
               active
-                ? "text-ink lg:bg-white lg:shadow-sm lg:ring-1 lg:ring-line"
-                : "text-ink-soft hover:text-ink lg:hover:bg-white/70"
+                ? "text-ink lg:bg-surface lg:shadow-sm lg:ring-1 lg:ring-line"
+                : "text-ink-soft hover:text-ink lg:hover:bg-surface/70"
             }`}
           >
             <span
