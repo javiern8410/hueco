@@ -12,7 +12,7 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 - **Decisión:** Hueco deja de usar el símbolo de Expancube y tiene el suyo: una H con las piezas y los colores de Expancube, cuyo hueco superior llena la pieza melocotón. El logotipo dice solo "Hueco"; "de Expancube" queda para el pie y lo legal.
 - **Motivo:** Javier quiere Hueco como producto independiente, pero de la misma familia que Expancube. La H es la inicial y se lee en 16 px.
 - **Descartado:** una semana de 3 × 3 piezas con un hueco (cuenta mejor el producto, pero se pierde en el favicon) y un bloque con la pieza que encaja (dice menos de citas). Las tres, en `docs/marca/logo-propuestas.html`.
-- **Quién:** diseño, pendiente de que Javier elija entre las tres.
+- **Quién:** diseño propuso tres; Javier eligió la A el 2026-12-22.
 
 ### Días cerrados y horario especial
 
