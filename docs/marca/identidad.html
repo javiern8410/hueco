@@ -118,6 +118,19 @@
   .avatar{width:96px;height:96px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
   .sig{font-size:14px;border-left:3px solid var(--line);padding-left:14px}
   footer{color:var(--ink-soft);font-size:14px;padding-top:32px;border-top:1px solid var(--line)}
+  /* dark mode */
+  .dk{--ink:#EDF0FA;--ink-soft:#AAB4D6;--line:#2B355F;--surface:#151C3C;background:#0C1129;color:var(--ink);border-radius:20px;padding:22px;border:1px solid #2B355F}
+  .dk .card{background:var(--surface);border-color:var(--line)}
+  .dk .muted{color:var(--ink-soft)}
+  .dk .menu .on{background:var(--surface);outline-color:var(--line);box-shadow:none}
+  .dk .btn-secondary{background:var(--surface);border-color:var(--line);color:var(--ink)}
+  .dk .btn-danger{background:var(--surface);border-color:#6B2A2A;color:#FF8A7E}
+  .switch{display:inline-flex;align-items:center;gap:10px;font:500 14px var(--sans);color:var(--ink-soft)}
+  .switch .track{width:44px;height:24px;border-radius:99px;background:#3450B0;position:relative;display:inline-block}
+  .switch .track i{position:absolute;top:2px;left:22px;width:20px;height:20px;border-radius:50%;background:#151C3C;outline:1px solid rgba(170,180,214,.4)}
+  .switch.off .track{background:#fff;outline:1px solid rgba(61,71,112,.7);outline-offset:-1px}
+  .switch.off .track i{left:2px;background:#fff}
+  .pair{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
   @media (max-width:860px){.cover,.grid2,.grid3,.grid4{grid-template-columns:1fr}.cover h1{font-size:44px}.specimen{font-size:64px}}
 </style>
 </head>
@@ -130,7 +143,7 @@
     <span class="eyebrow"><span class="dot"></span>Hueco, de Expancube</span>
     <h1>Identidad y diseño de <span class="hl">marca</span></h1>
     <p class="lead">Cómo se ve, cómo suena y cómo se construye Hueco: la agenda online donde los clientes de un pequeño negocio reservan solos, a cualquier hora.</p>
-    <p class="small muted">Versión 1 · 22 de diciembre de 2026 · Logo elegido por Javier (opción A).<br>Las reglas de código están en <code>docs/diseno.md</code>; si algo no coincide, manda esa guía.</p>
+    <p class="small muted">Versión 1.1 · 23 de diciembre de 2026 · Logo elegido por Javier (opción A) · Con modo oscuro.<br>Las reglas de código están en <code>docs/diseno.md</code>; si algo no coincide, manda esa guía.</p>
   </div>
   <div class="art">
     <div class="blob" style="width:260px;height:260px;background:var(--p400);top:-60px;right:-60px"></div>
@@ -172,7 +185,7 @@
     </div>
     <div class="card">
       <div class="stage dk"><span class="lock"><svg class="sym" data-v="dark" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"></svg><span style="color:#fff">Hueco</span></span></div>
-      <p class="small muted" style="margin-top:12px">Sobre oscuro: azules claros; la pieza melocotón no cambia. Texto blanco.</p>
+      <p class="small muted" style="margin-top:12px">Sobre oscuro y en modo oscuro: azules claros; la pieza melocotón no cambia. Texto blanco.</p>
     </div>
     <div class="card">
       <div class="stage" style="background:#fff;outline:1px solid var(--line)"><span class="lock"><svg class="sym" data-v="mono" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"></svg><span>Hueco</span></span></div>
@@ -423,21 +436,83 @@
   </div>
 </section>
 
-<!-- ───────── 9. Accesibilidad ───────── -->
+<!-- ───────── 9. Modo oscuro ───────── -->
 <section>
-  <span class="num">09 · Accesibilidad</span>
+  <span class="num">09 · Modo oscuro</span>
+  <h2>La misma marca, de noche</h2>
+  <p class="lead">Hueco sigue el modo del dispositivo hasta que la persona toca el interruptor "Modo oscuro"; entonces recuerda su elección en ese navegador. Los colores tienen los mismos nombres y otros valores: cada pieza conserva su significado.</p>
+  <div class="grid2">
+    <div class="dk">
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:18px">
+        <div>
+          <span class="lock" style="gap:8px"><svg class="sym" data-v="dark" width="26" height="26" viewBox="0 0 100 100" aria-hidden="true"></svg><span style="font-size:20px;color:#fff">Hueco</span></span>
+          <div class="menu" style="margin-top:16px">
+            <div class="on"><span class="ibox" style="background:#1D295C;color:#A8BDF7"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Citas</div>
+            <div class="muted"><span class="ibox" style="background:#3A2E0B;color:#F4CF65"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>Servicios</div>
+            <div class="muted"><span class="ibox" style="background:#0F3A36;color:#5FDDC8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Horario</div>
+            <div class="muted"><span class="ibox" style="background:#2A2163;color:#BDAEFF"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 19c.8-3.3 3.2-5 6-5s5.2 1.7 6 5"/></svg></span>Clientes</div>
+          </div>
+          <div class="switch" style="margin-top:22px"><span class="track"><i></i></span>Modo oscuro</div>
+        </div>
+        <div style="min-width:0">
+          <h3 style="font-size:26px;color:var(--ink)">Citas</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">
+            <div class="card" style="padding:10px 12px"><b style="font:700 24px var(--display)">0</b><div class="small muted">Hoy</div></div>
+            <div class="card" style="padding:10px 12px"><b style="font:700 24px var(--display)">3</b><div class="small muted">7 días</div></div>
+            <div class="card" style="padding:10px 12px"><b style="font:700 24px var(--display)">8</b><div class="small muted">Clientes</div></div>
+          </div>
+          <div style="margin-top:10px;background:#3450B0;border-radius:16px;padding:12px 14px;color:#fff;font-weight:600">Tu página de reservas<div style="font-size:13px;font-weight:400;color:#CAD7FF">/pelusa-canina</div></div>
+          <div class="card" style="margin-top:10px;padding:16px">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:start">
+              <div><b>10:30 · Marta Ruiz</b><div class="small muted">Baño y secado · perro pequeño</div></div>
+              <span class="btn btn-danger" style="min-height:34px;padding:0 12px;font-size:14px">Cancelar</span>
+            </div>
+            <p style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0"><span class="badge" style="background:#0F3A36;color:#5FDDC8">Confirmada</span><span class="badge" style="background:#2A2163;color:#BDAEFF">Bono 5 baños</span><span class="badge" style="background:#44182B;color:#FF9EB1">No vino 1 vez</span></p>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><span class="btn btn-primary">Nueva cita</span><span class="btn btn-secondary">Pasadas</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>Base en oscuro</h3>
+      <div class="grid3" style="gap:12px;margin-bottom:18px">
+        <div class="sw"><div class="chip" style="background:#0C1129;height:60px"></div><div class="meta"><b>Lienzo</b>#0C1129 · <code>canvas</code></div></div>
+        <div class="sw"><div class="chip" style="background:#151C3C;height:60px"></div><div class="meta"><b>Superficie</b>#151C3C · <code>surface</code></div></div>
+        <div class="sw"><div class="chip" style="background:#2B355F;height:60px"></div><div class="meta"><b>Línea</b>#2B355F · <code>line</code></div></div>
+        <div class="sw"><div class="chip" style="background:#EDF0FA;height:60px;border-bottom:1px solid var(--line)"></div><div class="meta"><b>Texto</b>#EDF0FA · <code>ink</code></div></div>
+        <div class="sw"><div class="chip" style="background:#AAB4D6;height:60px"></div><div class="meta"><b>Texto suave</b>#AAB4D6 · <code>ink-soft</code></div></div>
+        <div class="sw"><div class="chip" style="background:#3450B0;height:60px"></div><div class="meta"><b>Azul Hueco</b>#3450B0 · <code>primary</code>, igual en los dos</div></div>
+      </div>
+      <div class="card">
+        <p><b>Los pares 100 + 700 se dan la vuelta:</b> el fondo pasa a un tinte oscuro y el texto a un tono claro. Casillas de icono e insignias funcionan sin tocarlas.</p>
+        <p><b>No cambian:</b> el botón principal (<code>primary</code>), los rellenos 400/500, el azul noche de los bloques oscuros y el melocotón del logo.</p>
+        <p><b>Logo:</b> en oscuro se usa la versión de azules claros, sola. "Hueco" en blanco.</p>
+        <p style="margin:0"><b>Páginas del negocio:</b> también cambian; el color del negocio sigue en sus cinco sitios. Los correos van siempre en claro.</p>
+      </div>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:20px">
+    <div class="card"><h3>El interruptor</h3><div style="display:flex;gap:18px;margin:10px 0"><div class="switch off"><span class="track"><i></i></span>Claro</div><div class="switch"><span class="track"><i></i></span>Oscuro</div></div><p class="small muted" style="margin:0">Arriba en la portada y el acceso, abajo en el menú del panel y al pie de las páginas de reserva. Es un interruptor (<code>role="switch"</code>) con su nombre, "Modo oscuro".</p></div>
+    <div class="card"><h3>Contraste en oscuro</h3><div class="pair"><span>Texto sobre lienzo</span><b>16,4 : 1</b></div><div class="pair"><span>Texto suave sobre superficie</span><b>8,1 : 1</b></div><div class="pair"><span>Acentos 700 sobre su 100</span><b>7,1 a 8,9 : 1</b></div><div class="pair" style="border:0"><span>Foco melocotón sobre lienzo</span><b>9,4 : 1</b></div></div>
+    <div class="card"><h3>Qué no hacemos</h3><p class="muted" style="margin:0">Negro puro de fondo (cansa y hace brillar el texto), invertir los colores a lo bruto, colores escritos a mano para el modo oscuro en una pantalla o texto en el color del negocio sobre el fondo.</p></div>
+  </div>
+</section>
+
+<!-- ───────── 10. Accesibilidad ───────── -->
+<section>
+  <span class="num">10 · Accesibilidad</span>
   <h2>Que se lea y se use bien</h2>
   <p class="lead">Mínimo WCAG 2.1 AA, que es lo que pide la Ley Europea de Accesibilidad para este tipo de servicio.</p>
   <div class="grid3">
-    <div class="card"><h3>Contraste</h3><p class="muted">4,5 : 1 en texto normal; 3 : 1 en texto grande e interfaz. Azul noche sobre blanco: 15,2 : 1. Blanco sobre azul Hueco: 7,2 : 1.</p></div>
-    <div class="card"><h3>Foco y tacto</h3><p class="muted">Anillo de foco de 3 px siempre visible (<code>#C2592B</code>). Botones y zonas táctiles de 44 px.</p></div>
+    <div class="card"><h3>Contraste</h3><p class="muted">4,5 : 1 en texto normal; 3 : 1 en texto grande e interfaz. Azul noche sobre blanco: 15,2 : 1. Blanco sobre azul Hueco: 7,2 : 1. Comprobado también en modo oscuro.</p></div>
+    <div class="card"><h3>Foco y tacto</h3><p class="muted">Anillo de foco de 3 px siempre visible (<code>#C2592B</code>; en oscuro, melocotón <code>#FFA078</code>). Botones y zonas táctiles de 44 px.</p></div>
     <div class="card"><h3>Nunca solo color</h3><p class="muted">Cada estado lleva su palabra ("Confirmada", "No vino") y cada error, su mensaje.</p></div>
   </div>
 </section>
 
-<!-- ───────── 10. Aplicaciones ───────── -->
+<!-- ───────── 11. Aplicaciones ───────── -->
 <section>
-  <span class="num">10 · Aplicaciones</span>
+  <span class="num">11 · Aplicaciones</span>
   <h2>La marca fuera de la app</h2>
   <div class="grid3" style="margin-top:24px">
     <div class="card">
@@ -464,7 +539,7 @@
 </section>
 
 <footer>
-  Hueco, de Expancube · Manual de identidad y diseño, versión 1 (22/12/2026). Fuente del logo: <code>src/components/brand/logo.tsx</code>. Reglas para el código: <code>docs/diseno.md</code>. Propuestas de logo: <code>docs/marca/logo-propuestas.html</code>.
+  Hueco, de Expancube · Manual de identidad y diseño, versión 1.1 (23/12/2026). Fuente del logo: <code>src/components/brand/logo.tsx</code>. Reglas para el código: <code>docs/diseno.md</code>. Propuestas de logo: <code>docs/marca/logo-propuestas.html</code>.
 </footer>
 </main>
 
