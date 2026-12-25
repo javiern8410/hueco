@@ -19,6 +19,8 @@ export interface Booking {
   readonly id: string;
   readonly tenantId: string;
   readonly eventTypeId: string;
+  /** The chair, table or professional it takes. */
+  readonly resourceId: string;
   readonly contactId: string | null;
   readonly startsAt: Date;
   readonly endsAt: Date;

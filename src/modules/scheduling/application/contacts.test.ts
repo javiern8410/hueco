@@ -11,6 +11,7 @@ import {
   ErasureNotConfirmedError,
   InvalidMergeError,
 } from "../domain/contact";
+import { firstResource } from "../domain/resource";
 import { createInMemoryRepositories } from "../infrastructure/in-memory-repositories";
 import { makeConsent } from "./consent";
 import { makeContacts } from "./contacts";
@@ -20,6 +21,8 @@ const staff = { userId: "u1", name: "Lucía" };
 
 function setup() {
   const repos = createInMemoryRepositories();
+  // The business's resource, as the app creates it on first use.
+  void repos.resources.create(firstResource("t1", new Date()));
   let n = 0;
   const clock = { current: new Date("2026-12-19T12:00:00Z") };
   const contacts = makeContacts({
@@ -134,6 +137,7 @@ describe("contacts (CRM)", () => {
     id: `b-${startsAt}`,
     tenantId: "t1",
     eventTypeId: "e1",
+    resourceId: "t1",
     contactId,
     startsAt: new Date(startsAt),
     endsAt: new Date(new Date(startsAt).getTime() + 3_600_000),

@@ -5,6 +5,7 @@ import {
   SlotUnavailableError,
 } from "../domain/booking";
 import { ContactRestrictedError } from "../domain/contact";
+import { firstResource } from "../domain/resource";
 import { createInMemoryRepositories } from "../infrastructure/in-memory-repositories";
 import { makeAvailability } from "./availability";
 import {
@@ -52,6 +53,8 @@ function setup() {
     clock,
     ids,
   });
+  // The business's first resource, as the app creates it.
+  void repos.resources.create(firstResource(tenant.id, now));
   return { repos, booking, eventTypes, notifier, onNotifyError };
 }
 
@@ -710,6 +713,7 @@ describe("the client moves their booking and is reminded of it", () => {
       id: "soon",
       tenantId: tenant.id,
       eventTypeId: type.id,
+      resourceId: tenant.id,
       contactId: null,
       startsAt: new Date("2027-01-01T13:00:00Z"),
       endsAt: new Date("2027-01-01T14:00:00Z"),
@@ -744,6 +748,7 @@ describe("the client moves their booking and is reminded of it", () => {
         id: `b${++n}`,
         tenantId: tenant.id,
         eventTypeId: type.id,
+        resourceId: tenant.id,
         contactId: null,
         startsAt: start,
         endsAt: new Date(start.getTime() + 3_600_000),
@@ -829,5 +834,204 @@ describe("the client moves their booking and is reminded of it", () => {
     });
     expect(ctx.onNotifyError).toHaveBeenCalled();
     expect((await ctx.booking.sendReminders(tenant)).sent).toBe(1);
+  });
+});
+
+describe("a salon with several chairs", () => {
+  let ctx: ReturnType<typeof setup>;
+  const from = new Date("2027-01-04T00:00:00+01:00");
+  const to = new Date("2027-01-05T00:00:00+01:00");
+  const nine = "2027-01-04T08:00:00.000Z"; // Monday 9:00 in Madrid
+  const lucia = {
+    ...firstResource(tenant.id, now),
+    id: "lucia",
+    name: "Lucía",
+    kind: "person" as const,
+    position: 1,
+  };
+
+  beforeEach(async () => {
+    ctx = setup();
+    await ctx.repos.resources.create(lucia);
+    await ctx.eventTypes.create(tenant.id, {
+      title: "Corte",
+      slug: "corte",
+      description: "",
+      price: "15 €",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 0,
+      maxDaysAhead: 60,
+      slotIntervalMinutes: "",
+      active: true,
+    });
+  });
+
+  const type = () => ctx.booking.activeEventType(tenant, "corte");
+  const bookAt = (start: string, email: string) =>
+    ctx.booking.book(tenant, "corte", request(start, email));
+
+  it("takes two bookings at the same time and refuses a third", async () => {
+    // Two clients at the same instant: the database decides, nobody is lost.
+    const [a, b] = await Promise.all([
+      bookAt(nine, "ana@example.com"),
+      bookAt(nine, "bea@example.com"),
+    ]);
+    expect(new Set([a.resourceId, b.resourceId])).toEqual(
+      new Set([tenant.id, "lucia"]),
+    );
+    await expect(bookAt(nine, "carla@example.com")).rejects.toBeInstanceOf(
+      SlotUnavailableError,
+    );
+    // 9:00 is gone for everyone; the rest of the day is still there.
+    const slots = await ctx.booking.slots(tenant, await type(), from, to);
+    expect(slots.map((s) => s.toISOString())).not.toContain(nine);
+    expect(slots).toHaveLength(7);
+  });
+
+  it("offers a time while any chair is free and shares out the work", async () => {
+    const first = await bookAt(nine, "ana@example.com");
+    expect(first.resourceId).toBe(tenant.id); // tie: lowest position
+    const slots = await ctx.booking.slots(tenant, await type(), from, to);
+    expect(slots).toHaveLength(8);
+    // At 10:00 both are free: the one with fewer bookings that day goes.
+    const second = await bookAt("2027-01-04T09:00:00.000Z", "bea@example.com");
+    expect(second.resourceId).toBe("lucia");
+  });
+
+  it("leaves out a chair on holiday, outside its hours or not doing the service", async () => {
+    await ctx.repos.resources.addTimeOff({
+      id: "off",
+      tenantId: tenant.id,
+      resourceId: "lucia",
+      startsOn: "2027-01-04",
+      endsOn: "2027-01-04",
+      note: null,
+      createdAt: now,
+    });
+    await bookAt(nine, "ana@example.com");
+    await expect(bookAt(nine, "bea@example.com")).rejects.toBeInstanceOf(
+      SlotUnavailableError,
+    );
+    await ctx.repos.resources.deleteTimeOff(tenant.id, "off");
+
+    // Lucía works afternoons only (Monday 16:00-19:00).
+    const afternoons = [[], [{ start: 960, end: 1140 }], [], [], [], [], []];
+    await ctx.repos.resources.saveSchedule(tenant.id, "lucia", afternoons);
+    await expect(bookAt(nine, "bea@example.com")).rejects.toBeInstanceOf(
+      SlotUnavailableError,
+    );
+    await ctx.repos.resources.saveSchedule(tenant.id, "lucia", null);
+
+    // Lucía only colours: no cuts.
+    const colour = await ctx.eventTypes.create(tenant.id, {
+      title: "Color",
+      slug: "color",
+      description: "",
+      price: "40 €",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 0,
+      maxDaysAhead: 60,
+      slotIntervalMinutes: "",
+      active: true,
+    });
+    await ctx.repos.resources.setServices(tenant.id, "lucia", [colour.id]);
+    await expect(bookAt(nine, "bea@example.com")).rejects.toBeInstanceOf(
+      SlotUnavailableError,
+    );
+    const booked = await ctx.booking.book(
+      tenant,
+      "color",
+      request(nine, "bea@example.com"),
+    );
+    expect(booked.resourceId).toBe("lucia");
+
+    // An inactive chair takes nothing new: with Puesto 1 on cuts only, no
+    // one is left for colour.
+    await ctx.repos.resources.setServices(tenant.id, tenant.id, [
+      (await type()).id,
+    ]);
+    await ctx.repos.resources.update({ ...lucia, active: false });
+    const slots = await ctx.booking.slots(
+      tenant,
+      await ctx.booking.activeEventType(tenant, "color"),
+      from,
+      to,
+    );
+    expect(slots).toHaveLength(0);
+  });
+
+  it("keeps the chair when moving a booking, or moves to a free one", async () => {
+    const ana = await bookAt(nine, "ana@example.com");
+    await bookAt("2027-01-04T09:00:00.000Z", "bea@example.com"); // Lucía, 10:00
+    // 11:00: both free, Ana keeps her chair even though it is busier.
+    const kept = await ctx.booking.reschedule(
+      tenant,
+      ana.id,
+      "2027-01-04T10:00:00.000Z",
+      false,
+    );
+    expect(kept.resourceId).toBe(ana.resourceId);
+    // Someone takes Ana's chair at 12:00; moving her there uses Lucía's.
+    await ctx.booking.bookByStaff(tenant, {
+      eventTypeId: (await type()).id,
+      start: "2027-01-04T11:00:00.000Z",
+      contact: { name: "Carla", email: "", phone: "600 000 000" },
+      notifyAttendee: false,
+    });
+    const busyChair = (await ctx.repos.bookings.listBusy(tenant.id, from, to))
+      .filter((b) => b.start.toISOString() === "2027-01-04T11:00:00.000Z")
+      .map((b) => b.resourceId);
+    const moved = await ctx.booking.reschedule(
+      tenant,
+      ana.id,
+      "2027-01-04T11:00:00.000Z",
+      false,
+    );
+    expect(busyChair).not.toContain(moved.resourceId);
+    expect((await ctx.repos.bookings.findById(ana.id))?.resourceId).toBe(
+      moved.resourceId,
+    );
+  });
+});
+
+describe("a business with one chair", () => {
+  it("creates its first resource on first use, once", async () => {
+    const ctx = setup();
+    const other = { ...tenant, id: "t2", slug: "otro" };
+    await ctx.eventTypes.create(other.id, {
+      title: "Visita",
+      slug: "visita",
+      description: "",
+      price: "30 €",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 0,
+      maxDaysAhead: 60,
+      slotIntervalMinutes: "",
+      active: true,
+    });
+    const type = await ctx.booking.activeEventType(other, "visita");
+    const from = new Date("2027-01-04T00:00:00+01:00");
+    const to = new Date("2027-01-05T00:00:00+01:00");
+    await Promise.all([
+      ctx.booking.slots(other, type, from, to),
+      ctx.booking.slots(other, type, from, to),
+    ]);
+    expect(await ctx.repos.resources.list("t2")).toEqual([
+      firstResource("t2", now),
+    ]);
+    // Same slots as before resources existed: Mon 9-14 and 16-19.
+    expect(await ctx.booking.slots(other, type, from, to)).toHaveLength(8);
   });
 });

@@ -27,7 +27,11 @@ import {
   consentEvents,
   contactActivity,
   contacts,
+  eventTypeResources,
   eventTypes,
+  resourceSchedules,
+  resources,
+  resourceTimeOff,
   scheduleExceptions,
   schedules,
 } from "@/db/schema";
@@ -40,6 +44,7 @@ import type {
   ConsentRepository,
   ContactRepository,
   EventTypeRepository,
+  ResourceRepository,
   ScheduleRepository,
 } from "../application/ports";
 import type { ActivityEntry } from "../domain/activity";
@@ -56,6 +61,7 @@ import {
 } from "../domain/contact";
 import { DateExceptionOverlapError } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
+import type { Resource } from "../domain/resource";
 
 // ─── Event types ────────────────────────────────────────────────────────────
 
@@ -212,12 +218,166 @@ export const drizzleScheduleRepository: ScheduleRepository = {
   },
 };
 
+// ─── Resources ──────────────────────────────────────────────────────────────
+
+const toResource = (row: typeof resources.$inferSelect): Resource => ({
+  id: row.id,
+  tenantId: row.tenantId,
+  name: row.name,
+  kind: row.kind,
+  position: row.position,
+  active: row.active,
+  createdAt: row.createdAt,
+});
+
+export const drizzleResourceRepository: ResourceRepository = {
+  async list(tenantId) {
+    const rows = await db()
+      .select()
+      .from(resources)
+      .where(eq(resources.tenantId, tenantId))
+      .orderBy(asc(resources.position), asc(resources.createdAt));
+    return rows.map(toResource);
+  },
+  async create(resource) {
+    await db().insert(resources).values(resource).onConflictDoNothing();
+  },
+  async update(resource) {
+    await db()
+      .update(resources)
+      .set({
+        name: resource.name,
+        kind: resource.kind,
+        position: resource.position,
+        active: resource.active,
+      })
+      .where(
+        and(
+          eq(resources.tenantId, resource.tenantId),
+          eq(resources.id, resource.id),
+        ),
+      );
+  },
+  async listSchedules(tenantId) {
+    return db()
+      .select({
+        resourceId: resourceSchedules.resourceId,
+        days: resourceSchedules.days,
+      })
+      .from(resourceSchedules)
+      .where(eq(resourceSchedules.tenantId, tenantId));
+  },
+  async saveSchedule(tenantId, resourceId, days) {
+    if (!days) {
+      await db()
+        .delete(resourceSchedules)
+        .where(
+          and(
+            eq(resourceSchedules.tenantId, tenantId),
+            eq(resourceSchedules.resourceId, resourceId),
+          ),
+        );
+      return;
+    }
+    const values = {
+      days: days.map((ranges) =>
+        ranges.map((r) => ({ start: r.start, end: r.end })),
+      ),
+    };
+    // Through the tenant's own resource only: no row for another's.
+    const [owned] = await db()
+      .select({ id: resources.id })
+      .from(resources)
+      .where(
+        and(eq(resources.tenantId, tenantId), eq(resources.id, resourceId)),
+      );
+    if (!owned) return;
+    await db()
+      .insert(resourceSchedules)
+      .values({ resourceId, tenantId, ...values })
+      .onConflictDoUpdate({
+        target: resourceSchedules.resourceId,
+        set: values,
+        setWhere: eq(resourceSchedules.tenantId, tenantId),
+      });
+  },
+  async listTimeOff(tenantId, from) {
+    const rows = await db()
+      .select()
+      .from(resourceTimeOff)
+      .where(
+        and(
+          eq(resourceTimeOff.tenantId, tenantId),
+          gte(resourceTimeOff.endsOn, from),
+        ),
+      )
+      .orderBy(asc(resourceTimeOff.startsOn));
+    return rows.map((row) => ({ ...row }));
+  },
+  async addTimeOff(timeOff) {
+    // The tenant-checked foreign key rejects another tenant's resource.
+    await db().insert(resourceTimeOff).values(timeOff);
+  },
+  async deleteTimeOff(tenantId, id) {
+    const rows = await db()
+      .delete(resourceTimeOff)
+      .where(
+        and(eq(resourceTimeOff.tenantId, tenantId), eq(resourceTimeOff.id, id)),
+      )
+      .returning({ id: resourceTimeOff.id });
+    return rows.length > 0;
+  },
+  async listServiceLinks(tenantId) {
+    return db()
+      .select({
+        eventTypeId: eventTypeResources.eventTypeId,
+        resourceId: eventTypeResources.resourceId,
+      })
+      .from(eventTypeResources)
+      .where(eq(eventTypeResources.tenantId, tenantId));
+  },
+  async setServices(tenantId, resourceId, eventTypeIds) {
+    await db().transaction(async (tx) => {
+      const [owned] = await tx
+        .select({ id: resources.id })
+        .from(resources)
+        .where(
+          and(eq(resources.tenantId, tenantId), eq(resources.id, resourceId)),
+        );
+      if (!owned) return;
+      await tx
+        .delete(eventTypeResources)
+        .where(
+          and(
+            eq(eventTypeResources.tenantId, tenantId),
+            eq(eventTypeResources.resourceId, resourceId),
+          ),
+        );
+      if (eventTypeIds.length === 0) return;
+      const own = await tx
+        .select({ id: eventTypes.id })
+        .from(eventTypes)
+        .where(
+          and(
+            eq(eventTypes.tenantId, tenantId),
+            inArray(eventTypes.id, [...eventTypeIds]),
+          ),
+        );
+      if (own.length === 0) return;
+      await tx
+        .insert(eventTypeResources)
+        .values(own.map((e) => ({ tenantId, resourceId, eventTypeId: e.id })));
+    });
+  },
+};
+
 // ─── Bookings ───────────────────────────────────────────────────────────────
 
 const toBooking = (row: typeof bookings.$inferSelect): Booking => ({
   id: row.id,
   tenantId: row.tenantId,
   eventTypeId: row.eventTypeId,
+  resourceId: row.resourceId,
   contactId: row.contactId,
   startsAt: row.startsAt,
   endsAt: row.endsAt,
@@ -241,6 +401,7 @@ const toRow = (booking: Booking): typeof bookings.$inferInsert => ({
   id: booking.id,
   tenantId: booking.tenantId,
   eventTypeId: booking.eventTypeId,
+  resourceId: booking.resourceId,
   contactId: booking.contactId,
   startsAt: booking.startsAt,
   endsAt: booking.endsAt,
@@ -258,7 +419,7 @@ const toRow = (booking: Booking): typeof bookings.$inferInsert => ({
   createdAt: booking.createdAt,
 });
 
-/** Postgres exclusion_violation: bookings_no_overlap rejected the row. */
+/** Postgres exclusion_violation: an exclusion constraint rejected the row. */
 function isOverlap(error: unknown): boolean {
   for (let e: unknown = error; e; e = (e as { cause?: unknown }).cause) {
     if ((e as { code?: string }).code === "23P01") return true;
@@ -292,6 +453,7 @@ export const drizzleBookingRepository: BookingRepository = {
           status: booking.status,
           startsAt: booking.startsAt,
           endsAt: booking.endsAt,
+          resourceId: booking.resourceId,
           cancelledAt: booking.cancelledAt,
           cancelReason: booking.cancelReason,
           internalNote: booking.internalNote,
@@ -346,6 +508,7 @@ export const drizzleBookingRepository: BookingRepository = {
     return db()
       .select({
         bookingId: bookings.id,
+        resourceId: bookings.resourceId,
         start: bookings.startsAt,
         end: bookings.endsAt,
       })

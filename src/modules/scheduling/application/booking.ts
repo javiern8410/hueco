@@ -24,12 +24,20 @@ import {
   NO_CONSENT,
   parseContactDetails,
 } from "../domain/contact";
+import type { ScheduleWithExceptions } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
-import { computeSlots, isSlotAvailable, type SlotRules } from "../domain/slots";
+import { byLeastBusy, firstResource, type Resource } from "../domain/resource";
+import {
+  type BusyInterval,
+  computeSlots,
+  isSlotAvailable,
+  type SlotRules,
+} from "../domain/slots";
 import {
   addDays,
   type LocalDate,
   MS_PER_MINUTE,
+  zonedParts,
   zonedToUtc,
 } from "../domain/time";
 import { loadSchedule } from "./availability";
@@ -45,11 +53,24 @@ import type {
   ContactRepository,
   EventTypeRepository,
   IdGenerator,
+  ResourceRepository,
   ScheduleRepository,
   Sealer,
   TenantContext,
   TokenGenerator,
 } from "./ports";
+
+/** A resource that does the service, with its own opening hours. */
+interface Seat {
+  readonly resource: Resource;
+  readonly schedule: ScheduleWithExceptions;
+}
+
+/** One resource's busy time. */
+const busyOf = (
+  busy: readonly (BusyInterval & { readonly resourceId: string })[],
+  resourceId: string,
+) => busy.filter((interval) => interval.resourceId === resourceId);
 
 export class EventTypeUnavailableError extends Error {
   constructor() {
@@ -106,6 +127,7 @@ const isoInstant = z.iso
 export interface BookingDeps {
   eventTypes: EventTypeRepository;
   schedules: ScheduleRepository;
+  resources: ResourceRepository;
   bookings: BookingRepository;
   contacts: ContactRepository;
   activity: ActivityRepository;
@@ -164,35 +186,170 @@ export function makeBooking(deps: BookingDeps) {
     return eventType;
   }
 
-  /** Busy time around the window, widened by the buffers. */
-  async function busyFor(
-    tenant: TenantContext,
-    eventType: EventType,
-    from: Date,
-    to: Date,
-  ) {
-    const margin =
-      (eventType.bufferBeforeMinutes +
-        eventType.bufferAfterMinutes +
-        eventType.durationMinutes) *
-      MS_PER_MINUTE;
-    return bookings.listBusy(
-      tenant.id,
-      new Date(from.getTime() - margin),
-      new Date(to.getTime() + margin),
-    );
+  /**
+   * The tenant's resources. A business that has none yet (just created) gets
+   * its first one here: same id as the business, so two at once leave one.
+   */
+  async function resourcesOf(tenant: TenantContext): Promise<Resource[]> {
+    const list = await deps.resources.list(tenant.id);
+    if (list.length > 0) return list;
+    const first = firstResource(tenant.id, clock.now());
+    await deps.resources.create(first);
+    return deps.resources.list(tenant.id);
   }
 
-  /** Busy time around the window, minus the booking being moved (if any). */
-  async function busyExcept(
+  /**
+   * The active resources that do the service, each with its hours: the
+   * business's, narrowed to its own week and without its days off.
+   */
+  async function seatsFor(
+    tenant: TenantContext,
+    eventType: EventType,
+  ): Promise<Seat[]> {
+    const yesterday = addDays(
+      zonedParts(clock.now(), tenant.timeZone).date,
+      -1,
+    );
+    const [schedule, list, own, timeOff, links] = await Promise.all([
+      scheduleOf(tenant),
+      resourcesOf(tenant),
+      deps.resources.listSchedules(tenant.id),
+      deps.resources.listTimeOff(tenant.id, yesterday),
+      deps.resources.listServiceLinks(tenant.id),
+    ]);
+    const does = (resource: Resource) => {
+      const mine = links.filter((l) => l.resourceId === resource.id);
+      return (
+        mine.length === 0 || mine.some((l) => l.eventTypeId === eventType.id)
+      );
+    };
+    return list
+      .filter((resource) => resource.active && does(resource))
+      .map((resource) => ({
+        resource,
+        schedule: {
+          ...schedule,
+          resource: {
+            days: own.find((o) => o.resourceId === resource.id)?.days ?? null,
+            timeOff: timeOff.filter((t) => t.resourceId === resource.id),
+          },
+        },
+      }));
+  }
+
+  /** Busy time around the window, widened by the buffers, minus `exceptId`. */
+  async function busyFor(
     tenant: TenantContext,
     eventType: EventType,
     from: Date,
     to: Date,
     exceptId?: string,
   ) {
-    const busy = await busyFor(tenant, eventType, from, to);
+    const margin =
+      (eventType.bufferBeforeMinutes +
+        eventType.bufferAfterMinutes +
+        eventType.durationMinutes) *
+      MS_PER_MINUTE;
+    const busy = await bookings.listBusy(
+      tenant.id,
+      new Date(from.getTime() - margin),
+      new Date(to.getTime() + margin),
+    );
     return busy.filter((interval) => interval.bookingId !== exceptId);
+  }
+
+  /** Free start times in [from, to) on any resource that does the service. */
+  async function slotsIn(
+    tenant: TenantContext,
+    eventType: EventType,
+    rules: SlotRules,
+    from: Date,
+    to: Date,
+    exceptId?: string,
+  ): Promise<Date[]> {
+    const [seats, busy] = await Promise.all([
+      seatsFor(tenant, eventType),
+      busyFor(tenant, eventType, from, to, exceptId),
+    ]);
+    const now = clock.now();
+    const times = new Set<number>();
+    for (const seat of seats)
+      for (const slot of computeSlots({
+        schedule: seat.schedule,
+        rules,
+        busy: busyOf(busy, seat.resource.id),
+        from,
+        to,
+        now,
+      }))
+        times.add(slot.getTime());
+    return [...times].sort((a, b) => a - b).map((time) => new Date(time));
+  }
+
+  /**
+   * The resources free at `start`, in the order to try them: `prefer` first
+   * (the one a booking already has), then the least busy that day.
+   */
+  async function freeAt(
+    tenant: TenantContext,
+    eventType: EventType,
+    rules: SlotRules,
+    start: Date,
+    options: { exceptId?: string; prefer?: string } = {},
+  ): Promise<Resource[]> {
+    const day = zonedParts(start, tenant.timeZone).date;
+    const from = zonedToUtc(day, 0, tenant.timeZone) ?? start;
+    const to = zonedToUtc(addDays(day, 1), 0, tenant.timeZone) ?? start;
+    const [seats, busy] = await Promise.all([
+      seatsFor(tenant, eventType),
+      busyFor(tenant, eventType, from, to, options.exceptId),
+    ]);
+    const now = clock.now();
+    const free = seats
+      .filter((seat) =>
+        isSlotAvailable(
+          {
+            schedule: seat.schedule,
+            rules,
+            busy: busyOf(busy, seat.resource.id),
+            now,
+          },
+          start,
+        ),
+      )
+      .map((seat) => ({
+        resource: seat.resource,
+        bookings: busy.filter(
+          (b) =>
+            b.resourceId === seat.resource.id &&
+            b.start >= from &&
+            b.start < to,
+        ).length,
+      }));
+    const ordered = byLeastBusy(free).map((c) => c.resource);
+    const preferred = ordered.find((r) => r.id === options.prefer);
+    return preferred
+      ? [preferred, ...ordered.filter((r) => r !== preferred)]
+      : ordered;
+  }
+
+  /**
+   * Writes the booking on the first resource that takes it. If another client
+   * takes it at the same instant, the database refuses and the next one is
+   * tried; with none left, the slot is gone.
+   */
+  async function place(
+    candidates: readonly Resource[],
+    write: (resourceId: string) => Promise<Booking>,
+  ): Promise<Booking> {
+    for (const resource of candidates) {
+      try {
+        return await write(resource.id);
+      } catch (error) {
+        if (!(error instanceof SlotUnavailableError)) throw error;
+      }
+    }
+    throw new SlotUnavailableError();
   }
 
   async function bookingInTenant(tenant: TenantContext, id: string) {
@@ -205,30 +362,6 @@ export function makeBooking(deps: BookingDeps) {
     const eventType = await eventTypes.findById(tenant.id, booking.eventTypeId);
     if (!eventType) throw new BookingNotFoundError();
     return eventType;
-  }
-
-  async function staffAvailable(
-    tenant: TenantContext,
-    eventType: EventType,
-    start: Date,
-    exceptId?: string,
-  ) {
-    const end = new Date(
-      start.getTime() + eventType.durationMinutes * MS_PER_MINUTE,
-    );
-    const [schedule, busy] = await Promise.all([
-      scheduleOf(tenant),
-      busyExcept(tenant, eventType, start, end, exceptId),
-    ]);
-    return isSlotAvailable(
-      {
-        schedule,
-        rules: staffRules(tenant, eventType),
-        busy,
-        now: clock.now(),
-      },
-      start,
-    );
   }
 
   async function notify(action: () => Promise<void>) {
@@ -249,18 +382,7 @@ export function makeBooking(deps: BookingDeps) {
       from: Date,
       to: Date,
     ): Promise<Date[]> {
-      const [schedule, busy] = await Promise.all([
-        scheduleOf(tenant),
-        busyFor(tenant, eventType, from, to),
-      ]);
-      return computeSlots({
-        schedule,
-        rules: eventType,
-        busy,
-        from,
-        to,
-        now: clock.now(),
-      });
+      return slotsIn(tenant, eventType, eventType, from, to);
     },
 
     async book(
@@ -273,19 +395,14 @@ export function makeBooking(deps: BookingDeps) {
       const end = new Date(
         request.start.getTime() + eventType.durationMinutes * MS_PER_MINUTE,
       );
-      const [schedule, busy] = await Promise.all([
-        scheduleOf(tenant),
-        busyFor(tenant, eventType, request.start, end),
-      ]);
+      const candidates = await freeAt(
+        tenant,
+        eventType,
+        eventType,
+        request.start,
+      );
+      if (candidates.length === 0) throw new SlotUnavailableError();
       const now = clock.now();
-      if (
-        !isSlotAvailable(
-          { schedule, rules: eventType, busy, now },
-          request.start,
-        )
-      ) {
-        throw new SlotUnavailableError();
-      }
 
       // A card whose use is limited (RGPD art. 18) is not touched or used
       // until the business settles the request, as in the panel.
@@ -305,7 +422,7 @@ export function makeBooking(deps: BookingDeps) {
         createdAt: now,
       });
 
-      const booking: Booking = {
+      const draft: Omit<Booking, "resourceId"> = {
         id: deps.ids.next(),
         tenantId: tenant.id,
         eventTypeId: eventType.id,
@@ -327,7 +444,11 @@ export function makeBooking(deps: BookingDeps) {
         cancelReason: null,
         createdAt: now,
       };
-      await bookings.create(booking);
+      const booking = await place(candidates, async (resourceId) => {
+        const placed = { ...draft, resourceId };
+        await bookings.create(placed);
+        return placed;
+      });
       await log(
         tenant,
         booking,
@@ -360,18 +481,14 @@ export function makeBooking(deps: BookingDeps) {
       const from = zonedToUtc(date, 0, tenant.timeZone);
       const to = zonedToUtc(addDays(date, 1), 0, tenant.timeZone);
       if (!from || !to) return [];
-      const [schedule, busy] = await Promise.all([
-        scheduleOf(tenant),
-        busyExcept(tenant, eventType, from, to, exceptBookingId),
-      ]);
-      return computeSlots({
-        schedule,
-        rules: staffRules(tenant, eventType),
-        busy,
+      return slotsIn(
+        tenant,
+        eventType,
+        staffRules(tenant, eventType),
         from,
         to,
-        now: clock.now(),
-      });
+        exceptBookingId,
+      );
     },
 
     /** A booking made by the team from the panel. */
@@ -408,8 +525,13 @@ export function makeBooking(deps: BookingDeps) {
         throw new InvalidStaffBookingError(fields);
 
       const start = parsedStart.data;
-      if (!(await staffAvailable(tenant, eventType, start)))
-        throw new SlotUnavailableError();
+      const candidates = await freeAt(
+        tenant,
+        eventType,
+        staffRules(tenant, eventType),
+        start,
+      );
+      if (candidates.length === 0) throw new SlotUnavailableError();
 
       const now = clock.now();
       if (!existing && details) {
@@ -445,7 +567,7 @@ export function makeBooking(deps: BookingDeps) {
           contactId: "El uso de los datos de este cliente está limitado",
         });
 
-      const booking: Booking = {
+      const draft: Omit<Booking, "resourceId"> = {
         id: deps.ids.next(),
         tenantId: tenant.id,
         eventTypeId: eventType.id,
@@ -469,7 +591,11 @@ export function makeBooking(deps: BookingDeps) {
         cancelReason: null,
         createdAt: now,
       };
-      await bookings.create(booking);
+      const booking = await place(candidates, async (resourceId) => {
+        const placed = { ...draft, resourceId };
+        await bookings.create(placed);
+        return placed;
+      });
       await log(
         tenant,
         booking,
@@ -510,11 +636,20 @@ export function makeBooking(deps: BookingDeps) {
       const parsed = isoInstant.safeParse(start);
       if (!parsed.success)
         throw new InvalidStaffBookingError({ start: "Elige una hora" });
-      const moved = rescheduleBooking(booking, parsed.data, clock.now());
+      const draft = rescheduleBooking(booking, parsed.data, clock.now());
       const eventType = await eventTypeOf(tenant, booking);
-      if (!(await staffAvailable(tenant, eventType, moved.startsAt, id)))
-        throw new SlotUnavailableError();
-      await bookings.update(moved);
+      const candidates = await freeAt(
+        tenant,
+        eventType,
+        staffRules(tenant, eventType),
+        draft.startsAt,
+        { exceptId: id, prefer: booking.resourceId },
+      );
+      const moved = await place(candidates, async (resourceId) => {
+        const placed = { ...draft, resourceId };
+        await bookings.update(placed);
+        return placed;
+      });
       await log(
         tenant,
         moved,
@@ -544,18 +679,7 @@ export function makeBooking(deps: BookingDeps) {
       to: Date,
       bookingId: string,
     ): Promise<Date[]> {
-      const [schedule, busy] = await Promise.all([
-        scheduleOf(tenant),
-        busyExcept(tenant, eventType, from, to, bookingId),
-      ]);
-      return computeSlots({
-        schedule,
-        rules: eventType,
-        busy,
-        from,
-        to,
-        now: clock.now(),
-      });
+      return slotsIn(tenant, eventType, eventType, from, to, bookingId);
     },
 
     /**
@@ -589,20 +713,21 @@ export function makeBooking(deps: BookingDeps) {
         throw new BookingStateError("too_late");
       const parsed = isoInstant.safeParse(start);
       if (!parsed.success) throw new SlotUnavailableError();
-      const moved = rescheduleBooking(booking, parsed.data, now);
-      const [schedule, busy] = await Promise.all([
-        scheduleOf(tenant),
-        busyExcept(tenant, eventType, moved.startsAt, moved.endsAt, id),
-      ]);
-      if (
-        moved.startsAt.getTime() === booking.startsAt.getTime() ||
-        !isSlotAvailable(
-          { schedule, rules: eventType, busy, now },
-          moved.startsAt,
-        )
-      )
+      const draft = rescheduleBooking(booking, parsed.data, now);
+      if (draft.startsAt.getTime() === booking.startsAt.getTime())
         throw new SlotUnavailableError();
-      await bookings.update(moved);
+      const candidates = await freeAt(
+        tenant,
+        eventType,
+        eventType,
+        draft.startsAt,
+        { exceptId: id, prefer: booking.resourceId },
+      );
+      const moved = await place(candidates, async (resourceId) => {
+        const placed = { ...draft, resourceId };
+        await bookings.update(placed);
+        return placed;
+      });
       await log(
         tenant,
         moved,

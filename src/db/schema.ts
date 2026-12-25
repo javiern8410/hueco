@@ -3,6 +3,7 @@ import {
   boolean,
   customType,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -211,6 +212,8 @@ export const eventTypes = pgTable(
   },
   (table) => [
     uniqueIndex("event_types_tenant_slug_idx").on(table.tenantId, table.slug),
+    // Target of the tenant-checked foreign key in event_type_resources.
+    uniqueIndex("event_types_tenant_id_idx").on(table.tenantId, table.id),
   ],
 );
 
@@ -423,6 +426,95 @@ export const attempts = pgTable(
   (table) => [index("attempts_key_idx").on(table.key, table.createdAt)],
 );
 
+/**
+ * A chair, table or professional with its own agenda. Bookings never overlap
+ * on one resource (exclusion constraint, 0013). A business's first resource
+ * has the business's id, so creating it twice is a no-op.
+ */
+export const resources = pgTable(
+  "resources",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    // The name clients may see: "Lucía", "Sillón 2". Personal data of the
+    // business's staff when it is a person (docs/privacidad.md).
+    name: text("name").notNull(),
+    kind: text("kind", { enum: ["person", "station"] }).notNull(),
+    position: integer("position").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("resources_tenant_idx").on(table.tenantId, table.position),
+    // Target of the tenant-checked foreign keys below.
+    uniqueIndex("resources_tenant_id_idx").on(table.tenantId, table.id),
+  ],
+);
+
+/** A resource's own weekly hours, inside the business's. None: the business's. */
+export const resourceSchedules = pgTable(
+  "resource_schedules",
+  {
+    resourceId: text("resource_id").primaryKey(),
+    tenantId: text("tenant_id").notNull(),
+    days: jsonb("days").$type<ScheduleDays>().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.tenantId, table.resourceId],
+      foreignColumns: [resources.tenantId, resources.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** Whole days a resource does not work (holidays, a day off). */
+export const resourceTimeOff = pgTable(
+  "resource_time_off",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id").notNull(),
+    resourceId: text("resource_id").notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("resource_time_off_tenant_idx").on(table.tenantId, table.endsOn),
+    foreignKey({
+      columns: [table.tenantId, table.resourceId],
+      foreignColumns: [resources.tenantId, resources.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * Which services a resource does. A resource with no rows does them all (the
+ * default), so a new service is offered by every such resource.
+ */
+export const eventTypeResources = pgTable(
+  "event_type_resources",
+  {
+    tenantId: text("tenant_id").notNull(),
+    eventTypeId: text("event_type_id").notNull(),
+    resourceId: text("resource_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventTypeId, table.resourceId] }),
+    index("event_type_resources_tenant_idx").on(table.tenantId),
+    foreignKey({
+      columns: [table.tenantId, table.eventTypeId],
+      foreignColumns: [eventTypes.tenantId, eventTypes.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.tenantId, table.resourceId],
+      foreignColumns: [resources.tenantId, resources.id],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const bookings = pgTable(
   "bookings",
   {
@@ -433,6 +525,8 @@ export const bookings = pgTable(
     eventTypeId: text("event_type_id")
       .notNull()
       .references(() => eventTypes.id, { onDelete: "restrict" }),
+    // Who or where. Checked against the tenant by the foreign key below.
+    resourceId: text("resource_id").notNull(),
     contactId: text("contact_id").references(() => contacts.id, {
       onDelete: "set null",
     }),
@@ -470,8 +564,17 @@ export const bookings = pgTable(
   (table) => [
     index("bookings_tenant_starts_at_idx").on(table.tenantId, table.startsAt),
     index("bookings_contact_idx").on(table.contactId),
-    // The no-overlap rule is an exclusion constraint added by hand in
-    // drizzle/0001_bookings_no_overlap.sql (Drizzle cannot express it).
+    index("bookings_resource_starts_at_idx").on(
+      table.resourceId,
+      table.startsAt,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.resourceId],
+      foreignColumns: [resources.tenantId, resources.id],
+    }).onDelete("restrict"),
+    // The no-overlap rule (per resource) is an exclusion constraint added by
+    // hand in drizzle/0013_bookings_no_overlap_per_resource.sql (Drizzle
+    // cannot express it).
     index("bookings_confirmed_idx")
       .on(table.tenantId)
       .where(sql`${table.status} = 'confirmed'`),

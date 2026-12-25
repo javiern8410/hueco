@@ -7,6 +7,7 @@ import {
   validateSchedule,
   type WeeklySchedule,
 } from "./availability";
+import { intersectRanges, type ResourceLimits } from "./resource";
 import { addDays, isLocalDate, type LocalDate, parseTime } from "./time";
 
 export interface DateException {
@@ -22,9 +23,13 @@ export interface DateException {
   readonly createdAt: Date;
 }
 
-/** The weekly hours plus the days that change them. */
+/**
+ * The weekly hours plus the days that change them and, for one resource, what
+ * narrows them (its own week and days off).
+ */
 export type ScheduleWithExceptions = WeeklySchedule & {
   readonly exceptions?: readonly DateException[];
+  readonly resource?: ResourceLimits;
 };
 
 export const MAX_EXCEPTION_DAYS = 366;
@@ -91,15 +96,24 @@ export function overlaps(
   return a.startsOn <= b.endsOn && b.startsOn <= a.endsOn;
 }
 
-/** Opening ranges of a local date: its exception if it has one, else the week. */
+/**
+ * Opening ranges of a local date: its exception if it has one, else the week.
+ * For a resource, only the part inside its own week, and none on its days off.
+ */
 export function rangesOn(
   schedule: ScheduleWithExceptions,
   date: LocalDate,
 ): readonly TimeRange[] {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const exception = schedule.exceptions?.find(
     (e) => e.startsOn <= date && date <= e.endsOn,
   );
-  if (exception) return exception.ranges;
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return schedule.days[weekday] ?? [];
+  const open = exception ? exception.ranges : (schedule.days[weekday] ?? []);
+  const resource = schedule.resource;
+  if (!resource) return open;
+  if (resource.timeOff.some((t) => t.startsOn <= date && date <= t.endsOn))
+    return [];
+  return resource.days
+    ? intersectRanges(open, resource.days[weekday] ?? [])
+    : open;
 }

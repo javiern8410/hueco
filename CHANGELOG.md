@@ -9,6 +9,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Base para salones con varios puestos** (sillones, mesas o profesionales): cada cita queda asignada a un puesto y dos citas solo chocan si son del mismo puesto. La reserva elige el puesto libre con menos citas ese día y, al cambiar la hora, mantiene el mismo si puede. De momento cada negocio tiene un único "Puesto 1" y todo funciona igual que antes; las pantallas para crear más llegan en la siguiente entrega.
+
 - **Modo oscuro** en toda la app (landing, acceso, panel y páginas de reserva de cada negocio). Sigue el modo del dispositivo hasta que tocas el interruptor "Modo oscuro", y entonces recuerda tu elección en ese navegador. Los correos siguen en claro.
 - **Manual de identidad y diseño de Hueco** (`docs/marca/identidad.html`): logo y sus versiones, colores, tipos, piezas, movimiento, voz, cómo se ven las páginas de cada negocio y el modo oscuro.
 - **Logo propio de Hueco:** una H hecha con las piezas de Expancube, con la pieza melocotón entrando en su hueco. Cambia en la cabecera, el panel, el acceso, las páginas legales y el icono de la pestaña.

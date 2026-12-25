@@ -343,6 +343,8 @@ async function main() {
         .values({
           id,
           tenantId: tenant.id,
+          // The first resource has the business's id (created by the booking flow above).
+          resourceId: tenant.id,
           eventTypeId: type.id,
           contactId: contact.id,
           startsAt: start,

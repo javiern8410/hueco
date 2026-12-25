@@ -12,6 +12,7 @@ import type {
 } from "../domain/contact";
 import type { DateException } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
+import type { Resource, ResourceTimeOff } from "../domain/resource";
 import type { BusyInterval } from "../domain/slots";
 import type { LocalDate } from "../domain/time";
 
@@ -43,6 +44,43 @@ export interface ScheduleRepository {
   deleteException(tenantId: string, id: string): Promise<boolean>;
 }
 
+export interface ResourceRepository {
+  /** All the tenant's resources, active or not, by position. */
+  list(tenantId: string): Promise<Resource[]>;
+  /** Insert. Does nothing if the id exists (the first resource, see firstResource). */
+  create(resource: Resource): Promise<void>;
+  /** Saves name, kind, position and active. */
+  update(resource: Resource): Promise<void>;
+  /** Resources with hours of their own (the rest follow the business's). */
+  listSchedules(
+    tenantId: string,
+  ): Promise<{ resourceId: string; days: WeeklySchedule["days"] }[]>;
+  /** Null: back to the business's hours. Ignored for another tenant's resource. */
+  saveSchedule(
+    tenantId: string,
+    resourceId: string,
+    days: WeeklySchedule["days"] | null,
+  ): Promise<void>;
+  /** Days off that end on or after `from`, in date order. */
+  listTimeOff(tenantId: string, from: LocalDate): Promise<ResourceTimeOff[]>;
+  addTimeOff(timeOff: ResourceTimeOff): Promise<void>;
+  /** False when the tenant has no such period. */
+  deleteTimeOff(tenantId: string, id: string): Promise<boolean>;
+  /** Which services each resource does. A resource with no rows: all of them. */
+  listServiceLinks(
+    tenantId: string,
+  ): Promise<{ eventTypeId: string; resourceId: string }[]>;
+  /**
+   * Replaces the services a resource does; none means all. Ignored for another
+   * tenant's resource; service ids of another tenant are dropped.
+   */
+  setServices(
+    tenantId: string,
+    resourceId: string,
+    eventTypeIds: readonly string[],
+  ): Promise<void>;
+}
+
 export type BookingScope = "upcoming" | "past" | "cancelled";
 
 export interface BookingListItem extends Booking {
@@ -52,23 +90,29 @@ export interface BookingListItem extends Booking {
 export interface BookingRepository {
   /**
    * Stores a confirmed booking atomically. Throws SlotUnavailableError if it
-   * overlaps another confirmed booking of the tenant (two people, one slot).
+   * overlaps another confirmed booking of its resource (two people, one slot).
    */
   create(booking: Booking): Promise<void>;
   /**
-   * Saves the mutable fields: status, cancellation, times and internal note.
+   * Saves the mutable fields: status, cancellation, times, resource and
+   * internal note.
    * Throws SlotUnavailableError if new times overlap another confirmed booking.
    */
   update(booking: Booking): Promise<void>;
   /** Unscoped on purpose: the public manage link only knows the id + token. */
   findById(id: string): Promise<Booking | null>;
   findInTenant(tenantId: string, id: string): Promise<Booking | null>;
-  /** Confirmed bookings that overlap the window. */
+  /** Confirmed bookings of the tenant that overlap the window. */
   listBusy(
     tenantId: string,
     from: Date,
     to: Date,
-  ): Promise<(BusyInterval & { readonly bookingId: string })[]>;
+  ): Promise<
+    (BusyInterval & {
+      readonly bookingId: string;
+      readonly resourceId: string;
+    })[]
+  >;
   list(
     tenantId: string,
     options: { scope: BookingScope; now: Date; limit: number },

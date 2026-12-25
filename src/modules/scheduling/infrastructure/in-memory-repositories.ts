@@ -7,6 +7,7 @@ import type {
   ConsentRepository,
   ContactRepository,
   EventTypeRepository,
+  ResourceRepository,
   ScheduleRepository,
 } from "../application/ports";
 import type { ActivityEntry } from "../domain/activity";
@@ -30,6 +31,7 @@ import {
   overlaps as sharesDay,
 } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
+import type { Resource, ResourceTimeOff } from "../domain/resource";
 
 const startOfUtcDay = (date: Date) =>
   new Date(`${date.toISOString().slice(0, 10)}T00:00:00Z`);
@@ -112,13 +114,91 @@ export function createInMemoryRepositories() {
     },
   };
 
-  /** Same rule as the bookings_no_overlap constraint. */
+  const resourceRows = new Map<string, Resource>();
+  const resourceScheduleRows = new Map<
+    string,
+    { tenantId: string; days: WeeklySchedule["days"] }
+  >();
+  const timeOffRows: ResourceTimeOff[] = [];
+  const serviceLinkRows: {
+    tenantId: string;
+    eventTypeId: string;
+    resourceId: string;
+  }[] = [];
+  const ownResource = (tenantId: string, id: string) =>
+    resourceRows.get(id)?.tenantId === tenantId;
+
+  const resources: ResourceRepository = {
+    list: async (tenantId) =>
+      [...resourceRows.values()]
+        .filter((r) => r.tenantId === tenantId)
+        .sort(
+          (a, b) =>
+            a.position - b.position ||
+            a.createdAt.getTime() - b.createdAt.getTime(),
+        ),
+    create: async (resource) => {
+      if (!resourceRows.has(resource.id))
+        resourceRows.set(resource.id, resource);
+    },
+    update: async (resource) => {
+      if (ownResource(resource.tenantId, resource.id))
+        resourceRows.set(resource.id, resource);
+    },
+    listSchedules: async (tenantId) =>
+      [...resourceScheduleRows.entries()]
+        .filter(([, row]) => row.tenantId === tenantId)
+        .map(([resourceId, row]) => ({ resourceId, days: row.days })),
+    saveSchedule: async (tenantId, resourceId, days) => {
+      if (!ownResource(tenantId, resourceId)) return;
+      if (days) resourceScheduleRows.set(resourceId, { tenantId, days });
+      else resourceScheduleRows.delete(resourceId);
+    },
+    listTimeOff: async (tenantId, from) =>
+      timeOffRows
+        .filter((t) => t.tenantId === tenantId && t.endsOn >= from)
+        .sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1)),
+    addTimeOff: async (timeOff) => {
+      // Same rule as the tenant-checked foreign key.
+      if (!ownResource(timeOff.tenantId, timeOff.resourceId))
+        throw new Error("Unknown resource");
+      timeOffRows.push(timeOff);
+    },
+    deleteTimeOff: async (tenantId, id) => {
+      const index = timeOffRows.findIndex(
+        (t) => t.tenantId === tenantId && t.id === id,
+      );
+      if (index < 0) return false;
+      timeOffRows.splice(index, 1);
+      return true;
+    },
+    listServiceLinks: async (tenantId) =>
+      serviceLinkRows
+        .filter((l) => l.tenantId === tenantId)
+        .map(({ eventTypeId, resourceId }) => ({ eventTypeId, resourceId })),
+    setServices: async (tenantId, resourceId, eventTypeIds) => {
+      if (!ownResource(tenantId, resourceId)) return;
+      const kept = serviceLinkRows.filter((l) => l.resourceId !== resourceId);
+      serviceLinkRows.splice(0, serviceLinkRows.length, ...kept);
+      for (const eventTypeId of new Set(eventTypeIds))
+        if (eventTypeRows.get(eventTypeId)?.tenantId === tenantId)
+          serviceLinkRows.push({ tenantId, eventTypeId, resourceId });
+    },
+  };
+
+  /** Same rule as the tenant-checked foreign key on bookings.resource_id. */
+  const checkResource = (booking: Booking) => {
+    if (!ownResource(booking.tenantId, booking.resourceId))
+      throw new Error("Unknown resource");
+  };
+
+  /** Same rule as the bookings_no_overlap_per_resource constraint. */
   const overlaps = (booking: Booking) =>
     booking.status === "confirmed" &&
     [...bookingRows.values()].some(
       (b) =>
         b.id !== booking.id &&
-        b.tenantId === booking.tenantId &&
+        b.resourceId === booking.resourceId &&
         b.status === "confirmed" &&
         b.startsAt < booking.endsAt &&
         b.endsAt > booking.startsAt,
@@ -128,6 +208,7 @@ export function createInMemoryRepositories() {
   const reminded = new Map<string, number>();
   const bookings: BookingRepository = {
     create: async (booking) => {
+      checkResource(booking);
       if (overlaps(booking)) throw new SlotUnavailableError();
       bookingRows.set(booking.id, booking);
     },
@@ -136,6 +217,7 @@ export function createInMemoryRepositories() {
       if (current?.tenantId !== booking.tenantId) return;
       if (current.status === "cancelled" && booking.status !== "cancelled")
         throw new BookingStateError("not_confirmed");
+      checkResource(booking);
       if (overlaps(booking)) throw new SlotUnavailableError();
       bookingRows.set(booking.id, booking);
     },
@@ -153,7 +235,12 @@ export function createInMemoryRepositories() {
             b.startsAt < to &&
             b.endsAt > from,
         )
-        .map((b) => ({ bookingId: b.id, start: b.startsAt, end: b.endsAt })),
+        .map((b) => ({
+          bookingId: b.id,
+          resourceId: b.resourceId,
+          start: b.startsAt,
+          end: b.endsAt,
+        })),
     list: async (tenantId, { scope, now, limit }) =>
       [...bookingRows.values()]
         .filter((b) => {
@@ -449,6 +536,7 @@ export function createInMemoryRepositories() {
   return {
     eventTypes,
     schedules,
+    resources,
     bookings,
     contacts,
     activity,

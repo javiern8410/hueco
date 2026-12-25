@@ -54,7 +54,7 @@ Lo que sí hace falta es que el salón tenga **varios puestos en paralelo**: 3 s
 
 Unos **8 a 10 días de trabajo**, una estimación interna sin medir. Son tres entregas. Cada una deja la app funcionando, pasa todas las comprobaciones (lint, tipos, tests unitarios y de integración, build y pruebas de punta a punta) y se sube a GitHub solo con el sí de Javier. Nada se publica en producción.
 
-**Entrega 1 · Base de datos y motor por puesto (2-3 días). El negocio no nota nada.**
+**Entrega 1 · Base de datos y motor por puesto (2-3 días). El negocio no nota nada.** _Hecha el 2026-12-26 (migraciones 0012 y 0013); pendiente de subir con el sí de Javier._
 
 1. Esquema: tablas `resources` (con `tenant_id`), `resource_schedules` y `event_type_resources`, y la columna `bookings.resource_id`. Migración generada y revisada.
 2. Migración de datos: un puesto por negocio, con el horario y los días cerrados actuales; todas las citas, a ese puesto. Después, `resource_id` pasa a ser obligatorio.

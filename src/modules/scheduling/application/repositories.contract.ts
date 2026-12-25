@@ -14,6 +14,7 @@ import {
 } from "../domain/contact";
 import { DateExceptionOverlapError } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
+import { firstResource, type Resource } from "../domain/resource";
 import type {
   ActivityRepository,
   BlockedDataRepository,
@@ -22,12 +23,14 @@ import type {
   ConsentRepository,
   ContactRepository,
   EventTypeRepository,
+  ResourceRepository,
   ScheduleRepository,
 } from "./ports";
 
 export interface SchedulingRepositories {
   eventTypes: EventTypeRepository;
   schedules: ScheduleRepository;
+  resources: ResourceRepository;
   bookings: BookingRepository;
   contacts: ContactRepository;
   activity: ActivityRepository;
@@ -48,6 +51,29 @@ export function schedulingRepositoriesContract(
 ) {
   const id = () => crypto.randomUUID();
   const at = (iso: string) => new Date(iso);
+
+  /** A tenant with its first resource (same id), as the app leaves it. */
+  const tenantIn = async (repos: SchedulingRepositories) => {
+    const tenantId = await repos.createTenant();
+    await repos.resources.create(
+      firstResource(tenantId, at("2026-12-01T10:00:00Z")),
+    );
+    return tenantId;
+  };
+
+  const resource = (
+    tenantId: string,
+    overrides: Partial<Resource> = {},
+  ): Resource => ({
+    id: id(),
+    tenantId,
+    name: "Lucía",
+    kind: "person",
+    position: 1,
+    active: true,
+    createdAt: at("2026-12-02T10:00:00Z"),
+    ...overrides,
+  });
 
   const sealed = (
     tenantId: string,
@@ -95,6 +121,7 @@ export function schedulingRepositoriesContract(
     id: id(),
     tenantId,
     eventTypeId,
+    resourceId: tenantId,
     contactId,
     startsAt: at(startsAt),
     endsAt: at(endsAt),
@@ -114,8 +141,8 @@ export function schedulingRepositoriesContract(
   describe(`Scheduling repositories contract: ${name}`, () => {
     it("keeps the business log per tenant and deletes old entries", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const log = (tenantId: string, iso: string, actor: boolean) =>
         repos.businessActivity.record({
           id: id(),
@@ -157,8 +184,8 @@ export function schedulingRepositoriesContract(
 
     it("saves, finds and updates event types inside their tenant only", async () => {
       const repos = await setup();
-      const tenantA = await repos.createTenant();
-      const tenantB = await repos.createTenant();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
       const value = eventType(tenantA);
       await repos.eventTypes.save(value);
 
@@ -181,7 +208,7 @@ export function schedulingRepositoriesContract(
 
     it("deletes unused event types and archives used ones", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
+      const tenant = await tenantIn(repos);
       const unused = eventType(tenant);
       const used = eventType(tenant);
       await repos.eventTypes.save(unused);
@@ -206,8 +233,8 @@ export function schedulingRepositoriesContract(
 
     it("keeps closed days per tenant, never two on the same day", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const period = (
         tenantId: string,
         startsOn: string,
@@ -272,7 +299,7 @@ export function schedulingRepositoriesContract(
 
     it("stores one schedule per tenant", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
+      const tenant = await tenantIn(repos);
       expect(await repos.schedules.find(tenant)).toBeNull();
       const schedule = defaultSchedule("Europe/Madrid");
       await repos.schedules.save(tenant, schedule);
@@ -284,8 +311,8 @@ export function schedulingRepositoriesContract(
 
     it("rejects overlapping confirmed bookings but allows them across tenants", async () => {
       const repos = await setup();
-      const tenantA = await repos.createTenant();
-      const tenantB = await repos.createTenant();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
       const typeA = eventType(tenantA);
       const typeB = eventType(tenantB);
       await repos.eventTypes.save(typeA);
@@ -358,10 +385,186 @@ export function schedulingRepositoriesContract(
       );
     });
 
+    it("keeps one calendar per resource, only with the tenant's own resources", async () => {
+      const repos = await setup();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
+      const typeA = eventType(tenantA);
+      await repos.eventTypes.save(typeA);
+      const lucia = resource(tenantA);
+      await repos.resources.create(lucia);
+
+      const nine = ["2027-01-04T09:00:00Z", "2027-01-04T09:30:00Z"] as const;
+      const first = booking(tenantA, typeA.id, null, ...nine);
+      await repos.bookings.create(first);
+      // Same time, another chair: fine. Same chair: refused.
+      const second = booking(tenantA, typeA.id, null, ...nine, {
+        resourceId: lucia.id,
+      });
+      await repos.bookings.create(second);
+      await expect(
+        repos.bookings.create(booking(tenantA, typeA.id, null, ...nine)),
+      ).rejects.toBeInstanceOf(SlotUnavailableError);
+
+      // Moving a booking onto a busy chair is refused; onto a free one, saved.
+      const ten = booking(
+        tenantA,
+        typeA.id,
+        null,
+        "2027-01-04T10:00:00Z",
+        "2027-01-04T10:30:00Z",
+      );
+      await repos.bookings.create(ten);
+      await expect(
+        repos.bookings.update({
+          ...ten,
+          startsAt: first.startsAt,
+          endsAt: first.endsAt,
+        }),
+      ).rejects.toBeInstanceOf(SlotUnavailableError);
+      await repos.bookings.update({ ...ten, resourceId: lucia.id });
+      expect((await repos.bookings.findById(ten.id))?.resourceId).toBe(
+        lucia.id,
+      );
+
+      // Busy time says whose it is.
+      const busy = await repos.bookings.listBusy(
+        tenantA,
+        at("2027-01-04T08:00:00Z"),
+        at("2027-01-04T12:00:00Z"),
+      );
+      expect(busy.map((b) => [b.bookingId, b.resourceId]).sort()).toEqual(
+        [
+          [first.id, tenantA],
+          [second.id, lucia.id],
+          [ten.id, lucia.id],
+        ].sort(),
+      );
+
+      // Another tenant's chair cannot take a booking, not even through update.
+      await expect(
+        repos.bookings.create(
+          booking(tenantB, typeA.id, null, ...nine, { resourceId: lucia.id }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        repos.bookings.update({ ...first, resourceId: tenantB }),
+      ).rejects.toThrow();
+      expect((await repos.bookings.findById(first.id))?.resourceId).toBe(
+        tenantA,
+      );
+    });
+
+    it("keeps resources, their hours, days off and services per tenant", async () => {
+      const repos = await setup();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
+      // The first resource again: nothing changes (two first bookings at once).
+      await repos.resources.create({
+        ...firstResource(tenantA, at("2026-12-05T10:00:00Z")),
+        name: "Otro",
+      });
+      const lucia = resource(tenantA);
+      await repos.resources.create(lucia);
+      expect((await repos.resources.list(tenantA)).map((r) => r.name)).toEqual([
+        "Puesto 1",
+        "Lucía",
+      ]);
+      expect(await repos.resources.list(tenantB)).toHaveLength(1);
+
+      // Updates only through the owner tenant.
+      await repos.resources.update({ ...lucia, tenantId: tenantB, name: "X" });
+      await repos.resources.update({
+        ...lucia,
+        name: "Lucía M.",
+        active: false,
+      });
+      expect((await repos.resources.list(tenantA))[1]).toMatchObject({
+        name: "Lucía M.",
+        active: false,
+      });
+
+      // Own hours: saved, replaced, cleared; never for another tenant.
+      const mornings = [[], [{ start: 540, end: 840 }], [], [], [], [], []];
+      await repos.resources.saveSchedule(tenantA, lucia.id, mornings);
+      await repos.resources.saveSchedule(tenantB, lucia.id, [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+      ]);
+      expect(await repos.resources.listSchedules(tenantA)).toEqual([
+        { resourceId: lucia.id, days: mornings },
+      ]);
+      expect(await repos.resources.listSchedules(tenantB)).toEqual([]);
+      await repos.resources.saveSchedule(tenantB, lucia.id, null);
+      expect(await repos.resources.listSchedules(tenantA)).toHaveLength(1);
+      await repos.resources.saveSchedule(tenantA, lucia.id, null);
+      expect(await repos.resources.listSchedules(tenantA)).toEqual([]);
+
+      // Days off.
+      const holidays = {
+        id: id(),
+        tenantId: tenantA,
+        resourceId: lucia.id,
+        startsOn: "2027-08-01",
+        endsOn: "2027-08-15",
+        note: "Vacaciones",
+        createdAt: at("2026-12-02T10:00:00Z"),
+      };
+      await repos.resources.addTimeOff(holidays);
+      await expect(
+        repos.resources.addTimeOff({
+          ...holidays,
+          id: id(),
+          tenantId: tenantB,
+        }),
+      ).rejects.toThrow();
+      expect(await repos.resources.listTimeOff(tenantA, "2027-08-15")).toEqual([
+        holidays,
+      ]);
+      expect(await repos.resources.listTimeOff(tenantA, "2027-08-16")).toEqual(
+        [],
+      );
+      expect(await repos.resources.listTimeOff(tenantB, "2027-01-01")).toEqual(
+        [],
+      );
+      expect(await repos.resources.deleteTimeOff(tenantB, holidays.id)).toBe(
+        false,
+      );
+      expect(await repos.resources.deleteTimeOff(tenantA, holidays.id)).toBe(
+        true,
+      );
+
+      // Services: only the tenant's own, only on its own resources.
+      const cut = eventType(tenantA);
+      const beard = eventType(tenantA);
+      const foreign = eventType(tenantB);
+      for (const e of [cut, beard, foreign]) await repos.eventTypes.save(e);
+      await repos.resources.setServices(tenantA, lucia.id, [
+        cut.id,
+        foreign.id,
+      ]);
+      await repos.resources.setServices(tenantB, lucia.id, [foreign.id]);
+      expect(await repos.resources.listServiceLinks(tenantA)).toEqual([
+        { eventTypeId: cut.id, resourceId: lucia.id },
+      ]);
+      expect(await repos.resources.listServiceLinks(tenantB)).toEqual([]);
+      await repos.resources.setServices(tenantA, lucia.id, [beard.id]);
+      expect(await repos.resources.listServiceLinks(tenantA)).toEqual([
+        { eventTypeId: beard.id, resourceId: lucia.id },
+      ]);
+      await repos.resources.setServices(tenantA, lucia.id, []);
+      expect(await repos.resources.listServiceLinks(tenantA)).toEqual([]);
+    });
+
     it("lists busy time, scopes and finds bookings by tenant", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const type = eventType(tenant);
       await repos.eventTypes.save(type);
       const past = booking(
@@ -449,8 +652,8 @@ export function schedulingRepositoriesContract(
 
     it("lists bookings to remind once per start time, per tenant", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const type = eventType(tenant);
       await repos.eventTypes.save(type);
       const due = booking(
@@ -516,8 +719,8 @@ export function schedulingRepositoriesContract(
 
     it("updates times, no-shows and internal notes, keeping the no-overlap rule", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const type = eventType(tenant);
       await repos.eventTypes.save(type);
       const contactId = id();
@@ -623,8 +826,8 @@ export function schedulingRepositoriesContract(
 
     it("upserts contacts by email per tenant and summarises their bookings", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const created = at("2026-12-01T10:00:00Z");
       const first = await repos.contacts.upsertByEmail({
         id: id(),
@@ -735,8 +938,8 @@ export function schedulingRepositoriesContract(
 
     it("creates and edits contacts by hand, with tags, without email clashes", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const now = at("2026-12-19T12:00:00Z");
       const base = {
         notes: null,
@@ -858,8 +1061,8 @@ export function schedulingRepositoriesContract(
 
     it("records consent, merges cards and erases a client, per tenant", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const type = eventType(tenant);
       await repos.eventTypes.save(type);
       const contact = (overrides: Partial<Contact>): Contact => ({
@@ -1005,8 +1208,8 @@ export function schedulingRepositoriesContract(
 
     it("keeps proof of consent, corrects bookings and finds inactive clients", async () => {
       const repos = await setup();
-      const tenant = await repos.createTenant();
-      const other = await repos.createTenant();
+      const tenant = await tenantIn(repos);
+      const other = await tenantIn(repos);
       const type = eventType(tenant);
       await repos.eventTypes.save(type);
       const card = (name: string, email: string): Contact => ({

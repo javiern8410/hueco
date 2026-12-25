@@ -9,6 +9,7 @@ import {
   drizzleConsentRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
+  drizzleResourceRepository,
   drizzleScheduleRepository,
 } from "./drizzle-repositories";
 
@@ -16,6 +17,7 @@ import {
 schedulingRepositoriesContract("drizzle/postgres", async () => ({
   eventTypes: drizzleEventTypeRepository,
   schedules: drizzleScheduleRepository,
+  resources: drizzleResourceRepository,
   bookings: drizzleBookingRepository,
   contacts: drizzleContactRepository,
   activity: drizzleActivityRepository,

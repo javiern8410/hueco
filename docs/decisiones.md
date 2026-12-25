@@ -5,13 +5,22 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-26
+
+### Agenda por puesto: cómo se guarda y cómo se elige el puesto (entrega 1)
+
+- **Decisión:** cada cita lleva `resource_id` y la garantía de no solapar pasa del negocio al puesto (`bookings_no_overlap_per_resource`, migración 0013). Las tablas de puestos llevan `tenant_id` y claves foráneas que comprueban el negocio (`(tenant_id, resource_id)`), así que la base de datos no deja usar un puesto de otro negocio. El primer puesto de cada negocio tiene el mismo id que el negocio: la migración lo crea para los que ya existen y la app lo crea al primer uso para los nuevos; si dos peticiones lo crean a la vez, queda uno. "Me da igual" junta los huecos de todos los puestos activos que hacen el servicio; al reservar se prueba primero el que tiene menos citas ese día (empate: el orden de la lista) y, si otro cliente lo coge en ese instante, el siguiente. Al cambiar la hora se mantiene el puesto si está libre. Un puesto sin servicios marcados los hace todos, también los nuevos. El horario propio de un puesto solo recorta el del negocio, y sus días libres son días enteros.
+- **Motivo:** la garantía sigue en la base de datos (dos personas nunca se llevan el mismo hueco) y un negocio de un puesto da exactamente los mismos huecos que antes. El id compartido evita una carrera al crear el primer puesto sin tocar el módulo de negocios ni las semillas.
+- **Descartado:** crear el primer puesto en el alta del negocio (acopla `tenancy` con `scheduling` y no cubre negocios creados por las semillas); repartir al azar (menos previsible para el equipo); que un servicio sin puestos marcados lo hagan todos (al limitar un puesto, seguiría haciendo los servicios sin marcar); horario especial por puesto (de momento basta con días libres).
+- **Quién:** desarrollo, dentro del plan aprobado por Javier (`docs/recursos.md`).
+
 ## 2026-12-25
 
 ### Los puestos marcan el plan de precio
 
 - **Decisión:** los planes de pago de Hueco se separan por número de puestos (sillones o profesionales con agenda propia). El precio es plano por negocio, en euros y sin comisiones por reserva.
 - **Motivo:** es la medida que crece con el negocio y que el cliente entiende; encaja con el plan de varios puestos (`docs/recursos.md`).
-- **Pendiente:** precios concretos, en la propuesta del analista de mercado (`cubecompany/docs/productos/hueco/precios.md`).
+- **Precios (aprobados por Javier el 2026-12-25):** Solo, 1 puesto, 15 €/mes; Salón, 2 a 5, 29 €; Salón grande, 6 a 12, 49 €; más IVA. Anual = 10 meses, prueba de 14 días y precio de fundador (50 % durante 12 meses) para los 3 primeros salones. Detalle y fuentes en `cubecompany/docs/productos/hueco/precios.md`. No se limita nada hasta que haya cobro (fase 3).
 - **Quién:** Javier, 2026-12-25.
 
 ### Una cita, un servicio

@@ -15,6 +15,7 @@ import {
   drizzleConsentRepository,
   drizzleContactRepository,
   drizzleEventTypeRepository,
+  drizzleResourceRepository,
   drizzleScheduleRepository,
 } from "./infrastructure/drizzle-repositories";
 import {
@@ -89,6 +90,7 @@ export function booking() {
   bookingInstance ??= makeBooking({
     eventTypes: drizzleEventTypeRepository,
     schedules: drizzleScheduleRepository,
+    resources: drizzleResourceRepository,
     bookings: drizzleBookingRepository,
     contacts: drizzleContactRepository,
     activity: drizzleActivityRepository,

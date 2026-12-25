@@ -34,6 +34,7 @@ const booking: Booking = {
   id: "b1",
   tenantId: "t1",
   eventTypeId: "e1",
+  resourceId: "t1",
   contactId: "c1",
   startsAt: new Date("2027-01-04T09:00:00Z"),
   endsAt: new Date("2027-01-04T10:00:00Z"),
