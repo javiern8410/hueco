@@ -5,6 +5,14 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-25
+
+### Una cita, un servicio
+
+- **Decisión:** una cita es siempre de un solo servicio y la atiende un solo puesto o profesional. Las combinaciones (corte y barba) las crea el negocio como un servicio propio, con su duración y su precio. Para salones con varios sillones se prepara una agenda por puesto (`docs/recursos.md`).
+- **Motivo:** cubre lo que piden los salones sin complicar la reserva ni el motor de huecos. Los servicios con espera, las citas con dos puestos y las plazas quedan fuera.
+- **Quién:** Javier, 2026-12-25.
+
 ## 2026-12-22
 
 ### Modo oscuro

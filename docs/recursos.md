@@ -1,4 +1,4 @@
-# Varios sillones, profesionales y servicios a la vez
+# Varios sillones o profesionales
 
 _Agente: desarrollo · Fecha: 2026-12-25 · Estado: propuesta, pendiente de Javier_
 
@@ -11,20 +11,13 @@ Qué hace falta para que Hueco sirva a salones con varios sillones o profesional
 - **El motor de huecos** (`scheduling/domain/slots.ts`) calcula los huecos libres a partir de un horario y una lista de citas ocupadas. Es puro y no cambia: basta con llamarlo una vez por sillón.
 - **El equipo ya existe** en el modelo (`memberships`, con roles), pero no se puede invitar a nadie todavía, y "persona con acceso al panel" no es lo mismo que "sillón donde se atiende".
 
-## 2. Cuatro necesidades distintas
+## 2. Alcance
 
-Conviene no mezclarlas, porque cada una cambia cosas diferentes:
+**Una cita es para un solo servicio, con un solo puesto o profesional** (decisión de Javier, 2026-12-25). Si un cliente quiere, por ejemplo, corte de pelo y arreglo de barba, el negocio crea un servicio "Corte y barba" con la duración y el precio de los dos. No hacemos citas con varios servicios ni servicios que ocupen dos puestos a la vez.
 
-| Caso                              | Ejemplo                                                                                                 | Qué pide                                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **A. Varios puestos en paralelo** | Peluquería con 3 sillones o 3 peluqueras; fisio con 2 camillas                                          | Una agenda por puesto. El cliente elige con quién o "me da igual", y Hueco asigna uno libre |
-| **B. Servicios con espera**       | Tinte: aplicar 20 min, reposo 30 min, aclarar 15 min. En el reposo, la peluquera atiende a otro cliente | Partir el servicio en tramos que ocupan al profesional y tramos que no                      |
-| **C. Plazas**                     | Clase de yoga con 8 plazas; taller de 4 perros                                                          | Varias reservas en el mismo hueco hasta llenar las plazas                                   |
-| **D. Dos recursos a la vez**      | Masaje que necesita masajista y cabina; corte que necesita peluquera y lavacabezas                      | Que una cita ocupe varios recursos y solo se ofrezca si todos están libres                  |
+Lo que sí hace falta es que el salón tenga **varios puestos en paralelo**: 3 sillones o 3 peluqueras, o 2 camillas en una fisio, cada uno con su agenda. El cliente elige con quién o "me da igual", y Hueco asigna un puesto libre.
 
-**Propuesta:** hacer **A** ahora, porque es lo que pedirá casi cualquier salón. Dejaremos el modelo preparado para B y C, que se harán cuando un piloto los pida. D, solo si llega a hacer falta.
-
-## 3. Fase A: varios puestos (lo necesario)
+## 3. Qué hay que hacer: varios puestos
 
 ### Datos
 
@@ -65,13 +58,13 @@ Unos **8 a 10 días de trabajo**. Es una estimación interna sin medir, comparab
 2. Pantalla de equipo y puestos, y asignación al reservar (3-4 días).
 3. "¿Con quién?" en la página pública, vista de día por columnas y correos (3 días).
 
-## 4. Después, cuando un piloto lo pida
+## 4. Fuera de alcance
 
-- **B. Servicios con espera:** el servicio pasa a tener tramos ("trabajo 20 · espera 30 · trabajo 15"). En la restricción de exclusión solo cuentan los tramos de trabajo, guardados en una tabla de ocupación por recurso. El motor ofrece el hueco si los tramos de trabajo caben. Unos 4-5 días.
-- **C. Plazas:** el servicio tiene un número de plazas y la cita deja de bloquear el hueco entero. El control pasa a un recuento con bloqueo, porque la restricción de exclusión no sirve para contar. Unos 4-5 días.
-- **D. Varios recursos a la vez:** una cita ocupa varias filas de la tabla de ocupación, una por recurso. Se hará si aparece el caso.
+- **Varios servicios en una cita:** se resuelve con un servicio combinado que crea el negocio.
+- **Servicios con espera** (atender a otro cliente durante el reposo de un tinte) y **citas que ocupan dos puestos** (masajista y cabina): no se hacen.
+- **Plazas** (una clase de 8): es otro tipo de negocio. Se valorará si llega a pedirlo un piloto.
 
-Diseñar A con una tabla de ocupación por recurso (`booking_slots`) en lugar de poner `resource_id` directamente en la cita costaría un día más ahora. A cambio, B y D no exigirían rehacer la restricción. **Recomiendo hacerlo así.**
+Por eso basta con guardar `resource_id` en la cita. Hacía falta una tabla de ocupación aparte solo si se hacían los servicios con espera o las citas con dos puestos.
 
 ## 5. Antes de construir
 
@@ -80,11 +73,11 @@ Según nuestra regla de validar antes de construir, conviene preguntar a los 2-3
 - ¿Cuántos puestos o profesionales tienen?
 - ¿Sus clientes eligen profesional o les da igual?
 - ¿Sus profesionales tienen horarios distintos?
-- ¿Usan tiempos de espera (tintes, mascarillas)?
+- ¿Venden combinaciones (corte y barba, lavar y peinar) que encajen como un solo servicio?
 
-Con eso confirmamos que A es lo primero y sabemos si B corre prisa.
+Con eso confirmamos el diseño antes de construirlo.
 
 ## Decisiones que necesito de Javier
 
-1. Si hacemos la fase A ahora, con la tabla de ocupación que deja preparados B y D.
+1. Si empezamos ahora con los varios puestos.
 2. Si el número de puestos marca el plan de precio (lo concretaría `analista-mercado`).
