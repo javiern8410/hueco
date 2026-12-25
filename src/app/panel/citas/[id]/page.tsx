@@ -6,12 +6,13 @@ import { requireMembership } from "@/auth/session";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatClock, formatLongDate } from "@/lib/format";
 import { tenantContext } from "@/lib/tenant-context";
-import { BookingNotFoundError, booking } from "@/modules/scheduling";
+import { BookingNotFoundError, booking, resources } from "@/modules/scheduling";
 import { cancelBookingAction } from "../../actions";
 import { PageHeader } from "../../page-header";
 import { setAttendanceAction } from "../actions";
 import { statusOf } from "../status";
 import { BookingNoteForm } from "./booking-note-form";
+import { ChangeResourceForm } from "./change-resource-form";
 
 export const metadata: Metadata = { title: "Cita" };
 
@@ -33,6 +34,14 @@ export default async function BookingPage({
   const tz = tenant.timeZone;
   const now = new Date();
   const status = statusOf(b, now);
+  const team = await resources.list(tenant);
+  // With one chair there is nothing to show or choose.
+  const several = team.length > 1;
+  const resource = team.find((r) => r.id === b.resourceId);
+  const others =
+    several && status.key === "upcoming"
+      ? await booking().resourcesFor(tenant, b.id)
+      : [];
   const notice = creada ? "Cita creada." : cambiada ? "Hora cambiada." : null;
 
   return (
@@ -98,6 +107,15 @@ export default async function BookingPage({
                   </a>
                 ) : null}
               </dd>
+              {several ? (
+                <>
+                  <dt className="text-ink-soft">Puesto</dt>
+                  <dd>
+                    {resource?.name ?? "—"}
+                    {resource && !resource.active ? " (de baja)" : null}
+                  </dd>
+                </>
+              ) : null}
               <dt className="text-ink-soft">Origen</dt>
               <dd>
                 {b.source === "panel"
@@ -159,6 +177,12 @@ export default async function BookingPage({
                   </form>
                 </details>
               </div>
+              {several ? (
+                <ChangeResourceForm
+                  id={b.id}
+                  options={others.map((r) => ({ id: r.id, name: r.name }))}
+                />
+              ) : null}
             </section>
           ) : null}
 

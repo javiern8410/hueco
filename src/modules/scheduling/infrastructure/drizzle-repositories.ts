@@ -258,6 +258,24 @@ export const drizzleResourceRepository: ResourceRepository = {
         ),
       );
   },
+  async delete(tenantId, id) {
+    const rows = await db()
+      .delete(resources)
+      .where(
+        and(
+          eq(resources.tenantId, tenantId),
+          eq(resources.id, id),
+          notExists(
+            db()
+              .select({ id: bookings.id })
+              .from(bookings)
+              .where(eq(bookings.resourceId, resources.id)),
+          ),
+        ),
+      )
+      .returning({ id: resources.id });
+    return rows.length > 0;
+  },
   async listSchedules(tenantId) {
     return db()
       .select({
@@ -566,6 +584,27 @@ export const drizzleBookingRepository: BookingRepository = {
       .update(bookings)
       .set({ reminderSentFor: startsAt })
       .where(and(eq(bookings.tenantId, tenantId), eq(bookings.id, id)));
+  },
+  async resourcesInUse(tenantId) {
+    const rows = await db()
+      .selectDistinct({ id: bookings.resourceId })
+      .from(bookings)
+      .where(eq(bookings.tenantId, tenantId));
+    return rows.map((row) => row.id);
+  },
+  async countPendingByResource(tenantId, resourceId, now) {
+    const [row] = await db()
+      .select({ value: sql<number>`count(*)` })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.tenantId, tenantId),
+          eq(bookings.resourceId, resourceId),
+          eq(bookings.status, "confirmed"),
+          gt(bookings.endsAt, now),
+        ),
+      );
+    return Number(row?.value ?? 0);
   },
   async countPending(tenantId, eventTypeId, now) {
     const [row] = await db()

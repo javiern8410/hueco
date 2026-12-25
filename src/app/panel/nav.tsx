@@ -7,6 +7,7 @@ import {
   ClockIcon,
   ListIcon,
   PaletteIcon,
+  SeatIcon,
   UsersIcon,
 } from "@/components/icons";
 
@@ -33,6 +34,13 @@ const items = [
     tone: "bg-mint-100 text-mint-700",
   },
   {
+    href: "/panel/equipo",
+    label: "Equipo y puestos",
+    short: "Equipo",
+    icon: SeatIcon,
+    tone: "bg-peach-100 text-peach-800",
+  },
+  {
     href: "/panel/clientes",
     label: "Clientes",
     short: "Clientes",
@@ -54,7 +62,7 @@ export function PanelNav() {
   return (
     <nav
       aria-label="Panel"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-surface/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       {items.map(({ href, label, short, icon: ItemIcon, tone }) => {
         const active =

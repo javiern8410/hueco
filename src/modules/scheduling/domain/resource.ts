@@ -1,6 +1,6 @@
 // Domain: pure TypeScript. A chair, table or professional with its own agenda.
 import type { TimeRange } from "./availability";
-import type { LocalDate } from "./time";
+import { addDays, isLocalDate, type LocalDate } from "./time";
 
 /** person: a professional ("Lucía"); station: a chair or table ("Sillón 2"). */
 export type ResourceKind = "person" | "station";
@@ -80,4 +80,81 @@ export function byLeastBusy<T extends { resource: Resource; bookings: number }>(
       a.resource.position - b.resource.position ||
       a.resource.id.localeCompare(b.resource.id),
   );
+}
+
+export const MAX_RESOURCE_NAME = 40;
+export const MAX_TIME_OFF_DAYS = 366;
+export const MAX_TIME_OFF_NOTE = 80;
+
+export type ResourceField = "name" | "kind";
+
+export class InvalidResourceError extends Error {
+  constructor(readonly fields: Partial<Record<ResourceField, string>>) {
+    super(`Invalid resource: ${Object.keys(fields).join(", ")}`);
+    this.name = "InvalidResourceError";
+  }
+}
+
+export class ResourceNotFoundError extends Error {
+  constructor() {
+    super("Resource not found");
+    this.name = "ResourceNotFoundError";
+  }
+}
+
+/** A business needs at least one active resource to take bookings. */
+export class LastResourceError extends Error {
+  constructor() {
+    super("The last active resource cannot be removed");
+    this.name = "LastResourceError";
+  }
+}
+
+export interface ResourceInput {
+  name: string;
+  kind: string;
+}
+
+/** Checks the name and kind; throws InvalidResourceError with reasons. */
+export function parseResourceInput(input: ResourceInput): {
+  name: string;
+  kind: ResourceKind;
+} {
+  const fields: Partial<Record<ResourceField, string>> = {};
+  const name = input.name.trim().replace(/\s+/g, " ");
+  if (!name) fields.name = "Ponle un nombre";
+  else if (name.length > MAX_RESOURCE_NAME)
+    fields.name = `Como mucho ${MAX_RESOURCE_NAME} caracteres`;
+  const kind =
+    input.kind === "person" || input.kind === "station" ? input.kind : null;
+  if (!kind) fields.kind = "Elige persona o puesto";
+  if (Object.keys(fields).length > 0 || !kind)
+    throw new InvalidResourceError(fields);
+  return { name, kind };
+}
+
+/** Checks a period of days off; throws Error with a reason in Spanish. */
+export function parseTimeOff(
+  input: { startsOn: string; endsOn?: string; note?: string },
+  today: LocalDate,
+): Pick<ResourceTimeOff, "startsOn" | "endsOn" | "note"> {
+  const startsOn = input.startsOn.trim();
+  const endsOn = (input.endsOn ?? "").trim() || startsOn;
+  if (!isLocalDate(startsOn) || !isLocalDate(endsOn))
+    throw new InvalidTimeOffError("Fecha no válida");
+  if (endsOn < startsOn)
+    throw new InvalidTimeOffError("La fecha final va antes de la inicial");
+  if (endsOn < today)
+    throw new InvalidTimeOffError("Esas fechas ya han pasado");
+  if (addDays(startsOn, MAX_TIME_OFF_DAYS - 1) < endsOn)
+    throw new InvalidTimeOffError("Como mucho un año seguido");
+  const note = input.note?.trim().slice(0, MAX_TIME_OFF_NOTE) || null;
+  return { startsOn, endsOn, note };
+}
+
+export class InvalidTimeOffError extends Error {
+  constructor(readonly reason: string) {
+    super(`Invalid time off: ${reason}`);
+    this.name = "InvalidTimeOffError";
+  }
 }

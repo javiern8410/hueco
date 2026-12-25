@@ -11,6 +11,7 @@ import {
   contacts,
   eventTypes,
   isLocalDate,
+  resources,
   zonedParts,
   zonedToUtc,
 } from "@/modules/scheduling";
@@ -54,6 +55,14 @@ export default async function NewBookingPage({
   const chosenDate =
     isLocalDate(asked) && asked >= today && asked <= lastDay ? asked : null;
   const clientId = one(query.cliente) ?? "";
+  // A chair or professional, when the business has more than one.
+  const team = (await resources.list(tenant)).filter((r) => r.active);
+  const doing = team.filter(
+    (r) =>
+      !service || r.services.length === 0 || r.services.includes(service.id),
+  );
+  const chosen = doing.find((r) => r.id === one(query.puesto));
+  const resourceId = team.length > 1 ? chosen?.id : undefined;
 
   const [fixed, all] = await Promise.all([
     clientId
@@ -70,10 +79,14 @@ export default async function NewBookingPage({
 
   // With no day chosen yet, open on the first day that has free times.
   let date = chosenDate ?? today;
-  let slots = service ? await booking().staffSlots(tenant, service, date) : [];
+  const slotsOn = (day: string) =>
+    service
+      ? booking().staffSlots(tenant, service, day, undefined, resourceId)
+      : Promise.resolve([]);
+  let slots = await slotsOn(date);
   for (let i = 1; service && !chosenDate && slots.length === 0 && i < 14; i++) {
     const next = addDays(today, i);
-    const found = await booking().staffSlots(tenant, service, next);
+    const found = await slotsOn(next);
     if (found.length > 0) {
       date = next;
       slots = found;
@@ -82,6 +95,7 @@ export default async function NewBookingPage({
   const noon = zonedToUtc(date, 12 * 60, tz) ?? new Date();
   const changeContact = new URLSearchParams({
     ...(service ? { servicio: service.id } : {}),
+    ...(resourceId ? { puesto: resourceId } : {}),
     fecha: date,
   });
 
@@ -117,6 +131,7 @@ export default async function NewBookingPage({
             min={today}
             max={lastDay}
             hidden={fixed ? { cliente: fixed.id } : {}}
+            extraFields={team.length > 1 ? 2 : 1}
           >
             <label className="block">
               <span className="label">Servicio</span>
@@ -132,11 +147,29 @@ export default async function NewBookingPage({
                 ))}
               </select>
             </label>
+            {team.length > 1 ? (
+              <label className="block">
+                <span className="label">Puesto</span>
+                <select
+                  name="puesto"
+                  defaultValue={resourceId ?? ""}
+                  className="input"
+                >
+                  <option value="">El que esté libre</option>
+                  {doing.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </DayPicker>
           <NewBookingForm
             // A new day or service starts a clean form.
-            key={`${service.id}-${date}`}
+            key={`${service.id}-${date}-${resourceId ?? ""}`}
             eventTypeId={service.id}
+            resourceId={resourceId}
             dayLabel={`${service.title} · ${formatLongDate(noon, tz)}`}
             slots={slots.map((s) => ({
               value: s.toISOString(),

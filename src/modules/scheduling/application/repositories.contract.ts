@@ -561,6 +561,72 @@ export function schedulingRepositoriesContract(
       expect(await repos.resources.listServiceLinks(tenantA)).toEqual([]);
     });
 
+    it("deletes only unused resources and counts their bookings per tenant", async () => {
+      const repos = await setup();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
+      const typeA = eventType(tenantA);
+      await repos.eventTypes.save(typeA);
+      const lucia = resource(tenantA);
+      const spare = resource(tenantA, { name: "Sillón 3" });
+      await repos.resources.create(lucia);
+      await repos.resources.create(spare);
+      await repos.resources.saveSchedule(tenantA, spare.id, [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+      ]);
+      await repos.resources.setServices(tenantA, spare.id, [typeA.id]);
+      await repos.bookings.create(
+        booking(
+          tenantA,
+          typeA.id,
+          null,
+          "2027-01-04T09:00:00Z",
+          "2027-01-04T09:30:00Z",
+          {
+            resourceId: lucia.id,
+          },
+        ),
+      );
+      await repos.bookings.create(
+        booking(
+          tenantA,
+          typeA.id,
+          null,
+          "2026-11-04T09:00:00Z",
+          "2026-11-04T09:30:00Z",
+          {
+            resourceId: lucia.id,
+          },
+        ),
+      );
+      const now = at("2026-12-20T10:00:00Z");
+      expect(
+        await repos.bookings.countPendingByResource(tenantA, lucia.id, now),
+      ).toBe(1);
+      expect(
+        await repos.bookings.countPendingByResource(tenantB, lucia.id, now),
+      ).toBe(0);
+      expect(await repos.bookings.resourcesInUse(tenantA)).toEqual([lucia.id]);
+      expect(await repos.bookings.resourcesInUse(tenantB)).toEqual([]);
+
+      // Used: stays. Another tenant: no. Unused: gone, with its hours and links.
+      expect(await repos.resources.delete(tenantA, lucia.id)).toBe(false);
+      expect(await repos.resources.delete(tenantB, spare.id)).toBe(false);
+      expect(await repos.resources.delete(tenantA, spare.id)).toBe(true);
+      expect((await repos.resources.list(tenantA)).map((r) => r.id)).toEqual([
+        tenantA,
+        lucia.id,
+      ]);
+      expect(await repos.resources.listSchedules(tenantA)).toEqual([]);
+      expect(await repos.resources.listServiceLinks(tenantA)).toEqual([]);
+    });
+
     it("lists busy time, scopes and finds bookings by tenant", async () => {
       const repos = await setup();
       const tenant = await tenantIn(repos);

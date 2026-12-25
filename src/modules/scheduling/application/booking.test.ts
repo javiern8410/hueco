@@ -1002,6 +1002,88 @@ describe("a salon with several chairs", () => {
   });
 });
 
+describe("the team chooses or changes the chair", () => {
+  it("books a chosen chair and moves a booking to a free one", async () => {
+    const ctx = setup();
+    await ctx.repos.resources.create({
+      ...firstResource(tenant.id, now),
+      id: "lucia",
+      name: "Lucía",
+      position: 1,
+    });
+    const type = await ctx.eventTypes.create(tenant.id, {
+      title: "Corte",
+      slug: "corte",
+      description: "",
+      price: "15 €",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 0,
+      maxDaysAhead: 60,
+      slotIntervalMinutes: "",
+      active: true,
+    });
+    const nine = "2027-01-04T08:00:00.000Z";
+    const staff = (start: string, resourceId?: string) => ({
+      eventTypeId: type.id,
+      start,
+      resourceId,
+      contact: { name: "Carla", email: "", phone: "600 000 000" },
+      notifyAttendee: false,
+    });
+
+    // Lucía at 9:00, chosen by the team even though Puesto 1 is first.
+    const first = await ctx.booking.bookByStaff(tenant, staff(nine, "lucia"));
+    expect(first.resourceId).toBe("lucia");
+    // Her 9:00 is gone; the business still has it (Puesto 1).
+    const hers = await ctx.booking.staffSlots(
+      tenant,
+      type,
+      "2027-01-04",
+      undefined,
+      "lucia",
+    );
+    expect(hers.map((d) => d.toISOString())).not.toContain(nine);
+    const any = await ctx.booking.staffSlots(tenant, type, "2027-01-04");
+    expect(any.map((d) => d.toISOString())).toContain(nine);
+    await expect(
+      ctx.booking.bookByStaff(tenant, staff(nine, "lucia")),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+
+    // Move it to Puesto 1, the only other one free at 9:00.
+    expect(
+      (await ctx.booking.resourcesFor(tenant, first.id)).map((r) => r.id),
+    ).toEqual([tenant.id]);
+    const moved = await ctx.booking.changeResource(tenant, first.id, tenant.id);
+    expect(moved.resourceId).toBe(tenant.id);
+    expect(
+      (
+        await ctx.repos.activity.listByContact(
+          tenant.id,
+          moved.contactId ?? "",
+          50,
+        )
+      )
+        .map((a) => a.detail)
+        .find((d) => d?.includes(" a Puesto 1")),
+    ).toContain("de Lucía a Puesto 1");
+    // Now both are taken at 9:00: nowhere to move another booking.
+    const second = await ctx.booking.bookByStaff(tenant, staff(nine));
+    expect(second.resourceId).toBe("lucia");
+    expect(await ctx.booking.resourcesFor(tenant, second.id)).toEqual([]);
+    await expect(
+      ctx.booking.changeResource(tenant, second.id, tenant.id),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+    // Another business's booking is not found.
+    await expect(
+      ctx.booking.changeResource({ ...tenant, id: "t2" }, second.id, tenant.id),
+    ).rejects.toBeInstanceOf(BookingNotFoundError);
+  });
+});
+
 describe("a business with one chair", () => {
   it("creates its first resource on first use, once", async () => {
     const ctx = setup();

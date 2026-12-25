@@ -26,7 +26,7 @@ import {
 } from "../domain/contact";
 import type { ScheduleWithExceptions } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
-import { byLeastBusy, firstResource, type Resource } from "../domain/resource";
+import { byLeastBusy, type Resource } from "../domain/resource";
 import {
   type BusyInterval,
   computeSlots,
@@ -59,6 +59,7 @@ import type {
   TenantContext,
   TokenGenerator,
 } from "./ports";
+import { ensureResources } from "./resources";
 
 /** A resource that does the service, with its own opening hours. */
 interface Seat {
@@ -97,6 +98,8 @@ export interface StaffBookingInput {
   eventTypeId: string;
   /** ISO instant, one of staffSlots(). */
   start: string;
+  /** A resource of the tenant; empty: whichever is free. */
+  resourceId?: string;
   /** An existing client. When empty, `contact` describes a new one. */
   contactId?: string;
   contact?: { name: string; email: string; phone: string };
@@ -186,17 +189,8 @@ export function makeBooking(deps: BookingDeps) {
     return eventType;
   }
 
-  /**
-   * The tenant's resources. A business that has none yet (just created) gets
-   * its first one here: same id as the business, so two at once leave one.
-   */
-  async function resourcesOf(tenant: TenantContext): Promise<Resource[]> {
-    const list = await deps.resources.list(tenant.id);
-    if (list.length > 0) return list;
-    const first = firstResource(tenant.id, clock.now());
-    await deps.resources.create(first);
-    return deps.resources.list(tenant.id);
-  }
+  const resourcesOf = (tenant: TenantContext) =>
+    ensureResources(deps.resources, tenant.id, clock.now());
 
   /**
    * The active resources that do the service, each with its hours: the
@@ -205,6 +199,7 @@ export function makeBooking(deps: BookingDeps) {
   async function seatsFor(
     tenant: TenantContext,
     eventType: EventType,
+    only?: string,
   ): Promise<Seat[]> {
     const yesterday = addDays(
       zonedParts(clock.now(), tenant.timeZone).date,
@@ -224,7 +219,12 @@ export function makeBooking(deps: BookingDeps) {
       );
     };
     return list
-      .filter((resource) => resource.active && does(resource))
+      .filter(
+        (resource) =>
+          resource.active &&
+          does(resource) &&
+          (only === undefined || resource.id === only),
+      )
       .map((resource) => ({
         resource,
         schedule: {
@@ -266,9 +266,10 @@ export function makeBooking(deps: BookingDeps) {
     from: Date,
     to: Date,
     exceptId?: string,
+    only?: string,
   ): Promise<Date[]> {
     const [seats, busy] = await Promise.all([
-      seatsFor(tenant, eventType),
+      seatsFor(tenant, eventType, only),
       busyFor(tenant, eventType, from, to, exceptId),
     ]);
     const now = clock.now();
@@ -295,13 +296,13 @@ export function makeBooking(deps: BookingDeps) {
     eventType: EventType,
     rules: SlotRules,
     start: Date,
-    options: { exceptId?: string; prefer?: string } = {},
+    options: { exceptId?: string; prefer?: string; only?: string } = {},
   ): Promise<Resource[]> {
     const day = zonedParts(start, tenant.timeZone).date;
     const from = zonedToUtc(day, 0, tenant.timeZone) ?? start;
     const to = zonedToUtc(addDays(day, 1), 0, tenant.timeZone) ?? start;
     const [seats, busy] = await Promise.all([
-      seatsFor(tenant, eventType),
+      seatsFor(tenant, eventType, options.only),
       busyFor(tenant, eventType, from, to, options.exceptId),
     ]);
     const now = clock.now();
@@ -477,6 +478,7 @@ export function makeBooking(deps: BookingDeps) {
       eventType: EventType,
       date: LocalDate,
       exceptBookingId?: string,
+      resourceId?: string,
     ): Promise<Date[]> {
       const from = zonedToUtc(date, 0, tenant.timeZone);
       const to = zonedToUtc(addDays(date, 1), 0, tenant.timeZone);
@@ -488,6 +490,7 @@ export function makeBooking(deps: BookingDeps) {
         from,
         to,
         exceptBookingId,
+        resourceId,
       );
     },
 
@@ -530,6 +533,7 @@ export function makeBooking(deps: BookingDeps) {
         eventType,
         staffRules(tenant, eventType),
         start,
+        { only: input.resourceId || undefined },
       );
       if (candidates.length === 0) throw new SlotUnavailableError();
 
@@ -667,6 +671,60 @@ export function makeBooking(deps: BookingDeps) {
           },
           { attendee: notifyAttendee, business: true },
         ),
+      );
+      return moved;
+    },
+
+    /**
+     * The resources an upcoming booking could move to at its same time: active,
+     * doing its service and free then. Its own resource is not included.
+     */
+    async resourcesFor(tenant: TenantContext, id: string): Promise<Resource[]> {
+      const booking = await bookingInTenant(tenant, id);
+      if (booking.status !== "confirmed" || booking.startsAt <= clock.now())
+        return [];
+      const eventType = await eventTypeOf(tenant, booking);
+      const free = await freeAt(
+        tenant,
+        eventType,
+        staffRules(tenant, eventType),
+        booking.startsAt,
+        { exceptId: id },
+      );
+      return free
+        .filter((r) => r.id !== booking.resourceId)
+        .sort((a, b) => a.position - b.position);
+    },
+
+    /** Same time, another resource free then. The client is not emailed. */
+    async changeResource(
+      tenant: TenantContext,
+      id: string,
+      resourceId: string,
+    ): Promise<Booking> {
+      const booking = await bookingInTenant(tenant, id);
+      if (booking.status !== "confirmed" || booking.startsAt <= clock.now())
+        throw new BookingStateError("not_confirmed");
+      if (booking.resourceId === resourceId) return booking;
+      const eventType = await eventTypeOf(tenant, booking);
+      const [target] = await freeAt(
+        tenant,
+        eventType,
+        staffRules(tenant, eventType),
+        booking.startsAt,
+        { exceptId: id, only: resourceId },
+      );
+      if (!target) throw new SlotUnavailableError();
+      const all = await resourcesOf(tenant);
+      const from =
+        all.find((r) => r.id === booking.resourceId)?.name ?? "otro puesto";
+      const moved = { ...booking, resourceId: target.id };
+      await bookings.update(moved);
+      await log(
+        tenant,
+        moved,
+        "booking_resource_changed",
+        `${describe(tenant, eventType.title, booking.startsAt)} · de ${from} a ${target.name}`,
       );
       return moved;
     },

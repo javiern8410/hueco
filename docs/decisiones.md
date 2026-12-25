@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-26
 
+### Equipo y puestos en el panel (entrega 2)
+
+- **Decisión:** sección propia en el menú, "Equipo y puestos", con el color melocotón (el único acento que no tenía apartado; ahora significa también equipo). La barra de móvil pasa a seis pestañas ("Equipo"), revisada a 375 px. Solo propietarios y administradores cambian puestos, como el horario; el resto del equipo los ve. Dar de baja un puesto con citas lo desactiva (sus citas siguen y se pueden cambiar de puesto); uno sin citas se elimina. El último puesto activo no se puede dar de baja. Los servicios de cada puesto se marcan en la ficha del puesto; con todos marcados se guarda "todos", para que haga también los servicios nuevos. Cambiar de puesto no avisa al cliente: la hora y el lugar no cambian y aún no se le dice con quién es. Las altas, bajas y cambios de puestos van al registro del negocio con su nombre.
+- **Motivo:** el plan aprobado (`docs/recursos.md`). Con un solo puesto el panel no enseña nada nuevo salvo la sección.
+- **Descartado:** casillas de puestos también en la ficha del servicio (dos sitios para lo mismo, y con "todos" por defecto el cambio desde el servicio es confuso; se revisa si lo piden); meter los puestos dentro de "Horario" (mezcla el horario del negocio con el de cada persona); borrar puestos con citas (se perdería con quién fue cada una).
+- **Quién:** desarrollo y diseño, dentro del plan aprobado por Javier.
+
 ### Agenda por puesto: cómo se guarda y cómo se elige el puesto (entrega 1)
 
 - **Decisión:** cada cita lleva `resource_id` y la garantía de no solapar pasa del negocio al puesto (`bookings_no_overlap_per_resource`, migración 0013). Las tablas de puestos llevan `tenant_id` y claves foráneas que comprueban el negocio (`(tenant_id, resource_id)`), así que la base de datos no deja usar un puesto de otro negocio. El primer puesto de cada negocio tiene el mismo id que el negocio: la migración lo crea para los que ya existen y la app lo crea al primer uso para los nuevos; si dos peticiones lo crean a la vez, queda uno. "Me da igual" junta los huecos de todos los puestos activos que hacen el servicio; al reservar se prueba primero el que tiene menos citas ese día (empate: el orden de la lista) y, si otro cliente lo coge en ese instante, el siguiente. Al cambiar la hora se mantiene el puesto si está libre. Un puesto sin servicios marcados los hace todos, también los nuevos. El horario propio de un puesto solo recorta el del negocio, y sus días libres son días enteros.

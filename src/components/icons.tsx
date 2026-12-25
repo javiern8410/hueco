@@ -105,3 +105,10 @@ export const MoonIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
   </Icon>
 );
+export const SeatIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}>
+    <path d="M7 12V6a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v6" />
+    <path d="M5 12h14l-1 4H6z" />
+    <path d="M12 16v4M8 21h8" />
+  </Icon>
+);

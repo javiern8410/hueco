@@ -7,6 +7,7 @@ import { makeBooking } from "./application/booking";
 import { makeConsent } from "./application/consent";
 import { makeContacts } from "./application/contacts";
 import { makeEventTypes } from "./application/event-types";
+import { makeResources } from "./application/resources";
 import {
   drizzleActivityRepository,
   drizzleBlockedDataRepository,
@@ -51,6 +52,15 @@ export const eventTypes = makeEventTypes({
 export const availability = makeAvailability({
   schedules: drizzleScheduleRepository,
   bookings: drizzleBookingRepository,
+  clock,
+  ids,
+});
+
+/** Chairs, tables and professionals, each with its own agenda. */
+export const resources = makeResources({
+  resources: drizzleResourceRepository,
+  bookings: drizzleBookingRepository,
+  businessActivity: drizzleBusinessActivityRepository,
   clock,
   ids,
 });
@@ -128,6 +138,7 @@ export type {
   BookingScope,
   TenantContext,
 } from "./application/ports";
+export type { ResourceView } from "./application/resources";
 export {
   ACTIVITY_LABELS,
   type ActivityAction,
@@ -197,6 +208,17 @@ export {
   type LocationType,
 } from "./domain/event-type";
 export { buildIcs } from "./domain/ics";
+export {
+  InvalidResourceError,
+  InvalidTimeOffError,
+  LastResourceError,
+  MAX_RESOURCE_NAME,
+  MAX_TIME_OFF_NOTE,
+  type Resource,
+  type ResourceField,
+  type ResourceKind,
+  ResourceNotFoundError,
+} from "./domain/resource";
 export { groupSlotsByDate } from "./domain/slots";
 export {
   addDays,

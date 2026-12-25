@@ -21,6 +21,7 @@ const initial: StaffBookingFormState = { status: "idle" };
 /** Step 2: the time, who it is for, a note and whether to email them. */
 export function NewBookingForm({
   eventTypeId,
+  resourceId = "",
   dayLabel,
   slots,
   fixedContact,
@@ -28,6 +29,8 @@ export function NewBookingForm({
   changeContactHref,
 }: {
   eventTypeId: string;
+  /** A chosen chair or professional; empty: whichever is free. */
+  resourceId?: string;
   dayLabel: string;
   slots: SlotOption[];
   /** Coming from a client's card: the booking is for them. */
@@ -48,6 +51,7 @@ export function NewBookingForm({
   return (
     <form action={action} className="space-y-6" noValidate>
       <input type="hidden" name="eventTypeId" value={eventTypeId} />
+      <input type="hidden" name="resourceId" value={resourceId} />
       <FormMessage status={state.status} message={state.message} />
 
       <fieldset className="card space-y-3 p-5">

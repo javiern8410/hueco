@@ -145,6 +145,18 @@ export function createInMemoryRepositories() {
       if (ownResource(resource.tenantId, resource.id))
         resourceRows.set(resource.id, resource);
     },
+    delete: async (tenantId, id) => {
+      if (!ownResource(tenantId, id)) return false;
+      if ([...bookingRows.values()].some((b) => b.resourceId === id))
+        return false;
+      resourceRows.delete(id);
+      resourceScheduleRows.delete(id);
+      for (let i = timeOffRows.length - 1; i >= 0; i--)
+        if (timeOffRows[i].resourceId === id) timeOffRows.splice(i, 1);
+      for (let i = serviceLinkRows.length - 1; i >= 0; i--)
+        if (serviceLinkRows[i].resourceId === id) serviceLinkRows.splice(i, 1);
+      return true;
+    },
     listSchedules: async (tenantId) =>
       [...resourceScheduleRows.entries()]
         .filter(([, row]) => row.tenantId === tenantId)
@@ -271,6 +283,21 @@ export function createInMemoryRepositories() {
       if (bookingRows.get(id)?.tenantId === tenantId)
         reminded.set(id, startsAt.getTime());
     },
+    resourcesInUse: async (tenantId) => [
+      ...new Set(
+        [...bookingRows.values()]
+          .filter((b) => b.tenantId === tenantId)
+          .map((b) => b.resourceId),
+      ),
+    ],
+    countPendingByResource: async (tenantId, resourceId, now) =>
+      [...bookingRows.values()].filter(
+        (b) =>
+          b.tenantId === tenantId &&
+          b.resourceId === resourceId &&
+          b.status === "confirmed" &&
+          b.endsAt > now,
+      ).length,
     countPending: async (tenantId, eventTypeId, now) =>
       [...bookingRows.values()].filter(
         (b) =>

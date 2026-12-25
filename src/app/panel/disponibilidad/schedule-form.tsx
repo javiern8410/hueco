@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { XIcon } from "@/components/icons";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -15,14 +15,30 @@ export type DayValue = { weekday: number; label: string; ranges: Range[] };
 
 const initial: ScheduleState = { status: "idle" };
 
+/**
+ * The week's opening ranges. Also used for a resource's own hours, with its
+ * own action, no time zone choice and the resource id in `hidden`.
+ */
 export function ScheduleForm({
   timeZone: initialZone,
   days: initialDays,
+  action: save = saveScheduleAction,
+  showTimeZone = true,
+  hidden = {},
+  submitLabel = "Guardar horario",
+  closedLabel = "Cerrado",
 }: {
   timeZone: string;
   days: DayValue[];
+  action?: (state: ScheduleState, formData: FormData) => Promise<ScheduleState>;
+  showTimeZone?: boolean;
+  hidden?: Record<string, string>;
+  submitLabel?: string;
+  /** What an unticked day says: "Cerrado", or "No trabaja" for a person. */
+  closedLabel?: string;
 }) {
-  const [state, action] = useActionState(saveScheduleAction, initial);
+  const [state, action] = useActionState(save, initial);
+  const zoneId = `timeZone-${useId().replace(/:/g, "")}`;
   const [timeZone, setTimeZone] = useState(initialZone);
   const [days, setDays] = useState(() =>
     initialDays.map((d) => ({ ...d, ranges: d.ranges.map(keyed) })),
@@ -46,13 +62,16 @@ export function ScheduleForm({
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" name="schedule" value={payload} />
+      {Object.entries(hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <FormMessage status={state.status} message={state.message} />
-      <div className="card max-w-sm p-5">
-        <label htmlFor="timeZone" className="label">
+      <div className={showTimeZone ? "card max-w-sm p-5" : "hidden"}>
+        <label htmlFor={zoneId} className="label">
           Zona horaria del negocio
         </label>
         <select
-          id="timeZone"
+          id={zoneId}
           className="input"
           value={timeZone}
           onChange={(e) => setTimeZone(e.currentTarget.value)}
@@ -142,7 +161,7 @@ export function ScheduleForm({
                     </div>
                   ))
                 ) : (
-                  <p className="text-ink-soft lg:pt-2.5">Cerrado</p>
+                  <p className="text-ink-soft lg:pt-2.5">{closedLabel}</p>
                 )}
                 {open ? (
                   <button
@@ -167,7 +186,7 @@ export function ScheduleForm({
           );
         })}
       </ul>
-      <SubmitButton>Guardar horario</SubmitButton>
+      <SubmitButton>{submitLabel}</SubmitButton>
     </form>
   );
 }

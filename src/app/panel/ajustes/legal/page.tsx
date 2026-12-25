@@ -128,8 +128,9 @@ export default async function LegalSettingsPage() {
                 Registro del negocio
               </h2>
               <p className="mt-2 text-sm text-ink-soft">
-                Quién elimina fichas o descarga datos de todos tus clientes. Se
-                guarda 3 años, sin datos de los clientes.
+                Quién elimina fichas, descarga datos de todos tus clientes o
+                cambia el equipo y los puestos. Se guarda 3 años, sin datos de
+                los clientes.
               </p>
               {log.length === 0 ? (
                 <p className="mt-2 text-sm text-ink-soft">

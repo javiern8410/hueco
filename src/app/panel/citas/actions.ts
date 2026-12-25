@@ -44,6 +44,7 @@ export async function createBookingAction(
     const created = await booking().bookByStaff(tenant, {
       eventTypeId: values.eventTypeId ?? "",
       start: values.start ?? "",
+      resourceId: values.resourceId || undefined,
       contactId: values.contactId || undefined,
       contact: {
         name: values.name ?? "",
@@ -109,6 +110,34 @@ export async function rescheduleAction(
   }
   refresh(id, contactId);
   redirect(`/panel/citas/${id}?cambiada=1`);
+}
+
+/** Same time, another chair or professional free then. */
+export async function changeResourceAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const tenant = await context();
+  const id = String(formData.get("id") ?? "");
+  const resourceId = String(formData.get("resourceId") ?? "");
+  try {
+    const moved = await booking().changeResource(tenant, id, resourceId);
+    refresh(id, moved.contactId);
+  } catch (error) {
+    if (error instanceof SlotUnavailableError)
+      return {
+        status: "error",
+        message: "Ese puesto acaba de ocuparse a esa hora. Elige otro.",
+      };
+    if (error instanceof BookingStateError)
+      return {
+        status: "error",
+        message: "Esta cita ya no se puede cambiar: ha empezado o se canceló.",
+      };
+    if (error instanceof BookingNotFoundError) redirect("/panel");
+    throw error;
+  }
+  return { status: "ok", message: "Puesto cambiado." };
 }
 
 /** "No vino" and its undo. */

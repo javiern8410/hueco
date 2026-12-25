@@ -23,7 +23,8 @@ export type ActivityAction =
   | "booking_cancelled"
   | "booking_no_show"
   | "booking_attended"
-  | "booking_note";
+  | "booking_note"
+  | "booking_resource_changed";
 
 export interface ActivityEntry {
   readonly id: string;
@@ -70,4 +71,5 @@ export const ACTIVITY_LABELS: Record<ActivityAction, string> = {
   booking_no_show: "Marcada como «No vino»",
   booking_attended: "Deshecho «No vino»",
   booking_note: "Nota interna de cita",
+  booking_resource_changed: "Cita cambiada de puesto",
 };

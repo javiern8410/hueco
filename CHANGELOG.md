@@ -9,6 +9,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Equipo y puestos** en el panel: añade a las personas o sillones del negocio, cámbiales el nombre y el orden, y dalos de baja (si nunca tuvieron citas, se eliminan). Cada uno puede tener su propio horario dentro del del negocio, sus días libres y los servicios que hace. Las citas que ya hubiera no se cancelan: el panel avisa de cuántas quedan.
+- **Varios puestos en las citas del panel:** la ficha de cada cita dice con quién es y permite cambiarla a otro puesto libre a esa hora (sin correo al cliente). Al crear una cita se elige el puesto o "el que esté libre". Con un solo puesto no cambia nada.
 - **Base para salones con varios puestos** (sillones, mesas o profesionales): cada cita queda asignada a un puesto y dos citas solo chocan si son del mismo puesto. La reserva elige el puesto libre con menos citas ese día y, al cambiar la hora, mantiene el mismo si puede. De momento cada negocio tiene un único "Puesto 1" y todo funciona igual que antes; las pantallas para crear más llegan en la siguiente entrega.
 
 - **Modo oscuro** en toda la app (landing, acceso, panel y páginas de reserva de cada negocio). Sigue el modo del dispositivo hasta que tocas el interruptor "Modo oscuro", y entonces recuerda tu elección en ese navegador. Los correos siguen en claro.

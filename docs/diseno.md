@@ -66,9 +66,11 @@ Es fijo en toda la app; el mismo icono lleva siempre el mismo color, en la landi
 | mint  | Horario, disponibilidad, "en directo", confirmado | Menú "Horario", punto que late, marcas de ✓, cifra "Próximos 7 días" |
 | grape | Clientes                                          | Menú "Clientes", cifra "Clientes"                                    |
 | rose  | Marca y personalización                           | Menú "Marca y ajustes"                                               |
-| peach | Datos, privacidad, énfasis                        | Tarjeta "Datos en Europa", subrayados                                |
+| peach | Equipo y puestos; datos, privacidad, énfasis      | Menú "Equipo y puestos", tarjeta "Datos en Europa", subrayados       |
 
 Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo en la escena) alternan los colores en el orden mint, rose, grape, sun, brand, peach, sin repetir dos seguidos.
+
+**Cada puesto o profesional** lleva el color de su lugar en la lista de "Equipo y puestos", en ese mismo orden (`resourceTone()` en `src/lib/resource-tone.ts`): una casilla `size-10 rounded-xl` con sus iniciales, acento 100 de fondo y 700 de texto (peach, 800). Así cada uno conserva su color en todas las pantallas (la agenda por columnas lo usará).
 
 ### 3.4 Superficies y proporción
 
@@ -160,7 +162,7 @@ El recurso más repetido: un cuadrado redondeado `bg-X-100 text-X-700` con un ic
 Se diseña primero para móvil (375 px) y se comprueba a 375, 768 y 1280 px. Puntos de corte de Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 
 - **Nada se sale de la pantalla.** Sin scroll horizontal en ninguna página. Los hijos de rejillas y filas flexibles con texto largo llevan `min-w-0`; las direcciones y correos, `truncate` o `break-words`.
-- **Panel en móvil y tablet (< `lg`):** arriba, logo y la inicial del negocio, que abre la cuenta (página de reservas y cerrar sesión). Abajo, barra de pestañas fija con los cinco apartados (icono y nombre corto; el activo con su casilla de color). El contenido deja sitio con `pb-28`. Desde `lg`, menú lateral (en tablet dejaba al contenido unos 470 px).
+- **Panel en móvil y tablet (< `lg`):** arriba, logo y la inicial del negocio, que abre la cuenta (página de reservas y cerrar sesión). Abajo, barra de pestañas fija con los seis apartados (icono y nombre corto; el activo con su casilla de color). El contenido deja sitio con `pb-28`. Desde `lg`, menú lateral (en tablet dejaba al contenido unos 470 px).
 - **Filas de datos** (citas, tramos de horario): en móvil se apilan. La hora y la acción van arriba, el detalle debajo a todo el ancho. Desde `sm` (o `lg` si comparten espacio con el menú lateral), en una fila.
 - **Tablas:** solo desde `md`. En móvil, la misma información como lista de tarjetas enlazadas (ver Clientes).
 - **Cifras del panel:** tres columnas también en móvil, con el icono encima del número; en fila desde `xl`.

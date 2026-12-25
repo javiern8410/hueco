@@ -51,6 +51,8 @@ export interface ResourceRepository {
   create(resource: Resource): Promise<void>;
   /** Saves name, kind, position and active. */
   update(resource: Resource): Promise<void>;
+  /** Deletes it only if no booking ever used it. True when deleted. */
+  delete(tenantId: string, id: string): Promise<boolean>;
   /** Resources with hours of their own (the rest follow the business's). */
   listSchedules(
     tenantId: string,
@@ -128,6 +130,14 @@ export interface BookingRepository {
   listToRemind(tenantId: string, from: Date, to: Date): Promise<Booking[]>;
   /** Records that the reminder for `startsAt` went out. */
   markReminded(tenantId: string, id: string, startsAt: Date): Promise<void>;
+  /** Resources of the tenant that have any booking, in any state. */
+  resourcesInUse(tenantId: string): Promise<string[]>;
+  /** Confirmed bookings of a resource that have not ended yet. */
+  countPendingByResource(
+    tenantId: string,
+    resourceId: string,
+    now: Date,
+  ): Promise<number>;
   /** Confirmed bookings of a service that have not ended yet. */
   countPending(
     tenantId: string,
