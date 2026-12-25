@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-25
 
+### Los puestos marcan el plan de precio
+
+- **Decisión:** los planes de pago de Hueco se separan por número de puestos (sillones o profesionales con agenda propia). El precio es plano por negocio, en euros y sin comisiones por reserva.
+- **Motivo:** es la medida que crece con el negocio y que el cliente entiende; encaja con el plan de varios puestos (`docs/recursos.md`).
+- **Pendiente:** precios concretos, en la propuesta del analista de mercado (`cubecompany/docs/productos/hueco/precios.md`).
+- **Quién:** Javier, 2026-12-25.
+
 ### Una cita, un servicio
 
 - **Decisión:** una cita es siempre de un solo servicio y la atiende un solo puesto o profesional. Las combinaciones (corte y barba) las crea el negocio como un servicio propio, con su duración y su precio. Para salones con varios sillones se prepara una agenda por puesto (`docs/recursos.md`).

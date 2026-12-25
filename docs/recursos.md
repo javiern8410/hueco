@@ -46,17 +46,45 @@ Lo que sí hace falta es que el salón tenga **varios puestos en paralelo**: 3 s
 ### Lo que hay que cuidar
 
 - **Datos personales de los empleados:** el nombre de cada profesional en la página pública es un dato personal del que el negocio es responsable. Hueco solo muestra el nombre que el negocio escriba, sin foto ni apellidos obligatorios. Hay que actualizar `docs/privacidad.md` y el contrato de encargado, con revisión del agente `legal`.
-- **Permisos:** un miembro del equipo ve por defecto solo su agenda. Propietarios y administradores lo ven todo.
+- **Permisos:** un miembro del equipo verá por defecto solo su agenda, y propietarios y administradores lo verán todo. Depende de poder invitar al equipo, que aún no existe (fase 2 del plan). Hasta entonces, quien entra al panel gestiona todos los puestos.
 - **Diseño:** el color de cada recurso sale de la tabla de colores de `docs/diseno.md` (en orden). Así no se crean colores nuevos y funciona también en modo oscuro.
-- **Precio:** el número de puestos es la forma natural de separar planes (por ejemplo, 1 puesto en el básico y varios en el siguiente). Lo decide Javier con el agente `analista-mercado`. No tengo datos comprobados de precios por puesto de la competencia en España.
+- **Precio:** el número de puestos separa los planes (decisión de Javier, 2026-12-25). Los precios concretos los propone `analista-mercado` en `cubecompany/docs/productos/hueco/precios.md`. Hasta que haya cobro (fase 3), no se limita el número de puestos.
 
-### Esfuerzo
+### Plan de ejecución
 
-Unos **8 a 10 días de trabajo**. Es una estimación interna sin medir, comparable a la del CRM. Se puede entregar en tres partes que se suben por separado:
+Unos **8 a 10 días de trabajo**, una estimación interna sin medir. Son tres entregas. Cada una deja la app funcionando, pasa todas las comprobaciones (lint, tipos, tests unitarios y de integración, build y pruebas de punta a punta) y se sube a GitHub solo con el sí de Javier. Nada se publica en producción.
 
-1. Datos, migración y motor por recurso, sin cambios visibles (2-3 días).
-2. Pantalla de equipo y puestos, y asignación al reservar (3-4 días).
-3. "¿Con quién?" en la página pública, vista de día por columnas y correos (3 días).
+**Entrega 1 · Base de datos y motor por puesto (2-3 días). El negocio no nota nada.**
+
+1. Esquema: tablas `resources` (con `tenant_id`), `resource_schedules` y `event_type_resources`, y la columna `bookings.resource_id`. Migración generada y revisada.
+2. Migración de datos: un puesto por negocio, con el horario y los días cerrados actuales; todas las citas, a ese puesto. Después, `resource_id` pasa a ser obligatorio.
+3. Cambiar la restricción `bookings_no_overlap` de negocio a puesto, en una migración `--custom` como la `0001`.
+4. Dominio: tipo `Resource` y horario efectivo de un puesto (el suyo, recortado al del negocio y sin sus días libres). Tests puros, con cambio de hora.
+5. Repositorios: `ResourceRepository` en Drizzle y en memoria. Contrato con el caso de aislamiento entre negocios.
+6. Disponibilidad: huecos por puesto y unión para "me da igual". La reserva elige el puesto libre con menos citas ese día y, si choca, prueba con el siguiente. Lo mismo al cambiar la hora y al crear citas desde el panel.
+7. Tests: dos reservas a la vez en el último puesto libre, un puesto de vacaciones, y que un negocio de un puesto da los mismos huecos que hoy.
+8. Documentación: `arquitectura.md`, `decisiones.md` y `CHANGELOG.md`. **Punto de control con Javier: subir la entrega 1.**
+
+**Entrega 2 · Equipo y puestos en el panel (3-4 días).**
+
+1. Nueva sección "Equipo y puestos" en el menú, con un color de la tabla de `diseno.md`: lista, alta, cambio de nombre, orden y baja. Un puesto con citas futuras no se borra; se desactiva, con aviso.
+2. Horario propio y días libres por puesto, con los mismos componentes que "Horario".
+3. Qué servicios hace cada puesto: casillas en la ficha del puesto y en la del servicio.
+4. Ficha de la cita: con qué puesto es y "Cambiar de puesto" (solo a uno libre a esa hora).
+5. Crear cita desde el panel: elegir puesto o "el que esté libre".
+6. Registro de actividad: alta, baja y cambios de puesto en el registro del negocio.
+7. Prueba de punta a punta: un salón con 2 puestos recibe dos reservas a la misma hora, y una tercera ya no cabe. Revisión a 375, 768 y 1280 px en claro y oscuro. **Punto de control con Javier.**
+
+**Entrega 3 · Página de reservas, agenda por columnas y correos (3 días).**
+
+1. Página de reservas: "¿Con quién?", con "Me da igual" marcado por defecto, solo si el negocio tiene más de un puesto. Ajuste "Dejar elegir profesional", activado por defecto.
+2. Panel › Citas: vista de día con una columna por puesto (en móvil, un puesto cada vez) y filtro por puesto en la lista.
+3. Correos y archivo de calendario: "Con Lucía" en la confirmación, el cambio y el recordatorio, si el negocio deja elegir.
+4. Privacidad: los nombres de los profesionales son datos del negocio. Actualizar `docs/privacidad.md`, la página de privacidad de cada negocio y el contrato de encargado (borrador), con revisión del agente `legal`.
+5. Demo: la peluquería canina pasa a tener 2 puestos (`pnpm db:seed:grooming`).
+6. Manual de marca y `diseno.md`: el color por puesto y la agenda por columnas. **Punto de control con Javier: subir.**
+
+**Después, aparte:** invitar al equipo (cada profesional con su acceso y viendo su agenda) y el límite de puestos por plan cuando haya cobro.
 
 ## 4. Fuera de alcance
 
@@ -80,4 +108,4 @@ Con eso confirmamos el diseño antes de construirlo.
 ## Decisiones que necesito de Javier
 
 1. Si empezamos ahora con los varios puestos.
-2. Si el número de puestos marca el plan de precio (lo concretaría `analista-mercado`).
+2. ~~Si el número de puestos marca el plan de precio~~: sí (Javier, 2026-12-25). Precios en `cubecompany/docs/productos/hueco/precios.md`.
