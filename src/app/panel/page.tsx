@@ -25,6 +25,7 @@ import {
 import { cancelBookingAction } from "./actions";
 import { type DayColumn, DayView } from "./day-view";
 import { PageHeader } from "./page-header";
+import { ResourceFilter } from "./resource-filter";
 
 export const metadata: Metadata = { title: "Citas" };
 
@@ -210,43 +211,17 @@ export default async function BookingsPage({
       </nav>
 
       {several && !dayView ? (
-        <form
-          action="/panel"
-          className="mb-5 flex flex-wrap items-end gap-2"
-          aria-label="Filtrar por puesto"
-        >
-          {scope !== "upcoming" ? (
-            <input type="hidden" name="ver" value={scope} />
-          ) : null}
-          <label className="label w-full sm:w-auto" htmlFor="filter-resource">
-            Puesto
-          </label>
-          <select
-            id="filter-resource"
-            name="puesto"
-            defaultValue={picked?.id ?? ""}
-            className="input w-auto min-w-48"
-          >
-            <option value="">Todos</option>
-            {team.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-                {r.active ? "" : " (de baja)"}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="btn btn-secondary">
-            Ver
-          </button>
-          {picked ? (
-            <Link
-              href={listHref({ puesto: undefined })}
-              className="link inline-flex min-h-11 items-center text-sm"
-            >
-              Quitar filtro
-            </Link>
-          ) : null}
-        </form>
+        <ResourceFilter
+          // A new key resets the select when the filter changes elsewhere.
+          key={`${scope}-${picked?.id ?? ""}`}
+          scope={scope}
+          current={picked?.id ?? ""}
+          options={team.map((r) => ({
+            id: r.id,
+            name: r.name,
+            active: r.active,
+          }))}
+        />
       ) : null}
 
       {dayView ? (
