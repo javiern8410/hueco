@@ -7,6 +7,15 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-26
 
+### Nombres del equipo: revisión legal aplicada
+
+- **Decisión de Javier:** "Tus clientes eligen con quién" sigue **activado por defecto**, con aviso. Se aplica lo que `legal` marcó como obligatorio antes del primer cliente (`cubecompany/docs/legal/revision-nombres-equipo-hueco.md`):
+  - Contrato de encargado: anexo 1 nuevo (finalidad, publicación de nombres por instrucción del negocio, personas del equipo tengan o no cuenta, sus datos y "si lo eligió el cliente") y un punto en la cláusula 13. Condiciones de uso: informar al equipo de que su nombre se muestra.
+  - `CONTRACT_VERSION` pasa a "0.2" (y los dos textos dicen "Versión 0.2"): cambian las categorías de interesados, y así no hay dos textos con el mismo número. Los negocios de prueba tienen que volver a aceptar.
+  - Avisos en "Equipo y puestos": en la casilla, en el campo Nombre y al añadir el segundo puesto con la opción activada.
+- **Anotado para después** (Javier pidió no perderlo): el resto de recomendaciones, en `privacidad.md`, apartado 7, puntos 10-15.
+- **Motivo:** RGPD art. 28.3 (contenido del contrato) y 25.2 (protección de datos por defecto), según la revisión de `legal`. No es la revisión de un abogado.
+
 ### Los clientes eligen con quién (entrega 3)
 
 - **Decisión:** ajuste "Tus clientes eligen con quién", activado por defecto, en "Equipo y puestos" (encima de "Añadir", para que se encuentre: Javier preguntó dónde estaba). La pregunta solo sale si más de un puesto activo hace el servicio. Si el cliente elige a alguien, se guarda en la cita (`resource_requested`) y, al cambiar la hora desde su enlace, solo se le ofrecen las horas de esa persona; el equipo sí puede moverla a otra, y entonces se avisa al cliente. Los nombres salen al cliente (página, correos, calendario) solo con el ajuste activado y más de un puesto activo; con el ajuste apagado, Hueco reparte y no dice nombres, aunque el cliente lo hubiera elegido antes. La frase es "con Lucía" para una persona y "en Sillón 2" para un puesto.

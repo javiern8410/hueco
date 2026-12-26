@@ -60,7 +60,15 @@ export async function createResourceAction(
       kind: values.kind ?? "",
     });
     refresh();
-    return { status: "ok", message: `${created.name} añadido.` };
+    // The second active one turns on "¿Con quién?": the names go public.
+    const active = (await resources.list(tenant)).filter((r) => r.active);
+    const goesPublic = tenant.clientsChooseResource && active.length === 2;
+    return {
+      status: "ok",
+      message: goesPublic
+        ? `${created.name} añadido. Ya tienes más de un puesto: tus clientes verán «¿Con quién?» y estos nombres en tu página de reservas. Avisa a tu equipo o desactívalo en «En tu página de reservas».`
+        : `${created.name} añadido.`,
+    };
   } catch (error) {
     if (error instanceof InvalidResourceError)
       return {

@@ -9,6 +9,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- Avisos en "Equipo y puestos" para que el negocio informe a su equipo de que su nombre sale en la página de reservas: en la casilla "Tus clientes eligen con quién", en el campo Nombre y al añadir el segundo puesto.
+- Contrato de encargado y condiciones de uso, versión 0.2: recogen los nombres, horarios y días libres del equipo y su publicación si el negocio lo activa. Al entrar, el panel pide aceptarlos otra vez.
 - **"¿Con quién?" en la página de reservas:** con más de un puesto que haga el servicio, el cliente elige persona o sillón, o "Me da igual" (marcado de entrada). Solo ve las horas libres de quien elige y, si cambia la hora desde su enlace, se queda con esa persona. Su cita, sus correos (confirmación, cambio y recordatorio) y el archivo de calendario dicen con quién es. Se apaga en "Equipo y puestos" → "Tus clientes eligen con quién"; entonces Hueco reparte las citas y no dice nombres.
 - **Día por puesto** en Citas: una columna por persona o sillón (en el móvil, uno cada vez) y filtro por puesto en Próximas, Pasadas y Canceladas, que se aplica al elegirlo. Solo con más de un puesto.
 - Si el equipo cambia de puesto una cita y el negocio dice nombres a sus clientes, al cliente le llega un correo con quién le atiende ahora.

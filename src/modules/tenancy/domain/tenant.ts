@@ -110,7 +110,7 @@ export const RETENTION_OPTIONS = [12, 24, 36] as const;
  * Version of src/legal/contrato-encargado.md and condiciones.md in force.
  * Change it with them: owners are asked to accept again before going on.
  */
-export const CONTRACT_VERSION = "0.1";
+export const CONTRACT_VERSION = "0.2";
 
 /** Identity and contract in order: only then may clients' data be processed. */
 export const legalReady = (

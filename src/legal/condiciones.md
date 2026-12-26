@@ -1,6 +1,6 @@
 # Condiciones de uso de Hueco
 
-Versión 0.1, borrador pendiente de revisión legal.
+Versión 0.2, borrador pendiente de revisión legal.
 
 ## 1. Quién presta el servicio
 
@@ -42,7 +42,7 @@ No puedes:
 - Mantener correctos sus datos legales, que se muestran en su página pública.
 - Dar a sus clientes información veraz sobre los servicios, su precio total con impuestos y sus condiciones.
 - Cumplir la normativa de consumidores, protección de datos y la propia de su actividad, incluida la accesibilidad si le corresponde.
-- Informar a su equipo de que el panel registra determinadas acciones.
+- Informar a su equipo de que el panel registra determinadas acciones y, si deja que sus clientes elijan con quién, de que su nombre se muestra en su página de reservas y en los avisos de las citas.
 - Proteger sus contraseñas y avisarnos si sospecha de un acceso no autorizado.
 - Tener los derechos sobre el logo y los textos que suba.
 

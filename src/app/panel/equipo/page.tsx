@@ -201,9 +201,14 @@ export default async function TeamPage({
                     Tus clientes eligen con quién
                     <span className="hint block">
                       Se les pregunta «¿Con quién?», con «Me da igual» marcado,
-                      y el nombre sale en sus correos. Solo si hay más de un
-                      puesto que haga el servicio. Si lo quitas, Hueco reparte
-                      las citas y no dice nombres.
+                      y el nombre sale en su cita y en sus correos. Solo si hay
+                      más de un puesto que haga el servicio. Si lo quitas, Hueco
+                      reparte las citas y no dice nombres.
+                    </span>
+                    <span className="hint mt-1 block">
+                      Tu página de reservas es pública: avisa antes a tu equipo
+                      de que su nombre saldrá en ella. Si alguien prefiere que
+                      no, ponle un alias o «Puesto 2».
                     </span>
                   </span>
                 </label>

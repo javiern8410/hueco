@@ -1,6 +1,6 @@
 # Contrato de encargado del tratamiento
 
-Versión 0.1, borrador pendiente de revisión legal.
+Versión 0.2, borrador pendiente de revisión legal.
 
 Este contrato regula cómo trata Hueco los datos personales de los clientes de tu negocio. Cumple el artículo 28 del Reglamento General de Protección de Datos (RGPD) y el artículo 33 de la Ley Orgánica 3/2018 (LOPDGDD). Forma parte de las condiciones de uso de Hueco y, en materia de datos personales, prevalece sobre ellas.
 
@@ -90,6 +90,7 @@ El encargado mantiene el registro de actividades exigido por el artículo 30.2 d
 El negocio:
 
 - Tiene una base legal para tratar los datos e informa a sus clientes y a su equipo.
+- Decide si muestra a sus clientes los nombres de su equipo, tiene una base legal para hacerlo e informa a esas personas antes de activarlo.
 - Mantiene al día sus datos legales y su correo de privacidad.
 - Elige un plazo de conservación que pueda justificar.
 - Atiende los derechos de las personas y custodia los archivos que descargue.
@@ -116,10 +117,13 @@ Los cambios relevantes de este contrato requieren una nueva aceptación. Se apli
 
 ## Anexo 1. Tratamiento
 
-- **Finalidad:** gestionar citas, avisos y fichas de clientes; guardar el permiso para comunicaciones comerciales y sus bajas; atender derechos.
-- **Operaciones:** recogida, registro, consulta, modificación, envío de avisos, exportación, bloqueo, supresión y destrucción.
-- **Personas afectadas:** clientes y personas que reservan; miembros del equipo del negocio, en cuanto al registro de su actividad en el panel y al nombre con el que figuran como profesionales o puestos.
-- **Datos:** nombre, correo, teléfono, zona horaria, servicio, fecha, estado y profesional o puesto de las citas, textos escritos por el cliente o el equipo, etiquetas, permiso comercial y su historial, y registro de actividad. Para evitar abusos, un código temporal calculado a partir de la dirección IP y del correo.
+- **Finalidad:** gestionar citas, avisos y fichas de clientes; organizar la agenda de cada profesional o puesto y, si el responsable lo activa, mostrar a sus clientes con quién es la cita; guardar el permiso para comunicaciones comerciales y sus bajas; atender derechos.
+- **Operaciones:** recogida, registro, consulta, modificación, envío de avisos, publicación en la página de reservas del responsable de los nombres de profesionales o puestos que este decida mostrar, exportación, bloqueo, supresión y destrucción.
+- **Personas afectadas:**
+  - Clientes y personas que reservan.
+  - Personas que trabajan en el negocio o para él, tengan o no cuenta en el panel: en cuanto al nombre con el que figuran como profesionales o puestos, su horario, sus días libres y el registro de su actividad en el panel.
+- **Datos de los clientes:** nombre, correo, teléfono, zona horaria, servicio, fecha y estado de las citas, profesional o puesto asignado y si lo eligió el cliente, textos escritos por el cliente o el equipo, etiquetas, permiso comercial y su historial, y registro de actividad. Para evitar abusos, un código temporal calculado a partir de la dirección IP y del correo.
+- **Datos del equipo:** nombre con el que figura cada profesional (Hueco pide solo el nombre de pila o un alias), horario, días libres con su nota opcional y registro de actividad en el panel.
 - **Categorías especiales:** ninguna. Están excluidas del servicio.
 - **Duración:** la de este contrato y los plazos que fije el responsable.
 

@@ -37,7 +37,7 @@ export function ResourceForm({
         defaultValue={v.name ?? resource?.name ?? ""}
         maxLength={nameMax}
         error={errors.name}
-        hint="El que verán tus clientes si les dejas elegir: «Lucía», «Sillón 2». Basta con el nombre de pila."
+        hint="El que verán tus clientes si les dejas elegir: «Lucía», «Sillón 2». Basta con el nombre de pila o un alias, sin apellidos. Si es una persona, avísale de que su nombre sale en tu página de reservas."
         required
       />
       <fieldset className="space-y-1">

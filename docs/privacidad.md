@@ -125,6 +125,15 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 8. Auditoría de seguridad, ensayo de brechas y prueba de recuperación de copias en Neon.
 9. El aviso de 30 días antes de cambiar un proveedor se envía a mano.
 
+**Nombres del equipo: recomendaciones que pueden esperar** (revisión de `legal` del 2026-12-26, `cubecompany/docs/legal/revision-nombres-equipo-hueco.md`, con los textos listos para pegar; Javier pidió anotarlas el 2026-12-26):
+
+10. En este documento, fila "Nombre de cada puesto o profesional": informar a esas personas es cosa del negocio **como responsable** de esos datos, no "como empleador" (puede haber autónomos que alquilan un sillón). Añadir la base orientativa (interés legítimo, o el contrato si atender al público con su nombre es parte del puesto; nunca el consentimiento), que quien no quiera salir use un alias o "Puesto 2", y que tras su baja su nombre sigue en las citas pasadas y en los correos y calendarios ya enviados.
+11. En este documento, fila "Días libres…": decir que los clientes no ven la nota (en la página de reservas solo no hay hueco ese día) y pedir no poner motivos personales.
+12. En este documento, viñeta bajo "Avisos de la cita": el correo de cambio de puesto no dice quién atendía antes ni por qué; el motivo de cancelación sí llega al cliente.
+13. Campo "Motivo (se envía al cliente)" al cancelar, en `panel/page.tsx` y `panel/citas/[id]/page.tsx`: ayuda "No pongas datos de salud ni motivos personales de tu equipo." (evita un "Lucía está de baja médica", dato de salud de una trabajadora).
+14. Política de privacidad de cada negocio (`src/app/[tenant]/privacidad/page.tsx`): en el párrafo "El nombre y el correo son obligatorios…", decir que elegir con quién es opcional y que, si eligen a alguien, se guarda con la cita para respetarlo.
+15. Para el abogado: si la base para publicar el nombre de pila es el interés legítimo o el contrato de trabajo; si Hueco debe dar al negocio un texto modelo para informar a su equipo; y el anexo 1 entero al fijar la versión 1.0. No hay resolución de la AEPD que lo resuelva expresamente.
+
 ### Sin comprobar
 
 Contrato completo de Neon/Databricks, plazos de prescripción civil y si la AEPD ha validado expresamente la confirmación por correo.
