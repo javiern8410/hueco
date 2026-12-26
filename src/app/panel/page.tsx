@@ -10,15 +10,20 @@ import {
 } from "@/components/icons";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatClock, formatLongDate } from "@/lib/format";
+import { resourceTone } from "@/lib/resource-tone";
+import { tenantContext } from "@/lib/tenant-context";
 import {
   addDays,
   type BookingListItem,
   type BookingScope,
   booking,
   contacts,
+  isLocalDate,
+  resources,
   zonedParts,
 } from "@/modules/scheduling";
 import { cancelBookingAction } from "./actions";
+import { type DayColumn, DayView } from "./day-view";
 import { PageHeader } from "./page-header";
 
 export const metadata: Metadata = { title: "Citas" };
@@ -43,12 +48,61 @@ export default async function BookingsPage({
 }: PageProps<"/panel">) {
   await connection();
   const { membership } = await requireMembership();
-  const { ver } = await searchParams;
-  const scope = tabs.find((tab) => tab.scope === ver)?.scope ?? "upcoming";
+  const { ver, fecha, puesto } = await searchParams;
+  const tenant = await tenantContext(membership.tenant);
   const tz = membership.tenant.timeZone;
   const now = new Date();
+  const today = zonedParts(now, tz).date;
+
+  // With several chairs: a day view by column, and a filter on the lists.
+  const team = await resources.list(tenant);
+  const several = team.length > 1;
+  const dayView = several && ver === "dia";
+  const scope = tabs.find((tab) => tab.scope === ver)?.scope ?? "upcoming";
+  const picked =
+    several && typeof puesto === "string"
+      ? team.find((r) => r.id === puesto)
+      : undefined;
+  const date = typeof fecha === "string" && isLocalDate(fecha) ? fecha : today;
+  const dayItems = dayView ? await booking().day(tenant, date) : [];
+  // Active ones in their order and colour; one off duty only if it has
+  // bookings that day.
+  const active = team.filter((r) => r.active);
+  const columns: DayColumn[] = [
+    ...active.map((r, index) => ({
+      id: r.id,
+      name: r.name,
+      tone: resourceTone(index),
+      active: true,
+    })),
+    ...team
+      .filter((r) => !r.active && dayItems.some((b) => b.resourceId === r.id))
+      .map((r, index) => ({
+        id: r.id,
+        name: r.name,
+        tone: resourceTone(active.length + index),
+        active: false,
+      })),
+  ];
+  const listHref = (changes: { ver?: string; puesto?: string }) => {
+    const next = new URLSearchParams();
+    const v = "ver" in changes ? changes.ver : ver;
+    const p = "puesto" in changes ? changes.puesto : picked?.id;
+    if (typeof v === "string" && v !== "upcoming") next.set("ver", v);
+    if (p) next.set("puesto", p);
+    const query = next.toString();
+    return query ? `/panel?${query}` : "/panel";
+  };
+
   const [items, upcoming, clients] = await Promise.all([
-    booking().list(membership.tenant.id, { scope, now, limit: 200 }),
+    dayView
+      ? Promise.resolve([])
+      : booking().list(membership.tenant.id, {
+          scope,
+          now,
+          limit: 200,
+          resourceId: picked?.id,
+        }),
     booking().list(membership.tenant.id, {
       scope: "upcoming",
       now,
@@ -56,7 +110,6 @@ export default async function BookingsPage({
     }),
     contacts.list(membership.tenant.id),
   ]);
-  const today = zonedParts(now, tz).date;
   const weekEnd = addDays(today, 7);
   const dayOf = (b: BookingListItem) => zonedParts(b.startsAt, tz).date;
   const stats = [
@@ -132,30 +185,91 @@ export default async function BookingsPage({
         </Link>
       </section>
       <nav aria-label="Filtrar citas" className="mb-5 flex flex-wrap gap-2">
-        {tabs.map((tab) => (
+        {several ? (
           <Link
-            key={tab.scope}
-            href={
-              tab.scope === "upcoming" ? "/panel" : `/panel?ver=${tab.scope}`
-            }
-            aria-current={tab.scope === scope ? "page" : undefined}
-            className={`btn btn-sm ${tab.scope === scope ? "btn-primary" : "btn-secondary"}`}
+            href={`/panel?ver=dia${picked ? `&puesto=${picked.id}` : ""}`}
+            aria-current={dayView ? "page" : undefined}
+            className={`btn btn-sm ${dayView ? "btn-primary" : "btn-secondary"}`}
           >
-            {tab.label}
+            Día por puesto
           </Link>
-        ))}
+        ) : null}
+        {tabs.map((tab) => {
+          const current = !dayView && tab.scope === scope;
+          return (
+            <Link
+              key={tab.scope}
+              href={listHref({ ver: tab.scope })}
+              aria-current={current ? "page" : undefined}
+              className={`btn btn-sm ${current ? "btn-primary" : "btn-secondary"}`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
       </nav>
 
-      {items.length === 0 ? (
+      {several && !dayView ? (
+        <form
+          action="/panel"
+          className="mb-5 flex flex-wrap items-end gap-2"
+          aria-label="Filtrar por puesto"
+        >
+          {scope !== "upcoming" ? (
+            <input type="hidden" name="ver" value={scope} />
+          ) : null}
+          <label className="label w-full sm:w-auto" htmlFor="filter-resource">
+            Puesto
+          </label>
+          <select
+            id="filter-resource"
+            name="puesto"
+            defaultValue={picked?.id ?? ""}
+            className="input w-auto min-w-48"
+          >
+            <option value="">Todos</option>
+            {team.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+                {r.active ? "" : " (de baja)"}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn btn-secondary">
+            Ver
+          </button>
+          {picked ? (
+            <Link
+              href={listHref({ puesto: undefined })}
+              className="link inline-flex min-h-11 items-center text-sm"
+            >
+              Quitar filtro
+            </Link>
+          ) : null}
+        </form>
+      ) : null}
+
+      {dayView ? (
+        <DayView
+          date={date}
+          today={today}
+          timeZone={tz}
+          columns={columns}
+          items={dayItems}
+          shown={columns.find((c) => c.id === picked?.id)?.id ?? columns[0].id}
+        />
+      ) : items.length === 0 ? (
         <div className="card p-8 text-center">
           <p className="font-semibold">
-            {scope === "upcoming"
-              ? "No tienes citas próximas."
-              : scope === "past"
-                ? "Aún no hay citas pasadas."
-                : "No hay citas canceladas."}
+            {picked
+              ? `${picked.name} no tiene citas aquí.`
+              : scope === "upcoming"
+                ? "No tienes citas próximas."
+                : scope === "past"
+                  ? "Aún no hay citas pasadas."
+                  : "No hay citas canceladas."}
           </p>
-          {scope === "upcoming" ? (
+          {scope === "upcoming" && !picked ? (
             <p className="mt-1 text-ink-soft">
               Comparte el enlace de tu página para que tus clientes reserven, o
               revisa tus{" "}

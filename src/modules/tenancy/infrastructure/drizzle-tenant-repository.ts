@@ -24,6 +24,7 @@ const toTenant = (row: Row): Tenant => ({
   notifyEmail: row.notifyEmail,
   panelMaxDaysAhead: row.panelMaxDaysAhead,
   remindersEnabled: row.remindersEnabled,
+  clientsChooseResource: row.clientsChooseResource,
   legal:
     row.legalName &&
     row.taxId &&

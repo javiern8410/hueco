@@ -18,11 +18,14 @@ export async function bookingForAttendee(
     const found = await booking().findByToken(id, token);
     const tenant = await tenants.byId(found.tenantId);
     const eventType = await eventTypes.get(tenant.id, found.eventTypeId);
+    const ctx = await tenantContext(tenant);
     return {
       booking: found,
       tenant,
       eventType,
-      ctx: await tenantContext(tenant),
+      ctx,
+      /** "con Lucía", when the business tells clients who attends them. */
+      withWhom: await booking().withWhom(ctx, found),
     };
   } catch (error) {
     if (error instanceof BookingNotFoundError) notFound();

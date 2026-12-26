@@ -117,7 +117,19 @@ export interface BookingRepository {
   >;
   list(
     tenantId: string,
-    options: { scope: BookingScope; now: Date; limit: number },
+    options: {
+      scope: BookingScope;
+      now: Date;
+      limit: number;
+      /** Only this resource's bookings. */
+      resourceId?: string;
+    },
+  ): Promise<BookingListItem[]>;
+  /** Bookings starting in [from, to) that were not cancelled, by start. */
+  listBetween(
+    tenantId: string,
+    from: Date,
+    to: Date,
   ): Promise<BookingListItem[]>;
   listByContact(
     tenantId: string,
@@ -272,6 +284,8 @@ export interface BookingDetails {
   readonly booking: Booking;
   readonly eventType: EventType;
   readonly tenant: TenantContext;
+  /** Who attends it, when the business tells clients: "con Lucía", "en Sillón 2". */
+  readonly withWhom?: string | null;
 }
 
 /** Who gets the email. An attendee without an email address gets none. */
@@ -299,6 +313,10 @@ export interface BookingNotifier {
     details: RescheduleDetails,
     audience: NoticeAudience,
   ): Promise<void>;
+  /** Same time, someone else: only to the client, when names are shown. */
+  bookingResourceChanged(
+    details: BookingDetails & { readonly withWhom: string },
+  ): Promise<void>;
   /** The day before: when, where and the link to change or cancel. */
   bookingReminder(details: BookingDetails): Promise<void>;
   /** Asks the client to confirm they want marketing emails. */
@@ -319,6 +337,11 @@ export interface TenantContext {
   readonly notifyEmail: string | null;
   /** How many days ahead the team can book from the panel. */
   readonly panelMaxDaysAhead: number;
+  /**
+   * With several resources, clients pick one, and their names reach the
+   * client (booking page, emails, calendar file). Absent: false.
+   */
+  readonly clientsChooseResource?: boolean;
   /** Who is acting, for the activity log. Absent: the client or the system. */
   readonly actor?: Actor | null;
 }

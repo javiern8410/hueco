@@ -35,6 +35,7 @@ function setup() {
     bookingCreated: vi.fn(async () => {}),
     bookingCancelled: vi.fn(async () => {}),
     bookingRescheduled: vi.fn(async () => {}),
+    bookingResourceChanged: vi.fn(async () => {}),
     bookingReminder: vi.fn(async () => {}),
     consentRequested: vi.fn(async () => {}),
   };
@@ -714,6 +715,7 @@ describe("the client moves their booking and is reminded of it", () => {
       tenantId: tenant.id,
       eventTypeId: type.id,
       resourceId: tenant.id,
+      resourceRequested: false,
       contactId: null,
       startsAt: new Date("2027-01-01T13:00:00Z"),
       endsAt: new Date("2027-01-01T14:00:00Z"),
@@ -749,6 +751,7 @@ describe("the client moves their booking and is reminded of it", () => {
         tenantId: tenant.id,
         eventTypeId: type.id,
         resourceId: tenant.id,
+        resourceRequested: false,
         contactId: null,
         startsAt: start,
         endsAt: new Date(start.getTime() + 3_600_000),
@@ -1031,6 +1034,7 @@ describe("the team chooses or changes the chair", () => {
       eventTypeId: type.id,
       start,
       resourceId,
+      resourceRequested: false,
       contact: { name: "Carla", email: "", phone: "600 000 000" },
       notifyAttendee: false,
     });
@@ -1081,6 +1085,160 @@ describe("the team chooses or changes the chair", () => {
     await expect(
       ctx.booking.changeResource({ ...tenant, id: "t2" }, second.id, tenant.id),
     ).rejects.toBeInstanceOf(BookingNotFoundError);
+  });
+});
+
+describe("clients choosing who attends them", () => {
+  let ctx: ReturnType<typeof setup>;
+  const choosing: TenantContext = { ...tenant, clientsChooseResource: true };
+  const from = new Date("2027-01-04T00:00:00+01:00");
+  const to = new Date("2027-01-05T00:00:00+01:00");
+  const nine = "2027-01-04T08:00:00.000Z"; // Monday 9:00 in Madrid
+  const ten = "2027-01-04T09:00:00.000Z";
+  const lucia = {
+    ...firstResource(tenant.id, now),
+    id: "lucia",
+    name: "Lucía",
+    kind: "person" as const,
+    position: 1,
+  };
+
+  beforeEach(async () => {
+    ctx = setup();
+    await ctx.repos.resources.create(lucia);
+    await ctx.eventTypes.create(tenant.id, {
+      title: "Corte",
+      slug: "corte",
+      description: "",
+      price: "15 €",
+      durationMinutes: 60,
+      locationType: "in_person",
+      locationValue: "",
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+      minNoticeMinutes: 0,
+      maxDaysAhead: 60,
+      slotIntervalMinutes: "",
+      active: true,
+    });
+  });
+  const type = () => ctx.booking.activeEventType(tenant, "corte");
+
+  it("asks only when the business wants it and more than one does the service", async () => {
+    expect(
+      (await ctx.booking.choices(choosing, await type())).map((r) => r.name),
+    ).toEqual(["Puesto 1", "Lucía"]);
+    expect(await ctx.booking.choices(tenant, await type())).toEqual([]);
+    await ctx.repos.resources.update({ ...lucia, active: false });
+    expect(await ctx.booking.choices(choosing, await type())).toEqual([]);
+  });
+
+  it("books with the one picked, keeps them on a new time and names them", async () => {
+    // Lucía is busy at 9:00: picking her, 9:00 is not offered.
+    await ctx.booking.book(
+      choosing,
+      "corte",
+      request(nine, "bea@example.com"),
+      {
+        resourceId: "lucia",
+      },
+    );
+    const herSlots = await ctx.booking.slots(
+      choosing,
+      await type(),
+      from,
+      to,
+      "lucia",
+    );
+    expect(herSlots.map((s) => s.toISOString())).not.toContain(nine);
+    expect(
+      (await ctx.booking.slots(choosing, await type(), from, to)).map((s) =>
+        s.toISOString(),
+      ),
+    ).toContain(nine);
+    await expect(
+      ctx.booking.book(choosing, "corte", request(nine), {
+        resourceId: "lucia",
+      }),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+
+    const booked = await ctx.booking.book(choosing, "corte", request(ten), {
+      resourceId: "lucia",
+    });
+    expect(booked.resourceId).toBe("lucia");
+    expect(booked.resourceRequested).toBe(true);
+    expect(ctx.notifier.bookingCreated).toHaveBeenLastCalledWith(
+      expect.objectContaining({ withWhom: "con Lucía" }),
+      expect.anything(),
+    );
+
+    // Moving it herself: only Lucía's free times, never another chair.
+    await ctx.booking.book(
+      choosing,
+      "corte",
+      request("2027-01-04T10:00:00.000Z", "carla@example.com"),
+      { resourceId: "lucia" },
+    );
+    const own = await ctx.booking.attendeeSlots(
+      choosing,
+      await type(),
+      from,
+      to,
+      booked.id,
+    );
+    expect(own.map((s) => s.toISOString())).not.toContain(
+      "2027-01-04T10:00:00.000Z",
+    );
+    await expect(
+      ctx.booking.rescheduleByAttendee(
+        choosing,
+        booked.id,
+        booked.manageToken,
+        "2027-01-04T10:00:00.000Z",
+      ),
+    ).rejects.toBeInstanceOf(SlotUnavailableError);
+    const moved = await ctx.booking.rescheduleByAttendee(
+      choosing,
+      booked.id,
+      booked.manageToken,
+      "2027-01-04T11:00:00.000Z",
+    );
+    expect(moved.resourceId).toBe("lucia");
+  });
+
+  it("ignores a pick when the business does not ask, and says no names", async () => {
+    const booked = await ctx.booking.book(tenant, "corte", request(nine), {
+      resourceId: "lucia",
+    });
+    expect(booked.resourceRequested).toBe(false);
+    expect(ctx.notifier.bookingCreated).toHaveBeenLastCalledWith(
+      expect.objectContaining({ withWhom: null }),
+      expect.anything(),
+    );
+    expect(await ctx.booking.withWhom(tenant, booked)).toBe(null);
+  });
+
+  it("tells the client when the team changes who attends them", async () => {
+    const booked = await ctx.booking.book(choosing, "corte", request(nine));
+    const other = booked.resourceId === "lucia" ? tenant.id : "lucia";
+    const staff: TenantContext = {
+      ...choosing,
+      actor: { userId: "u1", name: "Marta" },
+    };
+    await ctx.booking.changeResource(staff, booked.id, other);
+    expect(ctx.notifier.bookingResourceChanged).toHaveBeenCalledOnce();
+    // Without names shown, nothing changes for the client: no email.
+    const quiet = await ctx.booking.book(
+      tenant,
+      "corte",
+      request(ten, "bea@example.com"),
+    );
+    await ctx.booking.changeResource(
+      { ...tenant, actor: staff.actor },
+      quiet.id,
+      quiet.resourceId === "lucia" ? tenant.id : "lucia",
+    );
+    expect(ctx.notifier.bookingResourceChanged).toHaveBeenCalledOnce();
   });
 });
 

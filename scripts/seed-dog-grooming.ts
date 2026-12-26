@@ -39,7 +39,7 @@ async function main() {
   const { tenantContext } = await import("@/lib/tenant-context");
   const { tenants } = await import("@/modules/tenancy");
   const { contractFor } = await import("@/lib/legal-docs");
-  const { availability, booking, contacts, eventTypes, zonedParts } =
+  const { availability, booking, contacts, eventTypes, resources, zonedParts } =
     await import("@/modules/scheduling");
   const { db } = await import("@/db");
   const { bookings, user } = await import("@/db/schema");
@@ -243,6 +243,15 @@ async function main() {
     await contacts.create(tenant.id, details, notes, actor);
   }
 
+  // Two groomers: the first resource becomes Rocío, and Nuria joins. Clients
+  // choose who (the default), so the booking page asks "¿Con quién?".
+  const [first] = await resources.list(context);
+  await resources.update(context, first.id, { name: "Rocío", kind: "person" });
+  const nuria = await resources.create(context, {
+    name: "Nuria",
+    kind: "person",
+  });
+
   // Online bookings in the coming days, through the real booking flow.
   const from = new Date();
   const to = new Date(from.getTime() + 21 * DAY_MS);
@@ -278,20 +287,37 @@ async function main() {
       "Primera vez. Es un carlino.",
     ],
   ] as const;
-  const created = [];
+  const created: { id: string; startsAt: Date }[] = [];
   for (const [i, [name, email, phone, type, notes]] of bookers.entries()) {
-    const slots = await booking().slots(context, type, from, to);
-    const start = slots[Math.min(slots.length - 1, 2 + i * 11)];
+    // Pablo asks for Nuria; Andrés books the same time as Marta, with
+    // whoever is free.
+    const withNuria = email.startsWith("pablo");
+    const slots = await booking().slots(
+      context,
+      type,
+      from,
+      to,
+      withNuria ? nuria.id : undefined,
+    );
+    const start: Date | undefined =
+      email.startsWith("andres") && created[0]
+        ? created[0].startsAt
+        : slots[Math.min(slots.length - 1, 2 + i * 11)];
     if (!start) continue;
     created.push(
-      await booking().book(context, type.slug, {
-        name,
-        email,
-        phone,
-        notes,
-        start: start.toISOString(),
-        timeZone: "Europe/Madrid",
-      }),
+      await booking().book(
+        context,
+        type.slug,
+        {
+          name,
+          email,
+          phone,
+          notes,
+          start: start.toISOString(),
+          timeZone: "Europe/Madrid",
+        },
+        { resourceId: withNuria ? nuria.id : undefined },
+      ),
     );
   }
   // One cancelled by the salon, so the "Canceladas" tab has something.
@@ -343,7 +369,7 @@ async function main() {
         .values({
           id,
           tenantId: tenant.id,
-          // The first resource has the business's id (created by the booking flow above).
+          // The first resource (Rocío) has the business's id.
           resourceId: tenant.id,
           eventTypeId: type.id,
           contactId: contact.id,

@@ -70,7 +70,7 @@ Es fijo en toda la app; el mismo icono lleva siempre el mismo color, en la landi
 
 Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo en la escena) alternan los colores en el orden mint, rose, grape, sun, brand, peach, sin repetir dos seguidos.
 
-**Cada puesto o profesional** lleva el color de su lugar en la lista de "Equipo y puestos", en ese mismo orden (`resourceTone()` en `src/lib/resource-tone.ts`): una casilla `size-10 rounded-xl` con sus iniciales, acento 100 de fondo y 700 de texto (peach, 800). Así cada uno conserva su color en todas las pantallas (la agenda por columnas lo usará).
+**Cada puesto o profesional** lleva el color de su lugar en la lista de "Equipo y puestos", en ese mismo orden (`resourceTone()` en `src/lib/resource-tone.ts`): una casilla `size-10 rounded-xl` con sus iniciales, acento 100 de fondo y 700 de texto (peach, 800). Así cada uno conserva su color en todas las pantallas, también en "Día por puesto". En la página de reservas no se usan estos colores: "¿Con quién?" son botones pequeños con el color del negocio en el elegido, como los días del calendario.
 
 ### 3.4 Superficies y proporción
 
@@ -163,6 +163,7 @@ Se diseña primero para móvil (375 px) y se comprueba a 375, 768 y 1280 px. Pun
 
 - **Nada se sale de la pantalla.** Sin scroll horizontal en ninguna página. Los hijos de rejillas y filas flexibles con texto largo llevan `min-w-0`; las direcciones y correos, `truncate` o `break-words`.
 - **Panel en móvil y tablet (< `lg`):** arriba, logo y la inicial del negocio, que abre la cuenta (página de reservas y cerrar sesión). Abajo, barra de pestañas fija con los seis apartados (icono y nombre corto; el activo con su casilla de color). El contenido deja sitio con `pb-28`. Desde `lg`, menú lateral (en tablet dejaba al contenido unos 470 px).
+- **Agenda por columnas** ("Día por puesto"): desde `md`, una columna por puesto (mínimo 14rem; si no caben, scroll horizontal dentro de la tarjeta). En móvil, un puesto cada vez, elegido con botones encima.
 - **Filas de datos** (citas, tramos de horario): en móvil se apilan. La hora y la acción van arriba, el detalle debajo a todo el ancho. Desde `sm` (o `lg` si comparten espacio con el menú lateral), en una fila.
 - **Tablas:** solo desde `md`. En móvil, la misma información como lista de tarjetas enlazadas (ver Clientes).
 - **Cifras del panel:** tres columnas también en móvil, con el icono encima del número; en fila desde `xl`.

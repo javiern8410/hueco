@@ -43,6 +43,9 @@ export default async function BookingPage({
       ? await booking().resourcesFor(tenant, b.id)
       : [];
   const notice = creada ? "Cita creada." : cambiada ? "Hora cambiada." : null;
+  // Clients told who attends them hear about a change.
+  const tellsClient =
+    Boolean(b.attendee.email) && (await booking().withWhom(tenant, b)) !== null;
 
   return (
     <>
@@ -181,6 +184,8 @@ export default async function BookingPage({
                 <ChangeResourceForm
                   id={b.id}
                   options={others.map((r) => ({ id: r.id, name: r.name }))}
+                  tellsClient={tellsClient}
+                  requested={b.resourceRequested}
                 />
               ) : null}
             </section>

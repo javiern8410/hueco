@@ -21,6 +21,7 @@ import {
   isValidTimeZone,
   type LocalDate,
   weekdayOf,
+  whomPhrase,
   zonedParts,
   zonedToUtc,
 } from "@/modules/scheduling";
@@ -79,11 +80,16 @@ async function Booker({
   const monthStart = `${month}-01`;
   const nextMonthStart = `${addMonths(month, 1)}-01`;
 
+  // "¿Con quién?": only when the business asks and several do the service.
+  const choices = await booking().choices(ctx, eventType);
+  const conParam = one(query.con);
+  const picked = choices.find((r) => r.id === conParam);
   const slots = await booking().slots(
     ctx,
     eventType,
     startOfDay(monthStart, tz),
     startOfDay(nextMonthStart, tz),
+    picked?.id,
   );
   const byDate = groupSlotsByDate(slots, tz);
   const dateParam = one(query.dia);
@@ -99,6 +105,7 @@ async function Booker({
       tz,
       mes: month,
       ...(selected ? { dia: selected } : {}),
+      ...(picked ? { con: picked.id } : {}),
     });
     for (const [key, value] of Object.entries(changes)) {
       if (value === undefined) next.delete(key);
@@ -139,6 +146,14 @@ async function Booker({
               {formatLongDate(chosen, tz)}
             </span>
             , a las {formatClock(chosen, tz)}
+            {picked ? (
+              <>
+                <br />
+                <span className="first-letter:uppercase inline-block">
+                  {whomPhrase(picked)}
+                </span>
+              </>
+            ) : null}
           </p>
         ) : null}
       </aside>
@@ -159,10 +174,46 @@ async function Booker({
               event={eventType.slug}
               start={chosen.toISOString()}
               timeZone={tz}
+              resourceId={picked?.id}
             />
           </>
         ) : (
           <>
+            {choices.length > 0 ? (
+              <nav aria-labelledby="who" className="mb-6">
+                <h2 id="who" className="mb-2 text-xl">
+                  ¿Con quién?
+                </h2>
+                <ul className="flex flex-wrap gap-2">
+                  {[null, ...choices].map((r) => {
+                    const current = (r?.id ?? null) === (picked?.id ?? null);
+                    return (
+                      <li key={r?.id ?? "any"}>
+                        <Link
+                          href={href({
+                            con: r?.id,
+                            dia: undefined,
+                            hora: undefined,
+                          })}
+                          aria-current={current ? "true" : undefined}
+                          className={`btn btn-sm ${current ? "" : "btn-secondary hover:border-[var(--tenant)]"}`}
+                          style={
+                            current
+                              ? {
+                                  background: "var(--tenant)",
+                                  color: "var(--tenant-text)",
+                                }
+                              : undefined
+                          }
+                        >
+                          {r ? r.name : "Me da igual"}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            ) : null}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl first-letter:uppercase">{monthLabel}</h2>
               <div className="flex gap-2">

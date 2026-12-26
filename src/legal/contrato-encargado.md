@@ -118,8 +118,8 @@ Los cambios relevantes de este contrato requieren una nueva aceptación. Se apli
 
 - **Finalidad:** gestionar citas, avisos y fichas de clientes; guardar el permiso para comunicaciones comerciales y sus bajas; atender derechos.
 - **Operaciones:** recogida, registro, consulta, modificación, envío de avisos, exportación, bloqueo, supresión y destrucción.
-- **Personas afectadas:** clientes y personas que reservan; miembros del equipo del negocio, en cuanto al registro de su actividad en el panel.
-- **Datos:** nombre, correo, teléfono, zona horaria, servicio, fecha y estado de las citas, textos escritos por el cliente o el equipo, etiquetas, permiso comercial y su historial, y registro de actividad. Para evitar abusos, un código temporal calculado a partir de la dirección IP y del correo.
+- **Personas afectadas:** clientes y personas que reservan; miembros del equipo del negocio, en cuanto al registro de su actividad en el panel y al nombre con el que figuran como profesionales o puestos.
+- **Datos:** nombre, correo, teléfono, zona horaria, servicio, fecha, estado y profesional o puesto de las citas, textos escritos por el cliente o el equipo, etiquetas, permiso comercial y su historial, y registro de actividad. Para evitar abusos, un código temporal calculado a partir de la dirección IP y del correo.
 - **Categorías especiales:** ninguna. Están excluidas del servicio.
 - **Duración:** la de este contrato y los plazos que fije el responsable.
 

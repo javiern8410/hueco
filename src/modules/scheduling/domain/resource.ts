@@ -36,6 +36,11 @@ export interface ResourceLimits {
   readonly timeOff: readonly Pick<ResourceTimeOff, "startsOn" | "endsOn">[];
 }
 
+/** How a client is told who attends them: "con Lucía", "en Sillón 2". */
+export function whomPhrase(resource: Pick<Resource, "name" | "kind">): string {
+  return `${resource.kind === "person" ? "con" : "en"} ${resource.name}`;
+}
+
 /**
  * A business's first resource: it has the business's id, so creating it
  * twice (two first bookings at once) leaves one. Hours: the business's.

@@ -35,6 +35,7 @@ const booking: Booking = {
   tenantId: "t1",
   eventTypeId: "e1",
   resourceId: "t1",
+  resourceRequested: false,
   contactId: "c1",
   startsAt: new Date("2027-01-04T09:00:00Z"),
   endsAt: new Date("2027-01-04T10:00:00Z"),
@@ -104,6 +105,37 @@ describe("booking emails for the team's own actions", () => {
     expect(business?.subject).toBe("Cita cambiada");
     expect(business?.text).toContain("Antes era:");
     expect(business?.text).toContain("Hemos avisado al cliente por correo.");
+  });
+
+  it("says who attends the client when the business shows it", async () => {
+    const { notifier, sent } = setup();
+    const withEmail = {
+      ...booking,
+      attendee: { ...booking.attendee, email: "c@x.test" },
+    };
+    await notifier.bookingCreated(
+      { booking: withEmail, eventType, tenant, withWhom: "con Lucía" },
+      { attendee: true, business: true },
+    );
+    await notifier.bookingReminder({
+      booking: withEmail,
+      eventType,
+      tenant,
+      withWhom: "en Sillón 2",
+    });
+    await notifier.bookingResourceChanged({
+      booking: withEmail,
+      eventType,
+      tenant: { ...tenant, actor: { userId: "u1", name: "Rosa" } },
+      withWhom: "con Marcos",
+    });
+    const [client, business, reminder, changed] = sent();
+    expect(client.text).toContain("Con Lucía.");
+    expect(business.text).toContain("Con Lucía.");
+    expect(reminder.text).toContain("En Sillón 2.");
+    expect(changed.to).toBe("c@x.test");
+    expect(changed.text).toContain("ha cambiado quién te atiende");
+    expect(changed.text).toContain("Con Marcos.");
   });
 
   it("keeps contact details, comments and reasons out of the business's inbox", async () => {

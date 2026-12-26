@@ -70,6 +70,7 @@ export async function bookAction(
         timeZone: values.timeZone ?? "",
         marketingConsent: values.marketingConsent === "on",
       },
+      { resourceId: values.resourceId || undefined },
     );
     id = created.id;
     token = created.manageToken;

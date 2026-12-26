@@ -396,6 +396,7 @@ const toBooking = (row: typeof bookings.$inferSelect): Booking => ({
   tenantId: row.tenantId,
   eventTypeId: row.eventTypeId,
   resourceId: row.resourceId,
+  resourceRequested: row.resourceRequested,
   contactId: row.contactId,
   startsAt: row.startsAt,
   endsAt: row.endsAt,
@@ -420,6 +421,7 @@ const toRow = (booking: Booking): typeof bookings.$inferInsert => ({
   tenantId: booking.tenantId,
   eventTypeId: booking.eventTypeId,
   resourceId: booking.resourceId,
+  resourceRequested: booking.resourceRequested,
   contactId: booking.contactId,
   startsAt: booking.startsAt,
   endsAt: booking.endsAt,
@@ -540,7 +542,7 @@ export const drizzleBookingRepository: BookingRepository = {
         ),
       );
   },
-  async list(tenantId, { scope, now, limit }) {
+  async list(tenantId, { scope, now, limit, resourceId }) {
     const condition =
       scope === "cancelled"
         ? eq(bookings.status, "cancelled")
@@ -555,11 +557,33 @@ export const drizzleBookingRepository: BookingRepository = {
       .select(withTitle)
       .from(bookings)
       .innerJoin(eventTypes, eq(eventTypes.id, bookings.eventTypeId))
-      .where(and(eq(bookings.tenantId, tenantId), condition))
+      .where(
+        and(
+          eq(bookings.tenantId, tenantId),
+          condition,
+          resourceId ? eq(bookings.resourceId, resourceId) : undefined,
+        ),
+      )
       .orderBy(
         scope === "upcoming" ? asc(bookings.startsAt) : desc(bookings.startsAt),
       )
       .limit(limit);
+    return rows.map(toListItem);
+  },
+  async listBetween(tenantId, from, to) {
+    const rows = await db()
+      .select(withTitle)
+      .from(bookings)
+      .innerJoin(eventTypes, eq(eventTypes.id, bookings.eventTypeId))
+      .where(
+        and(
+          eq(bookings.tenantId, tenantId),
+          inArray(bookings.status, ["confirmed", "no_show"]),
+          gte(bookings.startsAt, from),
+          lt(bookings.startsAt, to),
+        ),
+      )
+      .orderBy(asc(bookings.startsAt));
     return rows.map(toListItem);
   },
   async listToRemind(tenantId, from, to) {

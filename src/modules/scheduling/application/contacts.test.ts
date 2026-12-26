@@ -138,6 +138,7 @@ describe("contacts (CRM)", () => {
     tenantId: "t1",
     eventTypeId: "e1",
     resourceId: "t1",
+    resourceRequested: false,
     contactId,
     startsAt: new Date(startsAt),
     endsAt: new Date(new Date(startsAt).getTime() + 3_600_000),

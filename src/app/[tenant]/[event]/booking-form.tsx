@@ -18,6 +18,8 @@ export function BookingForm(props: {
   event: string;
   start: string;
   timeZone: string;
+  /** Who the client picked, if anyone. */
+  resourceId?: string;
 }) {
   const [state, action] = useActionState(bookAction, initial);
   const v = state.values ?? {};
@@ -28,6 +30,9 @@ export function BookingForm(props: {
       <input type="hidden" name="event" value={props.event} />
       <input type="hidden" name="start" value={props.start} />
       <input type="hidden" name="timeZone" value={props.timeZone} />
+      {props.resourceId ? (
+        <input type="hidden" name="resourceId" value={props.resourceId} />
+      ) : null}
       <div aria-hidden="true" className="hidden">
         <label>
           No rellenes este campo

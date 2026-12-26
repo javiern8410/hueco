@@ -16,7 +16,7 @@ import {
   ResourceNotFoundError,
   resources,
 } from "@/modules/scheduling";
-import { canManage, ForbiddenError } from "@/modules/tenancy";
+import { canManage, ForbiddenError, tenants } from "@/modules/tenancy";
 
 /** Owners and admins only, with the member named in the business's log. */
 async function managerContext() {
@@ -36,6 +36,17 @@ function refresh(id?: string) {
 const citas = (n: number) => (n === 1 ? "1 cita" : `${n} citas`);
 
 export type ResourceState = FormState<ResourceField>;
+
+/** Whether clients pick who attends them on the booking page. */
+export async function setClientChoiceAction(formData: FormData) {
+  const { membership } = await requireMembership();
+  await tenants.setClientsChooseResource(
+    membership,
+    formData.get("clientsChoose") === "on",
+  );
+  revalidatePath("/panel/equipo");
+  redirect("/panel/equipo?eleccion=1");
+}
 
 export async function createResourceAction(
   _prev: ResourceState,

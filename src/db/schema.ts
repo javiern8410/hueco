@@ -107,6 +107,10 @@ export const tenants = pgTable("tenants", {
   panelMaxDaysAhead: integer("panel_max_days_ahead").notNull().default(90),
   /** Email clients a reminder the day before their booking. */
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  /** With several resources, clients pick one on the booking page. */
+  clientsChooseResource: boolean("clients_choose_resource")
+    .notNull()
+    .default(true),
   // Who answers for the clients' data (RGPD art. 13, LSSI-CE art. 10). Null
   // until the owner fills it in; until then nothing of a client is processed.
   legalName: text("legal_name"),
@@ -527,6 +531,8 @@ export const bookings = pgTable(
       .references(() => eventTypes.id, { onDelete: "restrict" }),
     // Who or where. Checked against the tenant by the foreign key below.
     resourceId: text("resource_id").notNull(),
+    // The client picked this resource: changing the time keeps it.
+    resourceRequested: boolean("resource_requested").notNull().default(false),
     contactId: text("contact_id").references(() => contacts.id, {
       onDelete: "set null",
     }),

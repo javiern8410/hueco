@@ -29,6 +29,7 @@ export function tenantRepositoryContract(
         notifyEmail: null,
         panelMaxDaysAhead: 90,
         remindersEnabled: true,
+        clientsChooseResource: true,
         legal: null,
         retentionMonths: 36,
         createdAt: new Date("2026-12-01T10:00:00Z"),
@@ -85,6 +86,7 @@ export function tenantRepositoryContract(
         welcomeMessage: "Hola",
         panelMaxDaysAhead: 180,
         remindersEnabled: false,
+        clientsChooseResource: false,
       };
       await repository.update(updated);
       expect(await repository.findById(value.id)).toEqual(updated);

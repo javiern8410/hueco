@@ -17,6 +17,7 @@ import {
   createResourceAction,
   moveResourceAction,
   reactivateResourceAction,
+  setClientChoiceAction,
 } from "./actions";
 import { ResourceForm } from "./resource-form";
 
@@ -38,7 +39,8 @@ export default async function TeamPage({
   await connection();
   const { membership } = await requireMembership();
   const tenant = await tenantContext(membership.tenant);
-  const { eliminado } = await searchParams;
+  const { eliminado, eleccion } = await searchParams;
+  const choosing = membership.tenant.clientsChooseResource;
   const [list, services] = await Promise.all([
     resources.list(tenant),
     eventTypes.list(tenant.id),
@@ -54,12 +56,12 @@ export default async function TeamPage({
         title="Equipo y puestos"
         description="Cada persona o sillón tiene su propia agenda: dos citas a la misma hora caben si son en puestos distintos. Con un solo puesto, todo funciona como siempre."
       />
-      {eliminado ? (
+      {eliminado || eleccion ? (
         <p
           role="status"
           className="mb-4 rounded-lg bg-mint-100 px-3 py-2 text-sm text-success"
         >
-          Puesto eliminado.
+          {eliminado ? "Puesto eliminado." : "Guardado."}
         </p>
       ) : null}
 
@@ -181,25 +183,59 @@ export default async function TeamPage({
           ) : null}
         </section>
 
-        {manager ? (
-          <section
-            className="card self-start p-5"
-            aria-labelledby="add-resource"
-          >
-            <h2 id="add-resource" className="mb-1 text-lg">
-              Añadir
+        <div className="space-y-6 self-start">
+          <section className="card p-5" aria-labelledby="client-choice">
+            <h2 id="client-choice" className="mb-1 text-lg">
+              En tu página de reservas
             </h2>
-            <p className="mb-4 text-sm text-ink-soft">
-              Empieza con el horario del negocio y todos los servicios; luego
-              puedes cambiarlos.
-            </p>
-            <ResourceForm
-              action={createResourceAction}
-              nameMax={MAX_RESOURCE_NAME}
-              submitLabel="Añadir"
-            />
+            {manager ? (
+              <form action={setClientChoiceAction} className="space-y-4">
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    name="clientsChoose"
+                    defaultChecked={choosing}
+                    className="mt-1 size-5 shrink-0 accent-primary"
+                  />
+                  <span>
+                    Tus clientes eligen con quién
+                    <span className="hint block">
+                      Se les pregunta «¿Con quién?», con «Me da igual» marcado,
+                      y el nombre sale en sus correos. Solo si hay más de un
+                      puesto que haga el servicio. Si lo quitas, Hueco reparte
+                      las citas y no dice nombres.
+                    </span>
+                  </span>
+                </label>
+                <SubmitButton className="btn btn-secondary">
+                  Guardar
+                </SubmitButton>
+              </form>
+            ) : (
+              <p className="text-sm text-ink-soft">
+                {choosing
+                  ? "Tus clientes eligen con quién al reservar."
+                  : "Hueco reparte las citas: tus clientes no eligen con quién."}
+              </p>
+            )}
           </section>
-        ) : null}
+          {manager ? (
+            <section className="card p-5" aria-labelledby="add-resource">
+              <h2 id="add-resource" className="mb-1 text-lg">
+                Añadir
+              </h2>
+              <p className="mb-4 text-sm text-ink-soft">
+                Empieza con el horario del negocio y todos los servicios; luego
+                puedes cambiarlos.
+              </p>
+              <ResourceForm
+                action={createResourceAction}
+                nameMax={MAX_RESOURCE_NAME}
+                submitLabel="Añadir"
+              />
+            </section>
+          ) : null}
+        </div>
       </div>
     </>
   );

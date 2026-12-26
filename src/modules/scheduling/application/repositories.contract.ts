@@ -122,6 +122,7 @@ export function schedulingRepositoriesContract(
     tenantId,
     eventTypeId,
     resourceId: tenantId,
+    resourceRequested: false,
     contactId,
     startsAt: at(startsAt),
     endsAt: at(endsAt),
@@ -559,6 +560,98 @@ export function schedulingRepositoriesContract(
       ]);
       await repos.resources.setServices(tenantA, lucia.id, []);
       expect(await repos.resources.listServiceLinks(tenantA)).toEqual([]);
+    });
+
+    it("lists a day by resource and keeps the client's choice, per tenant", async () => {
+      const repos = await setup();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
+      const typeA = eventType(tenantA);
+      const typeB = eventType(tenantB);
+      await repos.eventTypes.save(typeA);
+      await repos.eventTypes.save(typeB);
+      const lucia = resource(tenantA);
+      await repos.resources.create(lucia);
+
+      const chosen = booking(
+        tenantA,
+        typeA.id,
+        null,
+        "2027-01-04T09:00:00Z",
+        "2027-01-04T09:30:00Z",
+        { resourceId: lucia.id, resourceRequested: true },
+      );
+      const any = booking(
+        tenantA,
+        typeA.id,
+        null,
+        "2027-01-04T08:00:00Z",
+        "2027-01-04T08:30:00Z",
+      );
+      const cancelled = booking(
+        tenantA,
+        typeA.id,
+        null,
+        "2027-01-04T11:00:00Z",
+        "2027-01-04T11:30:00Z",
+        { status: "cancelled", cancelledAt: at("2027-01-01T10:00:00Z") },
+      );
+      const nextDay = booking(
+        tenantA,
+        typeA.id,
+        null,
+        "2027-01-05T09:00:00Z",
+        "2027-01-05T09:30:00Z",
+      );
+      const otherTenant = booking(
+        tenantB,
+        typeB.id,
+        null,
+        "2027-01-04T09:00:00Z",
+        "2027-01-04T09:30:00Z",
+      );
+      for (const b of [chosen, any, cancelled, nextDay, otherTenant])
+        await repos.bookings.create(b);
+
+      expect(
+        (await repos.bookings.findById(chosen.id))?.resourceRequested,
+      ).toBe(true);
+      expect((await repos.bookings.findById(any.id))?.resourceRequested).toBe(
+        false,
+      );
+      const day = await repos.bookings.listBetween(
+        tenantA,
+        at("2027-01-04T00:00:00Z"),
+        at("2027-01-05T00:00:00Z"),
+      );
+      expect(day.map((b) => b.id)).toEqual([any.id, chosen.id]);
+      expect(day[1].eventTitle).toBe(typeA.title);
+      expect(
+        (
+          await repos.bookings.listBetween(
+            tenantB,
+            at("2027-01-04T00:00:00Z"),
+            at("2027-01-05T00:00:00Z"),
+          )
+        ).map((b) => b.id),
+      ).toEqual([otherTenant.id]);
+
+      const now = at("2027-01-01T10:00:00Z");
+      const ofLucia = await repos.bookings.list(tenantA, {
+        scope: "upcoming",
+        now,
+        limit: 10,
+        resourceId: lucia.id,
+      });
+      expect(ofLucia.map((b) => b.id)).toEqual([chosen.id]);
+      expect(
+        await repos.bookings.list(tenantB, {
+          scope: "upcoming",
+          now,
+          limit: 10,
+          resourceId: lucia.id,
+        }),
+      ).toEqual([]);
     });
 
     it("deletes only unused resources and counts their bookings per tenant", async () => {

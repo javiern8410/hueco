@@ -67,6 +67,7 @@ export function makeTenants(deps: {
         notifyEmail: null,
         panelMaxDaysAhead: DEFAULT_PANEL_MAX_DAYS_AHEAD,
         remindersEnabled: true,
+        clientsChooseResource: true,
         legal: null,
         retentionMonths: DEFAULT_RETENTION_MONTHS,
         createdAt: now,
@@ -110,6 +111,20 @@ export function makeTenants(deps: {
           panelMaxDaysAhead ?? membership.tenant.panelMaxDaysAhead,
         remindersEnabled:
           remindersEnabled ?? membership.tenant.remindersEnabled,
+      };
+      await tenants.update(updated);
+      return updated;
+    },
+
+    /** Whether clients pick who attends them. Owners and admins. */
+    async setClientsChooseResource(
+      membership: Membership,
+      value: boolean,
+    ): Promise<Tenant> {
+      if (!canManage(membership.role)) throw new ForbiddenError();
+      const updated: Tenant = {
+        ...membership.tenant,
+        clientsChooseResource: value,
       };
       await tenants.update(updated);
       return updated;

@@ -24,6 +24,10 @@ export function greeting(booking: {
     : "Hola:";
 }
 
+/** "con Lucía" → "Con Lucía." as a line of its own. */
+const whomLine = (withWhom: string | null | undefined) =>
+  withWhom ? [`${withWhom.charAt(0).toUpperCase()}${withWhom.slice(1)}.`] : [];
+
 export function manageUrl(appUrl: string, bookingId: string, token: string) {
   return `${appUrl.replace(/\/$/, "")}/reserva/${bookingId}?t=${encodeURIComponent(token)}`;
 }
@@ -44,7 +48,7 @@ export function createEmailBookingNotifier(
     `${tenant.name} es responsable de tus datos. Cómo los usa y cómo ejercer tus derechos: ${appUrl}/${tenant.slug}/privacidad`;
 
   return {
-    async bookingCreated({ booking, eventType, tenant }, audience) {
+    async bookingCreated({ booking, eventType, tenant, withWhom }, audience) {
       const when = formatRange(
         booking.startsAt,
         booking.endsAt,
@@ -64,6 +68,7 @@ export function createEmailBookingNotifier(
               greeting(booking),
               `Tu cita con ${tenant.name} está confirmada.`,
               `${eventType.title}: ${when} (${timeZoneLabel(booking.attendeeTimeZone, booking.startsAt)}).`,
+              ...whomLine(withWhom),
               ...(where ? [`Lugar: ${where}`] : []),
               "Si no puedes venir, cambia la hora o cancela desde el enlace para liberar el hueco.",
             ],
@@ -82,6 +87,7 @@ export function createEmailBookingNotifier(
                 ? `Se ha creado desde el panel una cita de ${eventType.title}.`
                 : `Tienes una reserva nueva de ${eventType.title}.`,
               `Cuándo: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
+              ...whomLine(withWhom),
               ...(booking.notes
                 ? ["Ha dejado un comentario: míralo en el panel."]
                 : []),
@@ -145,7 +151,14 @@ export function createEmailBookingNotifier(
     },
 
     async bookingRescheduled(
-      { booking, eventType, tenant, previousStartsAt, previousEndsAt },
+      {
+        booking,
+        eventType,
+        tenant,
+        withWhom,
+        previousStartsAt,
+        previousEndsAt,
+      },
       audience,
     ) {
       const tasks: Promise<void>[] = [];
@@ -166,6 +179,7 @@ export function createEmailBookingNotifier(
                 : `${tenant.name} ha cambiado la hora de tu cita.`,
               `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
               `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tz)}.`,
+              ...whomLine(withWhom),
               ...(where ? [`Lugar: ${where}`] : []),
               byClient
                 ? "Si necesitas cambiarla otra vez, usa el mismo enlace."
@@ -190,6 +204,7 @@ export function createEmailBookingNotifier(
                 : "Se ha cambiado una cita desde el panel.",
               `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tenant.timeZone)}.`,
               `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tenant.timeZone)}.`,
+              ...whomLine(withWhom),
               ...(byClient
                 ? []
                 : [
@@ -208,7 +223,30 @@ export function createEmailBookingNotifier(
       await Promise.all(tasks);
     },
 
-    async bookingReminder({ booking, eventType, tenant }) {
+    async bookingResourceChanged({ booking, eventType, tenant, withWhom }) {
+      const email = booking.attendee.email;
+      if (!email) return;
+      const tz = booking.attendeeTimeZone;
+      await send({
+        to: email,
+        subject: `Cita cambiada con ${tenant.name}`,
+        replyTo: tenant.notifyEmail ?? undefined,
+        lines: [
+          greeting(booking),
+          `${tenant.name} ha cambiado quién te atiende. La hora es la misma.`,
+          `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+          ...whomLine(withWhom),
+          "Si no te viene bien, cámbiala o cancela desde el enlace, o responde a este correo.",
+        ],
+        link: {
+          label: "Ver, cambiar o cancelar la cita",
+          href: manageUrl(config.appUrl, booking.id, booking.manageToken),
+        },
+        footer: privacyLine(tenant),
+      });
+    },
+
+    async bookingReminder({ booking, eventType, tenant, withWhom }) {
       const email = booking.attendee.email;
       if (!email) return;
       const tz = booking.attendeeTimeZone;
@@ -222,6 +260,7 @@ export function createEmailBookingNotifier(
           greeting(booking),
           `Te recordamos tu cita con ${tenant.name}.`,
           `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+          ...whomLine(withWhom),
           ...(where ? [`Lugar: ${where}`] : []),
           "Si no puedes venir, cambia la hora o cancela desde el enlace para liberar el hueco.",
         ],
@@ -266,6 +305,11 @@ export const logBookingNotifier: BookingNotifier = {
   },
   async bookingRescheduled({ booking }) {
     console.info(`[scheduling] booking ${booking.id} rescheduled (email off)`);
+  },
+  async bookingResourceChanged({ booking }) {
+    console.info(
+      `[scheduling] booking ${booking.id} resource changed (email off)`,
+    );
   },
   async bookingReminder({ booking }) {
     console.info(`[scheduling] booking ${booking.id} reminded (email off)`);

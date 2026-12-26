@@ -8,12 +8,15 @@ export async function GET(
 ) {
   const { id } = await params;
   const token = new URL(request.url).searchParams.get("t") ?? undefined;
-  const { booking, tenant, eventType } = await bookingForAttendee(id, token);
+  const { booking, tenant, eventType, withWhom } = await bookingForAttendee(
+    id,
+    token,
+  );
   const body = buildIcs({
     uid: `${booking.id}@hueco`,
     start: booking.startsAt,
     end: booking.endsAt,
-    summary: eventType.title,
+    summary: withWhom ? `${eventType.title} ${withWhom}` : eventType.title,
     description: eventType.description,
     location: describeLocation(eventType),
     organizerName: tenant.name,

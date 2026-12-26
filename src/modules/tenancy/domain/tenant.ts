@@ -19,6 +19,8 @@ export interface Tenant {
   readonly panelMaxDaysAhead: number;
   /** Clients get an email the day before their booking. */
   readonly remindersEnabled: boolean;
+  /** With several resources, clients pick one ("¿Con quién?"). */
+  readonly clientsChooseResource: boolean;
   /** Null until the owner fills it in and accepts the contract. */
   readonly legal: TenantLegal | null;
   /** Months without bookings after which a client's data is erased. */

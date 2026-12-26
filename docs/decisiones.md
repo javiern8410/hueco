@@ -7,6 +7,14 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-26
 
+### Los clientes eligen con quién (entrega 3)
+
+- **Decisión:** ajuste "Tus clientes eligen con quién", activado por defecto, en "Equipo y puestos" (encima de "Añadir", para que se encuentre: Javier preguntó dónde estaba). La pregunta solo sale si más de un puesto activo hace el servicio. Si el cliente elige a alguien, se guarda en la cita (`resource_requested`) y, al cambiar la hora desde su enlace, solo se le ofrecen las horas de esa persona; el equipo sí puede moverla a otra, y entonces se avisa al cliente. Los nombres salen al cliente (página, correos, calendario) solo con el ajuste activado y más de un puesto activo; con el ajuste apagado, Hueco reparte y no dice nombres, aunque el cliente lo hubiera elegido antes. La frase es "con Lucía" para una persona y "en Sillón 2" para un puesto.
+- **Agenda:** pestaña "Día por puesto" en Citas, con una columna por puesto (activos en su orden y color; uno de baja solo si tiene citas ese día) y, en el móvil, uno cada vez con botones. Columnas como listas de citas por hora, no como rejilla de horas: se lee bien en cualquier ancho y con citas de duraciones distintas. Filtro por puesto en las otras pestañas.
+- **Contrato de encargado:** el anexo 1 añade el puesto o profesional de cada cita y el nombre del equipo como profesionales. No cambio la versión (0.1): nadie real lo ha aceptado y la revisión del abogado está pendiente (decisión de Javier del 2026-12-22). Informar a los trabajadores de que su nombre sale en la página es cosa del negocio, como empleador.
+- **Descartado:** el ajuste en "Marca y ajustes" (lejos de los puestos, que es donde tiene sentido); rejilla por horas (más trabajo y peor en móvil; se revisa si los pilotos la piden); permitir al cliente cambiar de persona desde su enlace (que cancele y reserve de nuevo).
+- **Quién:** desarrollo y diseño, dentro del plan aprobado por Javier ("sí a las dos", 2026-12-26). Pendiente: que el agente `legal` revise el cambio del contrato y la sección de privacidad.
+
 ### Equipo y puestos en el panel (entrega 2)
 
 - **Decisión:** sección propia en el menú, "Equipo y puestos", con el color melocotón (el único acento que no tenía apartado; ahora significa también equipo). La barra de móvil pasa a seis pestañas ("Equipo"), revisada a 375 px. Solo propietarios y administradores cambian puestos, como el horario; el resto del equipo los ve. Dar de baja un puesto con citas lo desactiva (sus citas siguen y se pueden cambiar de puesto); uno sin citas se elimina. El último puesto activo no se puede dar de baja. Los servicios de cada puesto se marcan en la ficha del puesto; con todos marcados se guarda "todos", para que haga también los servicios nuevos. Cambiar de puesto no avisa al cliente: la hora y el lugar no cambian y aún no se le dice con quién es. Las altas, bajas y cambios de puestos van al registro del negocio con su nombre.

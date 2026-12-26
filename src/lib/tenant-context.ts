@@ -15,6 +15,7 @@ export async function tenantContext(
     timeZone: tenant.timeZone,
     notifyEmail: await tenants.notifyEmailOf(tenant),
     panelMaxDaysAhead: tenant.panelMaxDaysAhead,
+    clientsChooseResource: tenant.clientsChooseResource,
     actor: actor ?? null,
   };
 }

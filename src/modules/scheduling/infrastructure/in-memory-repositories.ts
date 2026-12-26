@@ -253,10 +253,11 @@ export function createInMemoryRepositories() {
           start: b.startsAt,
           end: b.endsAt,
         })),
-    list: async (tenantId, { scope, now, limit }) =>
+    list: async (tenantId, { scope, now, limit, resourceId }) =>
       [...bookingRows.values()]
         .filter((b) => {
           if (b.tenantId !== tenantId) return false;
+          if (resourceId && b.resourceId !== resourceId) return false;
           if (scope === "cancelled") return b.status === "cancelled";
           if (scope === "upcoming")
             return b.status === "confirmed" && b.endsAt > now;
@@ -268,6 +269,17 @@ export function createInMemoryRepositories() {
             : b.startsAt.getTime() - a.startsAt.getTime(),
         )
         .slice(0, limit)
+        .map(withTitle),
+    listBetween: async (tenantId, from, to) =>
+      [...bookingRows.values()]
+        .filter(
+          (b) =>
+            b.tenantId === tenantId &&
+            b.status !== "cancelled" &&
+            b.startsAt >= from &&
+            b.startsAt < to,
+        )
+        .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
         .map(withTitle),
     listToRemind: async (tenantId, from, to) =>
       [...bookingRows.values()].filter(

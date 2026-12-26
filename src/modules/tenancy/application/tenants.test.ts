@@ -136,6 +136,28 @@ describe("tenants", () => {
     ).rejects.toBeInstanceOf(InvalidTenantError);
   });
 
+  it("lets managers decide whether clients choose who attends them", async () => {
+    const { tenants } = setup();
+    const tenant = await tenants.create("u1", {
+      name: "Salón Gil",
+      slug: "",
+      timeZone: "Europe/Madrid",
+    });
+    expect(tenant.clientsChooseResource).toBe(true);
+    const off = await tenants.setClientsChooseResource(
+      { tenant, userId: "u1", role: "owner" },
+      false,
+    );
+    expect(off.clientsChooseResource).toBe(false);
+    expect((await tenants.byId(tenant.id)).clientsChooseResource).toBe(false);
+    await expect(
+      tenants.setClientsChooseResource(
+        { tenant: off, userId: "u2", role: "member" },
+        true,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
   it("needs a valid identity and the contract accepted", async () => {
     const { tenants } = setup();
     const tenant = await tenants.create("u1", {

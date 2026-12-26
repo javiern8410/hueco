@@ -41,6 +41,7 @@ function setup() {
       tenantId: "t1",
       eventTypeId: "e1",
       resourceId,
+      resourceRequested: false,
       contactId: null,
       startsAt: start,
       endsAt: new Date(start.getTime() + 3_600_000),

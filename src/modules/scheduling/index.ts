@@ -218,6 +218,7 @@ export {
   type ResourceField,
   type ResourceKind,
   ResourceNotFoundError,
+  whomPhrase,
 } from "./domain/resource";
 export { groupSlotsByDate } from "./domain/slots";
 export {

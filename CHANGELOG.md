@@ -9,6 +9,10 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **"¿Con quién?" en la página de reservas:** con más de un puesto que haga el servicio, el cliente elige persona o sillón, o "Me da igual" (marcado de entrada). Solo ve las horas libres de quien elige y, si cambia la hora desde su enlace, se queda con esa persona. Su cita, sus correos (confirmación, cambio y recordatorio) y el archivo de calendario dicen con quién es. Se apaga en "Equipo y puestos" → "Tus clientes eligen con quién"; entonces Hueco reparte las citas y no dice nombres.
+- **Día por puesto** en Citas: una columna por persona o sillón (en el móvil, uno cada vez) y filtro por puesto en Próximas, Pasadas y Canceladas. Solo con más de un puesto.
+- Si el equipo cambia de puesto una cita y el negocio dice nombres a sus clientes, al cliente le llega un correo con quién le atiende ahora.
+- La demo de peluquería canina tiene dos peluqueras, Rocío y Nuria.
 - **Equipo y puestos** en el panel: añade a las personas o sillones del negocio, cámbiales el nombre y el orden, y dalos de baja (si nunca tuvieron citas, se eliminan). Cada uno puede tener su propio horario dentro del del negocio, sus días libres y los servicios que hace. Las citas que ya hubiera no se cancelan: el panel avisa de cuántas quedan.
 - **Varios puestos en las citas del panel:** la ficha de cada cita dice con quién es y permite cambiarla a otro puesto libre a esa hora (sin correo al cliente). Al crear una cita se elige el puesto o "el que esté libre". Con un solo puesto no cambia nada.
 - **Base para salones con varios puestos** (sillones, mesas o profesionales): cada cita queda asignada a un puesto y dos citas solo chocan si son del mismo puesto. La reserva elige el puesto libre con menos citas ese día y, al cambiar la hora, mantiene el mismo si puede. De momento cada negocio tiene un único "Puesto 1" y todo funciona igual que antes; las pantallas para crear más llegan en la siguiente entrega.

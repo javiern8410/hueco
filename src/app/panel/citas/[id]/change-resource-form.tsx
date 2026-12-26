@@ -13,9 +13,15 @@ const initial: FormState = { status: "idle" };
 export function ChangeResourceForm({
   id,
   options,
+  tellsClient,
+  requested,
 }: {
   id: string;
   options: { id: string; name: string }[];
+  /** The client is emailed about the change. */
+  tellsClient: boolean;
+  /** The client picked this one when booking. */
+  requested: boolean;
 }) {
   const [state, action] = useActionState(changeResourceAction, initial);
   return (
@@ -33,7 +39,7 @@ export function ChangeResourceForm({
             label="Cambiar de puesto"
             name="resourceId"
             className="min-w-48 flex-1"
-            hint="Misma hora. Al cliente no le llega ningún correo."
+            hint={`${requested ? "El cliente lo eligió al reservar. " : ""}Misma hora. ${tellsClient ? "Le avisamos por correo de quién le atiende ahora." : "Al cliente no le llega ningún correo."}`}
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>

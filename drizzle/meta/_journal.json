@@ -99,6 +99,13 @@
       "when": 1798240450356,
       "tag": "0013_bookings_no_overlap_per_resource",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798305334603,
+      "tag": "0014_client_choice",
+      "breakpoints": true
     }
   ]
 }

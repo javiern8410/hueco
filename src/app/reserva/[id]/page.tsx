@@ -23,7 +23,10 @@ async function ManageBooking({
   await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const token = typeof query.t === "string" ? query.t : undefined;
-  const { booking, tenant, eventType } = await bookingForAttendee(id, token);
+  const { booking, tenant, eventType, withWhom } = await bookingForAttendee(
+    id,
+    token,
+  );
   const tz = booking.attendeeTimeZone;
   const cancelled = booking.status === "cancelled";
   const past = booking.startsAt <= new Date();
@@ -62,6 +65,9 @@ async function ManageBooking({
               {timeZoneLabel(tz, booking.startsAt)}
             </span>
           </p>
+          {withWhom ? (
+            <p className="first-letter:uppercase">{withWhom}</p>
+          ) : null}
           {location ? <p>{location}</p> : null}
           <p className="text-sm text-ink-soft">
             A nombre de {booking.attendee.name}

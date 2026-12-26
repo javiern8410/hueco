@@ -65,7 +65,7 @@ Unos **8 a 10 días de trabajo**, una estimación interna sin medir. Son tres en
 7. Tests: dos reservas a la vez en el último puesto libre, un puesto de vacaciones, y que un negocio de un puesto da los mismos huecos que hoy.
 8. Documentación: `arquitectura.md`, `decisiones.md` y `CHANGELOG.md`. **Punto de control con Javier: subir la entrega 1.**
 
-**Entrega 2 · Equipo y puestos en el panel (3-4 días).** _Hecha el 2026-12-26, sin subir. Las casillas de puestos en la ficha del servicio se dejaron fuera (ver `decisiones.md`)._
+**Entrega 2 · Equipo y puestos en el panel (3-4 días).** _Hecha y subida el 2026-12-26 (702de9b). Las casillas de puestos en la ficha del servicio se dejaron fuera (ver `decisiones.md`)._
 
 1. Nueva sección "Equipo y puestos" en el menú, con un color de la tabla de `diseno.md`: lista, alta, cambio de nombre, orden y baja. Un puesto con citas futuras no se borra; se desactiva, con aviso.
 2. Horario propio y días libres por puesto, con los mismos componentes que "Horario".
@@ -75,7 +75,7 @@ Unos **8 a 10 días de trabajo**, una estimación interna sin medir. Son tres en
 6. Registro de actividad: alta, baja y cambios de puesto en el registro del negocio.
 7. Prueba de punta a punta: un salón con 2 puestos recibe dos reservas a la misma hora, y una tercera ya no cabe. Revisión a 375, 768 y 1280 px en claro y oscuro. **Punto de control con Javier.**
 
-**Entrega 3 · Página de reservas, agenda por columnas y correos (3 días).**
+**Entrega 3 · Página de reservas, agenda por columnas y correos (3 días).** _Hecha el 2026-12-26, sin subir (migración 0014). La revisión del agente `legal` queda pendiente._
 
 1. Página de reservas: "¿Con quién?", con "Me da igual" marcado por defecto, solo si el negocio tiene más de un puesto. Ajuste "Dejar elegir profesional", activado por defecto.
 2. Panel › Citas: vista de día con una columna por puesto (en móvil, un puesto cada vez) y filtro por puesto en la lista.

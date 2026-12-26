@@ -26,7 +26,7 @@ import {
 } from "../domain/contact";
 import type { ScheduleWithExceptions } from "../domain/date-exceptions";
 import type { EventType } from "../domain/event-type";
-import { byLeastBusy, type Resource } from "../domain/resource";
+import { byLeastBusy, type Resource, whomPhrase } from "../domain/resource";
 import {
   type BusyInterval,
   computeSlots,
@@ -191,6 +191,37 @@ export function makeBooking(deps: BookingDeps) {
 
   const resourcesOf = (tenant: TenantContext) =>
     ensureResources(deps.resources, tenant.id, clock.now());
+
+  /**
+   * Who attends the booking, as the client is told ("con Lucía"): only when the
+   * business lets clients choose and has more than one active resource.
+   */
+  async function whomFor(
+    tenant: TenantContext,
+    resourceId: string,
+  ): Promise<string | null> {
+    if (!tenant.clientsChooseResource) return null;
+    const all = await resourcesOf(tenant);
+    if (all.filter((r) => r.active).length < 2) return null;
+    const resource = all.find((r) => r.id === resourceId);
+    return resource ? whomPhrase(resource) : null;
+  }
+
+  /**
+   * Who a client can pick for the service on the booking page, by position.
+   * Empty when the business does not ask or only one resource does it.
+   */
+  async function choicesFor(
+    tenant: TenantContext,
+    eventType: EventType,
+  ): Promise<Resource[]> {
+    if (!tenant.clientsChooseResource) return [];
+    const seats = await seatsFor(tenant, eventType);
+    if (seats.length < 2) return [];
+    return seats
+      .map((seat) => seat.resource)
+      .sort((a, b) => a.position - b.position);
+  }
 
   /**
    * The active resources that do the service, each with its hours: the
@@ -376,31 +407,63 @@ export function makeBooking(deps: BookingDeps) {
   return {
     activeEventType,
 
-    /** Bookable start times in [from, to). */
+    /**
+     * Bookable start times in [from, to): on any resource, or on the one the
+     * client picked (ignored unless it is one of the choices).
+     */
     async slots(
       tenant: TenantContext,
       eventType: EventType,
       from: Date,
       to: Date,
+      resourceId?: string,
     ): Promise<Date[]> {
-      return slotsIn(tenant, eventType, eventType, from, to);
+      const only = resourceId
+        ? (await choicesFor(tenant, eventType)).find((r) => r.id === resourceId)
+        : undefined;
+      return slotsIn(
+        tenant,
+        eventType,
+        eventType,
+        from,
+        to,
+        undefined,
+        only?.id,
+      );
     },
+
+    /** "¿Con quién?" on the booking page: empty when it is not asked. */
+    choices: choicesFor,
+
+    /** Who attends the booking, as the client is told (or null). */
+    withWhom: (tenant: TenantContext, booking: Booking) =>
+      whomFor(tenant, booking.resourceId),
 
     async book(
       tenant: TenantContext,
       eventSlug: string,
       input: BookingRequestInput,
+      /** Who the client picked, if the business lets them. */
+      options: { resourceId?: string } = {},
     ): Promise<Booking> {
       const request = parseBookingRequest(input);
       const eventType = await activeEventType(tenant, eventSlug);
       const end = new Date(
         request.start.getTime() + eventType.durationMinutes * MS_PER_MINUTE,
       );
+      // A pick counts only while the business asks; if the one picked is no
+      // longer offered, the slot the client saw is gone.
+      const choices = options.resourceId
+        ? await choicesFor(tenant, eventType)
+        : [];
+      const picked = choices.find((r) => r.id === options.resourceId);
+      if (choices.length > 0 && !picked) throw new SlotUnavailableError();
       const candidates = await freeAt(
         tenant,
         eventType,
         eventType,
         request.start,
+        { only: picked?.id },
       );
       if (candidates.length === 0) throw new SlotUnavailableError();
       const now = clock.now();
@@ -430,6 +493,7 @@ export function makeBooking(deps: BookingDeps) {
         contactId: contact.id,
         startsAt: request.start,
         endsAt: end,
+        resourceRequested: picked !== undefined,
         status: "confirmed",
         source: "online",
         attendee: {
@@ -456,9 +520,10 @@ export function makeBooking(deps: BookingDeps) {
         "booked_online",
         describe(tenant, eventType.title, booking.startsAt),
       );
+      const withWhom = await whomFor(tenant, booking.resourceId);
       await notify(() =>
         notifier.bookingCreated(
-          { booking, eventType, tenant },
+          { booking, eventType, tenant, withWhom },
           { attendee: true, business: true },
         ),
       );
@@ -580,6 +645,7 @@ export function makeBooking(deps: BookingDeps) {
         endsAt: new Date(
           start.getTime() + eventType.durationMinutes * MS_PER_MINUTE,
         ),
+        resourceRequested: false,
         status: "confirmed",
         source: "panel",
         attendee: {
@@ -606,9 +672,10 @@ export function makeBooking(deps: BookingDeps) {
         "booking_created",
         describe(tenant, eventType.title, booking.startsAt),
       );
+      const withWhom = await whomFor(tenant, booking.resourceId);
       await notify(() =>
         notifier.bookingCreated(
-          { booking, eventType, tenant },
+          { booking, eventType, tenant, withWhom },
           // The business always gets a copy, so the team stays informed.
           { attendee: input.notifyAttendee, business: true },
         ),
@@ -660,12 +727,14 @@ export function makeBooking(deps: BookingDeps) {
         "booking_rescheduled",
         `${eventType.title} · de ${formatWhen(booking.startsAt, tenant.timeZone)} a ${formatWhen(moved.startsAt, tenant.timeZone)}`,
       );
+      const withWhom = await whomFor(tenant, moved.resourceId);
       await notify(() =>
         notifier.bookingRescheduled(
           {
             booking: moved,
             eventType,
             tenant,
+            withWhom,
             previousStartsAt: booking.startsAt,
             previousEndsAt: booking.endsAt,
           },
@@ -696,7 +765,10 @@ export function makeBooking(deps: BookingDeps) {
         .sort((a, b) => a.position - b.position);
     },
 
-    /** Same time, another resource free then. The client is not emailed. */
+    /**
+     * Same time, another resource free then. The client is emailed only when
+     * the business tells clients who attends them.
+     */
     async changeResource(
       tenant: TenantContext,
       id: string,
@@ -726,6 +798,16 @@ export function makeBooking(deps: BookingDeps) {
         "booking_resource_changed",
         `${describe(tenant, eventType.title, booking.startsAt)} · de ${from} a ${target.name}`,
       );
+      const withWhom = await whomFor(tenant, moved.resourceId);
+      if (withWhom)
+        await notify(() =>
+          notifier.bookingResourceChanged({
+            booking: moved,
+            eventType,
+            tenant,
+            withWhom,
+          }),
+        );
       return moved;
     },
 
@@ -737,7 +819,10 @@ export function makeBooking(deps: BookingDeps) {
       to: Date,
       bookingId: string,
     ): Promise<Date[]> {
-      return slotsIn(tenant, eventType, eventType, from, to, bookingId);
+      const booking = await bookings.findInTenant(tenant.id, bookingId);
+      // Whoever the client picked stays: only their free times.
+      const only = booking?.resourceRequested ? booking.resourceId : undefined;
+      return slotsIn(tenant, eventType, eventType, from, to, bookingId, only);
     },
 
     /**
@@ -779,7 +864,11 @@ export function makeBooking(deps: BookingDeps) {
         eventType,
         eventType,
         draft.startsAt,
-        { exceptId: id, prefer: booking.resourceId },
+        {
+          exceptId: id,
+          prefer: booking.resourceId,
+          only: booking.resourceRequested ? booking.resourceId : undefined,
+        },
       );
       const moved = await place(candidates, async (resourceId) => {
         const placed = { ...draft, resourceId };
@@ -792,12 +881,14 @@ export function makeBooking(deps: BookingDeps) {
         "booking_rescheduled",
         `${eventType.title} · de ${formatWhen(booking.startsAt, tenant.timeZone)} a ${formatWhen(moved.startsAt, tenant.timeZone)} · por el cliente`,
       );
+      const withWhom = await whomFor(tenant, moved.resourceId);
       await notify(() =>
         notifier.bookingRescheduled(
           {
             booking: moved,
             eventType,
             tenant,
+            withWhom,
             previousStartsAt: booking.startsAt,
             previousEndsAt: booking.endsAt,
           },
@@ -828,7 +919,12 @@ export function makeBooking(deps: BookingDeps) {
         );
         if (!eventType) continue;
         try {
-          await notifier.bookingReminder({ booking, eventType, tenant });
+          await notifier.bookingReminder({
+            booking,
+            eventType,
+            tenant,
+            withWhom: await whomFor(tenant, booking.resourceId),
+          });
           await bookings.markReminded(tenant.id, booking.id, booking.startsAt);
           sent += 1;
         } catch (error) {
@@ -942,6 +1038,14 @@ export function makeBooking(deps: BookingDeps) {
     },
 
     list: bookings.list.bind(bookings),
+
+    /** A local day's bookings that were not cancelled, by start time. */
+    async day(tenant: TenantContext, date: LocalDate) {
+      const from = zonedToUtc(date, 0, tenant.timeZone);
+      const to = zonedToUtc(addDays(date, 1), 0, tenant.timeZone);
+      if (!from || !to) return [];
+      return bookings.listBetween(tenant.id, from, to);
+    },
   };
 
   async function cancel(
