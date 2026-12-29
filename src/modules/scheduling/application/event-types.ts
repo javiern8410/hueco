@@ -32,6 +32,16 @@ export function makeEventTypes(deps: {
     }
   }
 
+  /** The database keeps addresses unique; this turns a lost race into the form error. */
+  async function saveUnique(eventType: EventType) {
+    try {
+      await eventTypes.save(eventType);
+    } catch (error) {
+      await ensureFreeSlug(eventType.tenantId, eventType.slug, eventType.id);
+      throw error;
+    }
+  }
+
   return {
     list: (tenantId: string) => eventTypes.listByTenant(tenantId),
 
@@ -50,7 +60,7 @@ export function makeEventTypes(deps: {
         tenantId,
         createdAt: clock.now(),
       };
-      await eventTypes.save(eventType);
+      await saveUnique(eventType);
       return eventType;
     },
 
@@ -64,7 +74,7 @@ export function makeEventTypes(deps: {
       const data = parseEventType(input);
       await ensureFreeSlug(tenantId, data.slug, id);
       const updated: EventType = { ...current, ...data };
-      await eventTypes.save(updated);
+      await saveUnique(updated);
       return updated;
     },
 

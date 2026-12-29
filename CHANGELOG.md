@@ -11,6 +11,10 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 - Propuestas de logo para Guardahora en `docs/marca/logo-guardahora.html`.
 
+### Corregido (2026-12-29)
+
+- Si dos negocios se dan de alta a la vez con la misma dirección, o se guardan a la vez dos servicios con la misma dirección, el segundo ve "Esta dirección ya está en uso" o "Ya tienes otro servicio con esta dirección" en lugar de un error. La base de datos ya impedía el duplicado.
+
 ### Cambiado (2026-12-29)
 
 - El producto se llama **Guardahora** (`guardahora.es`) en todo lo visible: cabeceras, pie de las páginas de reserva, correos, textos legales y política de privacidad de cada negocio. El nombre y el dominio están solo en `src/config/product.ts`; los textos legales los toman con `{{PRODUCT_NAME}}`. El repositorio y los nombres internos siguen siendo `hueco`.

@@ -206,6 +206,7 @@ export {
   InvalidEventTypeError,
   LOCATION_TYPES,
   type LocationType,
+  RESERVED_EVENT_SLUGS,
 } from "./domain/event-type";
 export { buildIcs } from "./domain/ics";
 export {

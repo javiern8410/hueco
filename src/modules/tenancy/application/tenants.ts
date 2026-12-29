@@ -75,9 +75,14 @@ export function makeTenants(deps: {
       try {
         await tenants.createWithOwner(tenant, userId, now);
       } catch (error) {
-        // Two requests at once: the database lets only one through.
+        // Two requests at once: the database lets only one through, both
+        // for the same user and for the same address.
         if (await tenants.findMembershipByUser(userId))
           throw new AlreadyMemberError();
+        if (await tenants.slugTaken(data.slug))
+          throw new InvalidTenantError({
+            slug: "Esta dirección ya está en uso",
+          });
         throw error;
       }
       return tenant;

@@ -54,6 +54,14 @@ export class InvalidEventTypeError extends Error {
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/**
+ * Service addresses that would clash with pages under /{negocio}.
+ * Keep in sync with the folders in src/app/[tenant] (a test checks it).
+ */
+export const RESERVED_EVENT_SLUGS: ReadonlySet<string> = new Set([
+  "privacidad",
+]);
+
 /** "Primera visita (30')" -> "primera-visita-30". */
 export function slugify(value: string): string {
   return value
@@ -79,8 +87,10 @@ const eventTypeSchema = z.object({
     .trim()
     .max(60, "Máximo 60 caracteres")
     .regex(SLUG_PATTERN, "Solo minúsculas, números y guiones")
-    // /{negocio}/privacidad is the business's privacy page.
-    .refine((value) => value !== "privacidad", "Esta dirección está reservada"),
+    .refine(
+      (value) => !RESERVED_EVENT_SLUGS.has(value),
+      "Esta dirección está reservada",
+    ),
   description: z
     .string()
     .trim()

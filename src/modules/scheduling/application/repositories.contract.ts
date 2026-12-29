@@ -207,6 +207,22 @@ export function schedulingRepositoriesContract(
       expect(await repos.eventTypes.listByTenant(tenantA)).toEqual([updated]);
     });
 
+    it("keeps one service per address in a business, not across businesses", async () => {
+      const repos = await setup();
+      const tenantA = await tenantIn(repos);
+      const tenantB = await tenantIn(repos);
+      const value = eventType(tenantA);
+      await repos.eventTypes.save(value);
+
+      await expect(
+        repos.eventTypes.save(eventType(tenantA, { slug: value.slug })),
+      ).rejects.toThrow();
+      await expect(
+        repos.eventTypes.save(eventType(tenantB, { slug: value.slug })),
+      ).resolves.toBeUndefined();
+      expect(await repos.eventTypes.listByTenant(tenantA)).toEqual([value]);
+    });
+
     it("deletes unused event types and archives used ones", async () => {
       const repos = await setup();
       const tenant = await tenantIn(repos);

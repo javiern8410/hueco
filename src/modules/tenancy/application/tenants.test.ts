@@ -67,6 +67,39 @@ describe("tenants", () => {
     ).rejects.toThrow(/Invalid tenant/);
   });
 
+  it("gives the address to only one of two businesses created at once", async () => {
+    const { tenants, repository } = setup();
+    repository.addUser({ id: "u2", name: "Bea", email: "bea@example.com" });
+    // The other signup saved between this one's check and its save.
+    const slugTaken = repository.slugTaken;
+    let stale = false;
+    repository.slugTaken = async (slug) => {
+      if (stale) {
+        stale = false;
+        return false;
+      }
+      return slugTaken(slug);
+    };
+    await tenants.create("u1", {
+      name: "Clínica Sol",
+      slug: "clinica-sol",
+      timeZone: "Europe/Madrid",
+    });
+    stale = true;
+    const error = await tenants
+      .create("u2", {
+        name: "Clínica Sol",
+        slug: "clinica-sol",
+        timeZone: "Europe/Madrid",
+      })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(InvalidTenantError);
+    expect((error as InvalidTenantError).fields.slug).toBe(
+      "Esta dirección ya está en uso",
+    );
+    expect(await tenants.membershipOf("u2")).toBeNull();
+  });
+
   it("updates branding for managers only", async () => {
     const { tenants } = setup();
     const tenant = await tenants.create("u1", {

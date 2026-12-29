@@ -65,6 +65,22 @@ export function tenantRepositoryContract(
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     });
 
+    it("gives an address to one business only, even when two signups race", async () => {
+      const { repository, createUser } = await setup();
+      const first = await createUser(`${unique()}@example.com`);
+      const second = await createUser(`${unique()}@example.com`);
+      const a = tenant();
+      const b = { ...tenant(), slug: a.slug };
+      const results = await Promise.allSettled([
+        repository.createWithOwner(a, first, new Date()),
+        repository.createWithOwner(b, second, new Date()),
+      ]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const loser = results[0].status === "rejected" ? first : second;
+      // The losing signup is left without a business, ready to try again.
+      expect(await repository.findMembershipByUser(loser)).toBeNull();
+    });
+
     it("returns nothing for unknown slugs and users", async () => {
       const { repository } = await setup();
       expect(await repository.findBySlug(`nope-${unique()}`)).toBeNull();

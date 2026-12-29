@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-29
 
+### Direcciones de reserva sin duplicados
+
+- **Pedido de Javier:** que no se repitan las direcciones de las páginas de reserva, ni dentro de un negocio ni entre negocios.
+- **Cómo queda:** la dirección de un negocio (`/{negocio}`) es única en toda la aplicación (restricción `tenants_slug_unique`) y no se puede cambiar después del alta. La de un servicio (`/{negocio}/{servicio}`) es única dentro de su negocio (índice `event_types_tenant_slug_idx`); en negocios distintos se puede repetir porque la URL completa es otra. Los servicios ocultos o archivados siguen ocupando su dirección, para que un enlace viejo no lleve a otro servicio.
+- **Rutas de la aplicación:** ningún negocio puede tomar una dirección de la aplicación (`panel`, `entrar`, `legal`...) ni un servicio la de una página del negocio (`privacidad`). Una prueba compara las listas reservadas con las carpetas de `src/app` y falla si se añade una página sin reservarla.
+- **Carreras:** si dos peticiones pasan la comprobación a la vez, la base de datos deja pasar solo una y la otra recibe el error del formulario. Probado en el contrato de los repositorios contra PostgreSQL.
+
 ### El producto se llama Guardahora
 
 - **Decisión de Javier:** el nombre visible pasa de Hueco a **Guardahora** (`guardahora.es`). El nombre y el dominio viven en un solo sitio, `src/config/product.ts`; los textos legales usan `{{PRODUCT_NAME}}`, que rellena `fillIn`.

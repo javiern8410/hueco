@@ -69,6 +69,14 @@ export function createInMemoryRepositories() {
     save: async (eventType) => {
       const current = eventTypeRows.get(eventType.id);
       if (current && current.tenantId !== eventType.tenantId) return;
+      // Like event_types_tenant_slug_idx: one address per business.
+      const clash = [...eventTypeRows.values()].some(
+        (e) =>
+          e.tenantId === eventType.tenantId &&
+          e.slug === eventType.slug &&
+          e.id !== eventType.id,
+      );
+      if (clash) throw new Error("duplicate slug");
       eventTypeRows.set(eventType.id, eventType);
     },
     slugTaken: async (tenantId, slug, exceptId) =>

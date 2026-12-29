@@ -141,7 +141,7 @@ export function isSpanishTaxId(value: string): boolean {
 
 /**
  * Slugs that would clash with app routes or look official.
- * Keep in sync with the top-level folders in src/app.
+ * Keep in sync with the top-level folders in src/app (a test checks it).
  */
 export const RESERVED_SLUGS = new Set([
   "api",
