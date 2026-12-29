@@ -11,7 +11,7 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 - **Decisión de Javier:** el nombre visible pasa de Hueco a **Guardahora** (`guardahora.es`). El nombre y el dominio viven en un solo sitio, `src/config/product.ts`; los textos legales usan `{{PRODUCT_NAME}}`, que rellena `fillIn`. El repositorio, los paquetes, las tablas, el módulo, la clave `hueco-theme` y los correos de demo (`@hueco.test`) no cambian.
 - **Contrato:** sigue en la versión 0.2. Solo cambia el nombre comercial del servicio, ningún negocio real lo ha aceptado y las cuentas de prueba no tienen que aceptarlo otra vez.
-- **Logo:** de momento se queda la H; hay tres propuestas para Guardahora en `docs/marca/logo-guardahora.html`.
+- **Logo (decisión de Javier):** la G que guarda, opción A de `docs/marca/logo-guardahora.html`: una G con las piezas y los colores de Expancube y la pieza melocotón en el sitio de la barra de la G. Es la inicial, como lo era la H, y aguanta en 16 px. Descartadas: la cuadrícula con la hora apartada (B) y el marcapáginas con reloj (C). El componente sigue llamándose `HuecoSymbol`.
 - **Sin comprobar:** si el dominio está libre y si el nombre choca con una marca registrada (OEPM/EUIPO). Antes de publicar.
 
 ### Precio de fundador: 6 meses

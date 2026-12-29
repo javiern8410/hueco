@@ -2,9 +2,11 @@ import Link from "next/link";
 import { product } from "@/config/product";
 
 /**
- * Hueco symbol: an H of Expancube's rounded pieces whose upper gap (the free
- * slot) takes Expancube's peach piece. Own product, same family of pieces.
- * Drawn in docs/marca/logo-propuestas.html (option A).
+ * Product symbol (Guardahora): a G of Expancube's rounded pieces (stem, top
+ * bar, bottom bar and the elbow rising on the right). The peach piece sits
+ * where the G's crossbar goes: the hour kept for you. Same family of pieces
+ * as Expancube, own drawing. Drawn in docs/marca/logo-guardahora.html
+ * (option A). The component keeps its internal name.
  */
 export function HuecoSymbol({
   className,
@@ -15,7 +17,7 @@ export function HuecoSymbol({
   inverted?: boolean;
 }) {
   // Default: follows the page theme (dark mode uses the inverted blues).
-  const [left, right, bar] = inverted
+  const [stem, bars, elbow] = inverted
     ? ["fill-[#A8BDF7]", "fill-[#CAD7FF]", "fill-[#86A0EC]"]
     : [
         "fill-[#3450B0] dark:fill-[#A8BDF7]",
@@ -24,10 +26,11 @@ export function HuecoSymbol({
       ];
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-      <rect x="6" y="6" width="29" height="88" rx="9" className={left} />
-      <rect x="65" y="6" width="29" height="88" rx="9" className={right} />
-      <rect x="39" y="55" width="22" height="18" rx="6" className={bar} />
-      <rect x="39" y="17" width="22" height="22" rx="6" fill="#FFA078" />
+      <rect x="6" y="6" width="27" height="88" rx="9" className={stem} />
+      <rect x="37" y="6" width="57" height="24" rx="8" className={bars} />
+      <rect x="37" y="70" width="29" height="24" rx="8" className={bars} />
+      <rect x="70" y="44" width="24" height="50" rx="8" className={elbow} />
+      <rect x="44" y="44" width="22" height="22" rx="7" fill="#FFA078" />
     </svg>
   );
 }

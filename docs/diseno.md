@@ -112,12 +112,12 @@ Titulares en minúscula de frase. Una palabra clave por titular como mucho lleva
 
 ### Logotipo
 
-- **Símbolo:** una H hecha con las piezas redondeadas de Expancube. En el hueco de arriba entra la pieza melocotón: la cita que llena un hueco. Es un producto propio de la misma familia: mismas piezas y mismos colores, dibujo distinto. Componente `HuecoSymbol` (`src/components/brand/logo.tsx`) y favicon `src/app/icon.svg`.
-- **Logotipo:** símbolo + "Hueco" en Funnel Display 700, `brand-900` (`ProductLogo`). "de Expancube" no va junto al logotipo: va en el pie de página y en los textos legales.
+- **Símbolo:** una G hecha con las piezas redondeadas de Expancube (palo, barra de arriba, barra de abajo y codo a la derecha). En el sitio de la barra de la G entra la pieza melocotón: la hora guardada. Es un producto propio de la misma familia: mismas piezas y mismos colores, dibujo distinto. Componente `HuecoSymbol` (`src/components/brand/logo.tsx`, conserva el nombre interno) y favicon `src/app/icon.svg`.
+- **Logotipo:** símbolo + nombre del producto (`product.name`, hoy "Guardahora") en Funnel Display 700, `brand-900` (`ProductLogo`). "de Expancube" no va junto al logotipo: va en el pie de página y en los textos legales.
 - **Sobre oscuro:** `HuecoSymbol inverted` (azules claros; la pieza melocotón no cambia) y texto blanco.
 - **No hacer:** cambiar los colores de las piezas, girar el símbolo, quitar la pieza melocotón o ponerle sombra.
 - **Una tinta** (sin color): todo `brand-900` y la pieza en blanco con borde.
-- Propuestas y tamaños pequeños en `docs/marca/logo-propuestas.html`. Manual de marca completo, para enseñar: `docs/marca/identidad.html`.
+- Propuestas en `docs/marca/logo-guardahora.html` (la G es la opción A; las de la H, de cuando se llamaba Hueco, en `logo-propuestas.html`). Manual de marca completo, para enseñar: `docs/marca/identidad.html`.
 
 ## 5. Forma y profundidad
 
