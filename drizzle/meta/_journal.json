@@ -106,6 +106,13 @@
       "when": 1798305334603,
       "tag": "0014_client_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798547172450,
+      "tag": "0015_peninsular_time_zone",
+      "breakpoints": true
     }
   ]
 }

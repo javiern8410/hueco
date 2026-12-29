@@ -11,6 +11,10 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 - Propuestas de logo para Guardahora en `docs/marca/logo-guardahora.html`.
 
+### Cambiado (2026-12-29, hora peninsular)
+
+- **Todo va en hora peninsular.** Desaparece la elección de zona horaria: en el alta, en "Marca y ajustes", en el horario y en la página de reservas (que ya no cambia las horas según el país del visitante). Las páginas y los correos dicen "hora peninsular". Una migración pasa los negocios, horarios y citas que hubiera a `Europe/Madrid`; las horas guardadas no cambian porque van en UTC.
+
 ### Cambiado (2026-12-29, páginas de reserva)
 
 - **Páginas de reserva más vivas y pensadas para el móvil.** Cabecera con el color del negocio a todo lo ancho, sus datos en fichas y una entrada suave. Cada servicio dice su próximo hueco ("Próximo hueco: hoy, 18:30"). Al reservar, una barra de pasos, el calendario empieza en la semana actual, las horas van por mañana, tarde y noche en botones grandes, "¿Con quién?" muestra la inicial de cada persona y la hora elegida se ve en una tarjeta del color del negocio. Con colores de marca claros el texto pasa a oscuro y el contraste se mantiene.

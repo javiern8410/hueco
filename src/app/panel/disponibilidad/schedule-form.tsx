@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useState } from "react";
 import { XIcon } from "@/components/icons";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { COMMON_TIME_ZONES } from "@/lib/time-zones";
 import { type ScheduleState, saveScheduleAction } from "./actions";
 
 type Range = { start: string; end: string };
@@ -16,14 +15,13 @@ export type DayValue = { weekday: number; label: string; ranges: Range[] };
 const initial: ScheduleState = { status: "idle" };
 
 /**
- * The week's opening ranges. Also used for a resource's own hours, with its
- * own action, no time zone choice and the resource id in `hidden`.
+ * The week's opening ranges, in peninsular time. Also used for a resource's
+ * own hours, with its own action and the resource id in `hidden`.
  */
 export function ScheduleForm({
-  timeZone: initialZone,
+  timeZone,
   days: initialDays,
   action: save = saveScheduleAction,
-  showTimeZone = true,
   hidden = {},
   submitLabel = "Guardar horario",
   closedLabel = "Cerrado",
@@ -31,21 +29,15 @@ export function ScheduleForm({
   timeZone: string;
   days: DayValue[];
   action?: (state: ScheduleState, formData: FormData) => Promise<ScheduleState>;
-  showTimeZone?: boolean;
   hidden?: Record<string, string>;
   submitLabel?: string;
   /** What an unticked day says: "Cerrado", or "No trabaja" for a person. */
   closedLabel?: string;
 }) {
   const [state, action] = useActionState(save, initial);
-  const zoneId = `timeZone-${useId().replace(/:/g, "")}`;
-  const [timeZone, setTimeZone] = useState(initialZone);
   const [days, setDays] = useState(() =>
     initialDays.map((d) => ({ ...d, ranges: d.ranges.map(keyed) })),
   );
-  const zones = COMMON_TIME_ZONES.some((z) => z.value === initialZone)
-    ? COMMON_TIME_ZONES
-    : [{ value: initialZone, label: initialZone }, ...COMMON_TIME_ZONES];
 
   const update = (weekday: number, ranges: KeyedRange[]) =>
     setDays((current) =>
@@ -66,23 +58,6 @@ export function ScheduleForm({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <FormMessage status={state.status} message={state.message} />
-      <div className={showTimeZone ? "card max-w-sm p-5" : "hidden"}>
-        <label htmlFor={zoneId} className="label">
-          Zona horaria del negocio
-        </label>
-        <select
-          id={zoneId}
-          className="input"
-          value={timeZone}
-          onChange={(e) => setTimeZone(e.currentTarget.value)}
-        >
-          {zones.map((zone) => (
-            <option key={zone.value} value={zone.value}>
-              {zone.label}
-            </option>
-          ))}
-        </select>
-      </div>
       <ul className="card divide-y divide-line">
         {days.map((day) => {
           const open = day.ranges.length > 0;

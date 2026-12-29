@@ -4,7 +4,6 @@ import { useActionState, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { COMMON_TIME_ZONES } from "@/lib/time-zones";
 import { type BrandingState, saveBrandingAction } from "./actions";
 
 const initial: BrandingState = { status: "idle" };
@@ -13,7 +12,6 @@ export interface BrandingValues {
   name: string;
   brandColor: string;
   logoUrl: string;
-  timeZone: string;
   welcomeMessage: string;
   notifyEmail: string;
   panelMaxDaysAhead: string;
@@ -120,22 +118,6 @@ export function BrandingForm({
           error={errors.welcomeMessage}
           hint="Aparece en tu página de reservas."
         />
-        <Field
-          as="select"
-          label="Zona horaria"
-          name="timeZone"
-          defaultValue={v.timeZone}
-          error={errors.timeZone}
-        >
-          {(COMMON_TIME_ZONES.some((z) => z.value === v.timeZone)
-            ? COMMON_TIME_ZONES
-            : [{ value: v.timeZone, label: v.timeZone }, ...COMMON_TIME_ZONES]
-          ).map((zone) => (
-            <option key={zone.value} value={zone.value}>
-              {zone.label}
-            </option>
-          ))}
-        </Field>
         <Field
           label="Correo para avisos de citas"
           name="notifyEmail"

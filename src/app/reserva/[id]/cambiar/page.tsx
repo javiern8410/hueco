@@ -4,12 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TenantFooter, TenantHeader } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
-import {
-  formatClock,
-  formatLongDate,
-  formatShortDay,
-  timeZoneLabel,
-} from "@/lib/format";
+import { formatClock, formatLongDate, formatShortDay } from "@/lib/format";
 import {
   addDays,
   attendeeCanChange,
@@ -181,7 +176,7 @@ async function ChangeTime({
                   </li>
                 ))}
               </ul>
-              <p className="hint mt-2">{timeZoneLabel(tz, now)}</p>
+              <p className="hint mt-2">Horas en hora peninsular.</p>
             </section>
           </>
         )}

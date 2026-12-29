@@ -19,7 +19,6 @@ import {
   describeLocation,
   EventTypeUnavailableError,
   groupSlotsByDate,
-  isValidTimeZone,
   type LocalDate,
   weekdayOf,
   whomPhrase,
@@ -28,7 +27,6 @@ import {
 } from "@/modules/scheduling";
 import { tenantBySlug } from "../data";
 import { BookingForm } from "./booking-form";
-import { TimeZonePicker } from "./time-zone-picker";
 
 type SearchParams = Awaited<PageProps<"/[tenant]/[event]">["searchParams"]>;
 const one = (value: SearchParams[string]) =>
@@ -69,8 +67,8 @@ async function Booker({
       throw error;
     });
 
-  const tzParam = one(query.tz);
-  const tz = tzParam && isValidTimeZone(tzParam) ? tzParam : tenant.timeZone;
+  // Always peninsular time, wherever the visitor is.
+  const tz = tenant.timeZone;
   const today = zonedParts(new Date(), tz).date;
   const thisMonth = today.slice(0, 7);
   const monthParam = one(query.mes);
@@ -103,7 +101,6 @@ async function Booker({
   const base = `/${tenant.slug}/${eventType.slug}`;
   const href = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams({
-      tz,
       mes: month,
       ...(selected ? { dia: selected } : {}),
       ...(picked ? { con: picked.id } : {}),
@@ -260,7 +257,6 @@ async function Booker({
                 consentText={consentText(tenant.name)}
                 event={eventType.slug}
                 start={chosen.toISOString()}
-                timeZone={tz}
                 resourceId={picked?.id}
               />
             </>
@@ -458,9 +454,9 @@ async function Booker({
               </div>
             </>
           )}
-          <div className="mt-6 border-t border-line pt-4">
-            <TimeZonePicker current={tz} />
-          </div>
+          <p className="mt-6 border-t border-line pt-4 text-sm text-ink-soft">
+            Horas en hora peninsular.
+          </p>
         </section>
       </div>
     </>

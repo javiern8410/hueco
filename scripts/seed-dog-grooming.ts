@@ -67,7 +67,6 @@ async function main() {
   await tenants.create(owner.id, {
     name: DEMO.business,
     slug: DEMO.slug,
-    timeZone: "Europe/Madrid",
   });
   let membership = await tenants.membershipOf(owner.id);
   if (!membership) throw new Error("The demo user has no business.");
@@ -99,7 +98,6 @@ async function main() {
   const tenant = await tenants.updateBranding(membership, {
     name: DEMO.business,
     brandColor: "#C2410C",
-    timeZone: "Europe/Madrid",
     welcomeMessage:
       "Baño, corte y mimos para tu perro en Ruzafa. Elige el servicio según su tamaño; si dudas, reserva el grande y lo ajustamos.",
     notifyEmail: "",

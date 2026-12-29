@@ -171,6 +171,12 @@ export const RESERVED_SLUGS = new Set([
   "_next",
 ]);
 
+/**
+ * Every business works in peninsular Spanish time (decision of 2026-12-29):
+ * the booking pages, the panel and the emails show times in this zone.
+ */
+export const PENINSULAR_TIME_ZONE = "Europe/Madrid";
+
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
@@ -182,15 +188,6 @@ export function slugify(value: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-}
-
-function isTimeZone(value: string) {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 const emptyToNull = (value: string) => value || null;
@@ -212,18 +209,14 @@ const nameSchema = z
   .min(2, "Escribe el nombre de la empresa")
   .max(80, "Máximo 80 caracteres");
 
-const timeZoneSchema = z.string().refine(isTimeZone, "Zona horaria no válida");
-
 const newTenantSchema = z.object({
   name: nameSchema,
   slug: slugSchema,
-  timeZone: timeZoneSchema,
 });
 
 const brandingSchema = z.object({
   name: nameSchema,
   brandColor: z.string().trim().regex(HEX_COLOR, "Usa un color como #3450B0"),
-  timeZone: timeZoneSchema,
   welcomeMessage: z
     .string()
     .trim()

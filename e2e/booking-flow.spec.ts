@@ -34,7 +34,7 @@ test("a business signs up and a client books and cancels an appointment", async 
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 
   // A client in the Canary Islands (one hour behind) books on the public page;
-  // the page switches to their time zone.
+  // times stay in peninsular time, the only one the app uses.
   const client = await (
     await browser.newContext({ timezoneId: "Atlantic/Canary" })
   ).newPage();
@@ -43,7 +43,8 @@ test("a business signs up and a client books and cancels an appointment", async 
     client.getByRole("heading", { name: "Estudio Sol" }),
   ).toBeVisible();
   await client.getByRole("link", { name: /Primera visita/ }).click();
-  await expect(client).toHaveURL(/tz=Atlantic%2FCanary/);
+  await expect(client.getByText("Horas en hora peninsular.")).toBeVisible();
+  await expect(client).not.toHaveURL(/tz=/);
   // If this month has no slots left, move to the next one.
   if (await client.getByText("No quedan huecos este mes.").isVisible()) {
     await client.getByRole("link", { name: "Mes siguiente" }).click();

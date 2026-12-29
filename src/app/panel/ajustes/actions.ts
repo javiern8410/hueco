@@ -38,7 +38,6 @@ export async function saveBrandingAction(
     await tenants.updateBranding(current, {
       name: values.name ?? "",
       brandColor: values.brandColor ?? "",
-      timeZone: values.timeZone ?? "",
       welcomeMessage: values.welcomeMessage ?? "",
       notifyEmail: values.notifyEmail ?? "",
       panelMaxDaysAhead: values.panelMaxDaysAhead ?? "",

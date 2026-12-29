@@ -30,16 +30,16 @@ describe("tenants", () => {
     const tenant = await tenants.create("u1", {
       name: "Peluquería Álvarez",
       slug: "",
-      timeZone: "Europe/Madrid",
     });
     expect(tenant.slug).toBe("peluqueria-alvarez");
+    // Always peninsular time: there is no zone to choose.
+    expect(tenant.timeZone).toBe("Europe/Madrid");
     expect((await tenants.membershipOf("u1"))?.role).toBe("owner");
     expect(await tenants.notifyEmailOf(tenant)).toBe("ana@example.com");
     await expect(
       tenants.create("u1", {
         name: "Otra",
         slug: "",
-        timeZone: "Europe/Madrid",
       }),
     ).rejects.toBeInstanceOf(AlreadyMemberError);
   });
@@ -50,19 +50,16 @@ describe("tenants", () => {
       tenants.create("u1", {
         name: "Panel",
         slug: "panel",
-        timeZone: "Europe/Madrid",
       }),
     ).rejects.toBeInstanceOf(InvalidTenantError);
     await tenants.create("u1", {
       name: "Clínica Sol",
       slug: "",
-      timeZone: "Europe/Madrid",
     });
     await expect(
       tenants.create("u2", {
         name: "Clínica Sol",
         slug: "",
-        timeZone: "Europe/Madrid",
       }),
     ).rejects.toThrow(/Invalid tenant/);
   });
@@ -83,14 +80,12 @@ describe("tenants", () => {
     await tenants.create("u1", {
       name: "Clínica Sol",
       slug: "clinica-sol",
-      timeZone: "Europe/Madrid",
     });
     stale = true;
     const error = await tenants
       .create("u2", {
         name: "Clínica Sol",
         slug: "clinica-sol",
-        timeZone: "Europe/Madrid",
       })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(InvalidTenantError);
@@ -105,12 +100,10 @@ describe("tenants", () => {
     const tenant = await tenants.create("u1", {
       name: "Clínica Sol",
       slug: "",
-      timeZone: "Europe/Madrid",
     });
     const branding = {
       name: "Clínica Sol",
       brandColor: "#0F766E",
-      timeZone: "Atlantic/Canary",
       welcomeMessage: "Bienvenido",
       notifyEmail: "",
     };
@@ -121,7 +114,7 @@ describe("tenants", () => {
     expect(updated).toMatchObject({
       brandColor: "#0F766E",
       logoUrl: null,
-      timeZone: "Atlantic/Canary",
+      timeZone: "Europe/Madrid",
       // Not sent: the current value (90 by default) stays.
       panelMaxDaysAhead: 90,
     });
@@ -174,7 +167,6 @@ describe("tenants", () => {
     const tenant = await tenants.create("u1", {
       name: "Salón Gil",
       slug: "",
-      timeZone: "Europe/Madrid",
     });
     expect(tenant.clientsChooseResource).toBe(true);
     const off = await tenants.setClientsChooseResource(
@@ -196,7 +188,6 @@ describe("tenants", () => {
     const tenant = await tenants.create("u1", {
       name: "Clínica Sol",
       slug: "",
-      timeZone: "Europe/Madrid",
     });
     expect(legalReady(tenant)).toBe(false);
     const owner = { tenant, userId: "u1", role: "owner" } as const;
@@ -268,7 +259,6 @@ describe("tenants", () => {
     const tenant = await tenants.create("u1", {
       name: "Clínica Sol",
       slug: "",
-      timeZone: "Europe/Madrid",
     });
     const owner = { tenant, userId: "u1", role: "owner" } as const;
     await expect(

@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { COMMON_TIME_ZONES } from "@/lib/time-zones";
 import { createTenantAction, type OnboardingState } from "./actions";
 
 const initial: OnboardingState = { status: "idle" };
@@ -54,19 +53,6 @@ export function OnboardingForm({ appHost }: { appHost: string }) {
         error={state.fields?.slug}
         required
       />
-      <Field
-        as="select"
-        label="Zona horaria"
-        name="timeZone"
-        defaultValue={v.timeZone ?? "Europe/Madrid"}
-        error={state.fields?.timeZone}
-      >
-        {COMMON_TIME_ZONES.map((zone) => (
-          <option key={zone.value} value={zone.value}>
-            {zone.label}
-          </option>
-        ))}
-      </Field>
       <SubmitButton className="btn btn-primary w-full" pendingLabel="Creando…">
         Crear mi agenda
       </SubmitButton>

@@ -1,5 +1,5 @@
 import type { EmailMessage } from "@/lib/email";
-import { formatRange, timeZoneLabel } from "@/lib/format";
+import { formatRange } from "@/lib/format";
 import type { BookingNotifier, TenantContext } from "../application/ports";
 import { CONSENT_REQUEST_DAYS } from "../domain/consent";
 import { describeLocation } from "./location";
@@ -67,7 +67,7 @@ export function createEmailBookingNotifier(
             lines: [
               greeting(booking),
               `Tu cita con ${tenant.name} está confirmada.`,
-              `${eventType.title}: ${when} (${timeZoneLabel(booking.attendeeTimeZone, booking.startsAt)}).`,
+              `${eventType.title}: ${when} (hora peninsular).`,
               ...whomLine(withWhom),
               ...(where ? [`Lugar: ${where}`] : []),
               "Si no puedes venir, cambia la hora o cancela desde el enlace para liberar el hueco.",
@@ -177,7 +177,7 @@ export function createEmailBookingNotifier(
               byClient
                 ? `Has cambiado la hora de tu cita con ${tenant.name}.`
                 : `${tenant.name} ha cambiado la hora de tu cita.`,
-              `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+              `Nueva hora: ${formatRange(booking.startsAt, booking.endsAt, tz)} (hora peninsular).`,
               `Antes era: ${formatRange(previousStartsAt, previousEndsAt, tz)}.`,
               ...whomLine(withWhom),
               ...(where ? [`Lugar: ${where}`] : []),
@@ -234,7 +234,7 @@ export function createEmailBookingNotifier(
         lines: [
           greeting(booking),
           `${tenant.name} ha cambiado quién te atiende. La hora es la misma.`,
-          `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+          `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (hora peninsular).`,
           ...whomLine(withWhom),
           "Si no te viene bien, cámbiala o cancela desde el enlace, o responde a este correo.",
         ],
@@ -259,7 +259,7 @@ export function createEmailBookingNotifier(
         lines: [
           greeting(booking),
           `Te recordamos tu cita con ${tenant.name}.`,
-          `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (${timeZoneLabel(tz, booking.startsAt)}).`,
+          `${eventType.title}: ${formatRange(booking.startsAt, booking.endsAt, tz)} (hora peninsular).`,
           ...whomLine(withWhom),
           ...(where ? [`Lugar: ${where}`] : []),
           "Si no puedes venir, cambia la hora o cancela desde el enlace para liberar el hueco.",

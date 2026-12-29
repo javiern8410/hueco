@@ -67,7 +67,7 @@ export async function bookAction(
         phone: values.phone ?? "",
         notes: values.notes ?? "",
         start: values.start ?? "",
-        timeZone: values.timeZone ?? "",
+        timeZone: tenant.timeZone,
         marketingConsent: values.marketingConsent === "on",
       },
       { resourceId: values.resourceId || undefined },

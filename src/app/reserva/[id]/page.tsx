@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TenantFooter, TenantHeader } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
-import { formatRange, timeZoneLabel } from "@/lib/format";
+import { formatRange } from "@/lib/format";
 import { attendeeCanChange, describeLocation } from "@/modules/scheduling";
 import { CancelForm } from "./cancel-form";
 import { bookingForAttendee } from "./data";
@@ -61,9 +61,7 @@ async function ManageBooking({
             <span className="inline-block first-letter:uppercase">
               {formatRange(booking.startsAt, booking.endsAt, tz)}
             </span>
-            <span className="block text-sm text-ink-soft">
-              {timeZoneLabel(tz, booking.startsAt)}
-            </span>
+            <span className="block text-sm text-ink-soft">Hora peninsular</span>
           </p>
           {withWhom ? (
             <p className="first-letter:uppercase">{withWhom}</p>

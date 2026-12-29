@@ -38,7 +38,6 @@ export default async function SettingsPage() {
           name: t.name,
           brandColor: t.brandColor,
           logoUrl: t.logoUrl ?? "",
-          timeZone: t.timeZone,
           welcomeMessage: t.welcomeMessage ?? "",
           notifyEmail: t.notifyEmail ?? "",
           panelMaxDaysAhead: String(t.panelMaxDaysAhead),

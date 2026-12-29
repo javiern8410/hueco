@@ -13,12 +13,12 @@ Plan de producto y fases: `cubecompany/docs/productos/hueco/`.
 - **Cuentas:** registro e inicio de sesión con correo y contraseña o con Google (Better Auth).
 - **Multiempresa:** cada usuario da de alta su negocio con una dirección pública propia (`/{negocio}`).
   Todas las tablas llevan `tenant_id` y cada consulta filtra por él.
-- **Marca por negocio:** nombre, color, logo, mensaje de bienvenida, zona horaria y correo de avisos.
+- **Marca por negocio:** nombre, color, logo, mensaje de bienvenida y correo de avisos.
   El color del texto sobre la marca se elige solo para cumplir el contraste WCAG.
 - **Servicios** (los "event types" de Cal.com): duración, lugar (en persona, teléfono, videollamada u otro),
   antelación mínima, días hacia delante, intervalo entre huecos y márgenes antes y después.
-- **Horario semanal** con varios tramos por día (jornada partida) y zona horaria.
-- **Página pública de reservas** con calendario mensual, huecos calculados en la zona horaria del visitante
+- **Horario semanal** con varios tramos por día (jornada partida). Todo va en hora peninsular.
+- **Página pública de reservas** con calendario mensual, huecos en hora peninsular
   y formulario sin registro.
 - **Gestión de la cita por el cliente:** enlace secreto para verla, añadirla al calendario (.ics), cambiar la hora o cancelarla.
 - **Recordatorio por correo** el día antes (se puede apagar por negocio).

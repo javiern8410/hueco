@@ -120,7 +120,6 @@ export default async function ResourcePage({
                   timeZone={tenant.timeZone}
                   days={days}
                   action={saveResourceScheduleAction}
-                  showTimeZone={false}
                   closedLabel="No trabaja"
                   hidden={{ id: resource.id }}
                   submitLabel={

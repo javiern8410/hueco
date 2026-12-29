@@ -43,7 +43,10 @@ export async function saveScheduleAction(
     };
   }
   try {
-    await availability.save(membership.tenant.id, payload);
+    await availability.save(membership.tenant.id, {
+      ...payload,
+      timeZone: membership.tenant.timeZone,
+    });
   } catch (error) {
     if (error instanceof InvalidScheduleError)
       return { status: "error", message: error.reason };

@@ -17,7 +17,6 @@ export function BookingForm(props: {
   consentText: string;
   event: string;
   start: string;
-  timeZone: string;
   /** Who the client picked, if anyone. */
   resourceId?: string;
 }) {
@@ -29,7 +28,6 @@ export function BookingForm(props: {
       <input type="hidden" name="tenant" value={props.tenant} />
       <input type="hidden" name="event" value={props.event} />
       <input type="hidden" name="start" value={props.start} />
-      <input type="hidden" name="timeZone" value={props.timeZone} />
       {props.resourceId ? (
         <input type="hidden" name="resourceId" value={props.resourceId} />
       ) : null}

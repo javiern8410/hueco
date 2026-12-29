@@ -138,7 +138,7 @@ export default async function BookingsPage({
     <>
       <PageHeader
         title="Citas"
-        description={`Horas en ${tz.replace(/_/g, " ")}.`}
+        description="Horas en hora peninsular."
         actions={
           <Link href="/panel/citas/nueva" className="btn btn-primary">
             Nueva cita

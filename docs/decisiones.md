@@ -7,6 +7,14 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-29
 
+### Siempre hora peninsular
+
+- **Decisión de Javier:** se quita la zona horaria; la referencia es siempre la hora peninsular (`Europe/Madrid`, con su cambio de hora de verano e invierno).
+- **Cómo queda:** una constante, `PENINSULAR_TIME_ZONE` (`src/modules/tenancy`). El alta pone esa zona a todo negocio; "Marca y ajustes" y el horario ya no la preguntan; la página de reservas no lee `?tz=` ni la zona del navegador, y la reserva guarda esa zona aunque el formulario mande otra. Páginas y correos dicen "hora peninsular" en lugar de "Europe/Madrid (GMT+1)". La migración `0015_peninsular_time_zone` pasa los datos que hubiera.
+- **Se mantiene por dentro:** las columnas de zona y el motor de huecos con sus pruebas de cambio de hora. Volver a ofrecer zonas (por ejemplo, Canarias) sería solo cuestión de interfaz.
+- **Consecuencia:** un negocio de Canarias vería y daría sus horas en hora peninsular (una hora más que la suya). Hoy no hay ninguno.
+- **Privacidad:** de la cita ya no se guarda la zona del cliente (siempre es la peninsular); `docs/privacidad.md` lo dice.
+
 ### Páginas de reserva más llamativas
 
 - **Decisión de Javier:** la página de reservas era demasiado plana ("parece un anuncio de Google"); tiene que ser más llamativa y dinámica, cuidando el diseño y pensando en el móvil.

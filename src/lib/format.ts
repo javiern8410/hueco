@@ -55,14 +55,6 @@ export function formatRange(start: Date, end: Date, timeZone: string): string {
   return `${formatLongDate(start, timeZone)}, de ${formatClock(start, timeZone)} a ${formatClock(end, timeZone)}`;
 }
 
-/** "Europe/Madrid" -> "Europe/Madrid (GMT+1)" */
-export function timeZoneLabel(timeZone: string, at = new Date()): string {
-  const part = fmt(timeZone, { timeZoneName: "shortOffset" })
-    .formatToParts(at)
-    .find((p) => p.type === "timeZoneName");
-  return `${timeZone.replace(/_/g, " ")}${part ? ` (${part.value})` : ""}`;
-}
-
 export function durationLabel(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);

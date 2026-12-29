@@ -28,7 +28,6 @@ export async function createTenantAction(
     await tenants.create(user.id, {
       name: values.name ?? "",
       slug: (values.slug ?? "").toLowerCase(),
-      timeZone: values.timeZone ?? "",
     });
   } catch (error) {
     if (error instanceof InvalidTenantError)

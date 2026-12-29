@@ -21,6 +21,7 @@ export {
   legalReady,
   MAX_PANEL_DAYS_AHEAD,
   type Membership,
+  PENINSULAR_TIME_ZONE,
   RESERVED_SLUGS,
   RETENTION_OPTIONS,
   type Role,

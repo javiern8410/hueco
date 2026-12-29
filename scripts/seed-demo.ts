@@ -211,7 +211,6 @@ async function main() {
   const tenant = await tenants.create(owner.id, {
     name: DEMO.business,
     slug: DEMO.slug,
-    timeZone: "Europe/Madrid",
   });
   await addLegalData(owner.id);
   const context = await tenantContext(tenant);
