@@ -11,6 +11,10 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 - Propuestas de logo para Guardahora en `docs/marca/logo-guardahora.html`.
 
+### Cambiado (2026-12-29, páginas de reserva)
+
+- **Páginas de reserva más vivas y pensadas para el móvil.** Cabecera con el color del negocio a todo lo ancho, sus datos en fichas y una entrada suave. Cada servicio dice su próximo hueco ("Próximo hueco: hoy, 18:30"). Al reservar, una barra de pasos, el calendario empieza en la semana actual, las horas van por mañana, tarde y noche en botones grandes, "¿Con quién?" muestra la inicial de cada persona y la hora elegida se ve en una tarjeta del color del negocio. Con colores de marca claros el texto pasa a oscuro y el contraste se mantiene.
+
 ### Corregido (2026-12-29)
 
 - Si dos negocios se dan de alta a la vez con la misma dirección, o se guardan a la vez dos servicios con la misma dirección, el segundo ve "Esta dirección ya está en uso" o "Ya tienes otro servicio con esta dirección" en lugar de un error. La base de datos ya impedía el duplicado.

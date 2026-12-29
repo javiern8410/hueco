@@ -7,6 +7,13 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-29
 
+### Páginas de reserva más llamativas
+
+- **Decisión de Javier:** la página de reservas era demasiado plana ("parece un anuncio de Google"); tiene que ser más llamativa y dinámica, cuidando el diseño y pensando en el móvil.
+- **Cómo queda:** el color del negocio deja de ser solo una franja de 8 px y pasa a una cabecera a todo lo ancho, con degradado y formas decorativas. Se añaden el próximo hueco de cada servicio, una barra de pasos, horas agrupadas por momento del día y una tarjeta con la hora elegida. Movimiento: solo entradas de una vez y el punto de "Próximo hueco"; nada en bucle más allá de ese punto, y con movimiento reducido todo queda quieto.
+- **Se mantiene:** los colores de Guardahora no entran en las páginas del negocio; el texto sobre su color sigue siendo blanco o casi negro según `textOnBrand`, y el degradado va hacia `--tenant-shade` para no bajar el contraste.
+- **Coste:** "Próximo hueco" consulta los huecos de 14 días por servicio al abrir la portada del negocio. Llega después del resto de la página, así que no la retrasa.
+
 ### Direcciones de reserva sin duplicados
 
 - **Pedido de Javier:** que no se repitan las direcciones de las páginas de reserva, ni dentro de un negocio ni entre negocios.

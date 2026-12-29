@@ -207,7 +207,8 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 ### 8.2 Reglas
 
 - **Microinteracciones en hover**, 150-200 ms: tarjeta sube 4 px, casilla de icono gira 6° (landing) o crece 10 % (menú), flecha avanza 2 px, borde cambia de color. Nada más grande.
-- **Bucles solo en la landing y el acceso.** En el panel y en las páginas del negocio no hay nada que se mueva solo, salvo el punto "en directo" si hace falta.
+- **Bucles solo en la landing y el acceso.** En el panel y en las páginas del negocio no hay nada que se mueva solo, salvo el punto "en directo" si hace falta (en las páginas del negocio, `tenant-live` junto a "Próximo hueco").
+- **Páginas del negocio:** entrada escalonada una sola vez (`animate-enter`): la franja, las tarjetas de servicio de 0,06 s en 0,06 s y las horas libres de 0,03 s en 0,03 s (máximo 12 pasos). Al tocar, lo que se pulsa se hunde un poco (`active:scale-95`).
 - Una sola escena animada por pantalla.
 - Se anima `transform` y `opacity`; nunca tamaño o posición de maquetación.
 - Las curvas de entrada usan `cubic-bezier(0.2, 0.7, 0.2, 1)`; los "saltos" de la escena pueden pasarse un poco (`…, 1.3)`).
@@ -217,7 +218,16 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 ## 9. Páginas del negocio
 
 - El negocio elige su color (`brand_color`). `TenantTheme` lo pone en `--tenant` y calcula `--tenant-text` (blanco o casi negro) con `textOnBrand()`, para que el botón siempre se lea.
-- `--tenant` solo va en: la franja superior de 8 px, el botón principal, el hueco elegido, el borde al pasar por un servicio y la flecha. El resto, neutros de Guardahora (`canvas`, blanco, `ink`, `line`).
+  _Decisión de Javier del 2026-12-29: las páginas de reserva tienen que ser más llamativas, y casi siempre se abren desde un móvil._
+
+- **Franja de cabecera** (`.tenant-hero`): el color del negocio a todo lo ancho, con esquinas inferiores redondeadas, un degradado hacia `--tenant-shade` y dos círculos decorativos del color del texto al 7-10 % (`aria-hidden`). `--tenant-shade` lo calcula `TenantTheme`: hacia negro si el texto es blanco, hacia blanco si es oscuro, así el degradado nunca baja el contraste del texto.
+- **Datos en la franja** (`.tenant-chip`): duración, precio y dirección, y en la portada del negocio "Confirmación al momento" y "Sin pagar ahora". Solo cosas que son ciertas para cualquier negocio.
+- **Contenido montado sobre la franja:** la primera tarjeta sube 32-40 px sobre ella. En la reserva va primero la barra de pasos (1 Día y hora, 2 Tus datos).
+- **Servicios:** tarjeta con título, precio en `tenant-tint`, duración, "Próximo hueco: hoy, 18:30" (mira 14 días y llega después, con `Suspense`) y flecha en un círculo del color del negocio.
+- **Calendario:** en el mes actual empieza en la semana de hoy. Días con huecos en `tenant-tint` con un punto; el elegido, `.tenant-picked` (color del negocio con sombra suave). Horas en botones de 48 px agrupadas en Mañana (antes de las 14:00), Tarde (hasta las 21:00) y Noche.
+- **"¿Con quién?":** fichas con la inicial en un círculo, en fila que se desliza en el móvil.
+- **Hora elegida:** tarjeta del color del negocio con la hora en grande, la fecha, con quién y "Cambiar hora". La franja se acorta (sin descripción ni dirección) para que el formulario quede cerca.
+- `--tenant` va en: la franja, el botón principal, los días y horas elegidos, los puntos de los días libres, el borde al pasar por un servicio y las flechas. El resto, neutros de Guardahora (`canvas`, `surface`, `ink`, `line`). Sin acentos de categoría de Guardahora.
 - **Nunca texto en `--tenant` sobre blanco**: no sabemos si su color tiene contraste. Para texto de color, `--tenant` como fondo con `--tenant-text` encima.
 - Logo del negocio o inicial en una casilla con su color (`TenantMark`). Firma discreta "Reservas con Guardahora" al pie (`PoweredBy`).
 
