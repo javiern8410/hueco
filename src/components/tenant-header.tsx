@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { product } from "@/config/product";
 import type { Tenant } from "@/modules/tenancy";
 
 export function TenantMark({
@@ -64,11 +65,11 @@ export function TenantFooter({ tenant }: { tenant: Tenant }) {
       <p>
         Reservas con{" "}
         <Link href="/" className="font-semibold hover:underline">
-          Hueco
+          {product.name}
         </Link>{" "}
         ·{" "}
         <Link href="/legal/aviso-legal" className="hover:underline">
-          Aviso legal de Hueco
+          Aviso legal de {product.name}
         </Link>
       </p>
       <ThemeToggle withLabel className="mt-2" />

@@ -1,3 +1,4 @@
+import { product } from "@/config/product";
 import { formatShortDateTime } from "@/lib/format";
 import { ACTIVITY_LABELS, type contacts } from "@/modules/scheduling";
 import type { Tenant, TenantLegal } from "@/modules/tenancy";
@@ -79,7 +80,7 @@ export function readable(
     `INFORMACIÓN SOBRE EL USO\n${list([
       "Para qué: gestionar tus citas y, solo si lo aceptas, enviarte ofertas y novedades.",
       "De dónde salen: de ti, al reservar, o del negocio, cuando hablas con él.",
-      "Quién los recibe: Expancube (Hueco), que da el servicio de agenda, y sus proveedores Vercel, Databricks (Neon) y Resend, de Estados Unidos, con las garantías del RGPD.",
+      `Quién los recibe: ${product.company} (${product.name}), que da el servicio de agenda, y sus proveedores Vercel, Databricks (Neon) y Resend, de Estados Unidos, con las garantías del RGPD.`,
       `Cuánto tiempo: ${tenant.retentionMonths} meses desde tu última cita. Después quedan bloqueados hasta 3 años.`,
       "No hay decisiones automatizadas.",
       `Puedes pedir que se corrijan, se borren o se limite su uso, oponerte y llevártelos, escribiendo a ${tenant.legal.privacyEmail}. También puedes reclamar ante la Agencia Española de Protección de Datos (https://www.aepd.es).`,

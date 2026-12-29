@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { product } from "../src/config/product";
 import {
   acceptContract,
   createAccount,
@@ -51,7 +52,7 @@ test("nothing about clients opens before the contract is accepted", async ({
   await acceptContract(page);
 
   // A copy by email, and the same text to download.
-  const copy = await emailWith(page, email, "Tu contrato con Hueco");
+  const copy = await emailWith(page, email, `Tu contrato con ${product.name}`);
   expect(copy.text).toContain("Negocio de Prueba, S. L., NIF B12345674");
   expect(copy.text).toContain("Anexo 2. Subencargados autorizados");
   const contract = await page.request.get("/panel/ajustes/contrato");

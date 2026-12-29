@@ -10,9 +10,9 @@ Versión 0.1, borrador pendiente de revisión legal.
 - Domicilio: {{LEGAL_ADDRESS}}
 - Correo: {{LEGAL_EMAIL}}
 
-## Qué es Hueco
+## Qué es {{PRODUCT_NAME}}
 
-Hueco es un servicio de agenda y reservas para empresas y profesionales. Su uso como cliente se rige por las condiciones de uso y el contrato de encargado del tratamiento.
+{{PRODUCT_NAME}} es un servicio de agenda y reservas para empresas y profesionales. Su uso como cliente se rige por las condiciones de uso y el contrato de encargado del tratamiento.
 
 ## Páginas de los negocios
 
@@ -26,7 +26,7 @@ Para avisar de contenido ilícito, indica la dirección exacta de la página, po
 
 ## Propiedad intelectual
 
-El programa, el diseño, los textos y la marca de Hueco pertenecen a su titular o a quienes le han dado licencia. Los logos y contenidos de cada negocio pertenecen a sus dueños. No puedes copiarlos ni explotarlos sin permiso, salvo en los casos que permite la ley.
+El programa, el diseño, los textos y la marca de {{PRODUCT_NAME}} pertenecen a su titular o a quienes le han dado licencia. Los logos y contenidos de cada negocio pertenecen a sus dueños. No puedes copiarlos ni explotarlos sin permiso, salvo en los casos que permite la ley.
 
 ## Responsabilidad
 

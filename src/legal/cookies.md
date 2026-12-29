@@ -4,7 +4,7 @@ Versión 0.1, borrador pendiente de revisión legal.
 
 ## Qué usamos
 
-Las cookies son pequeños archivos que una web guarda en tu navegador. Hueco solo usa cookies propias y necesarias para entrar en tu cuenta y mantenerla segura. No usamos cookies de análisis ni de publicidad.
+Las cookies son pequeños archivos que una web guarda en tu navegador. {{PRODUCT_NAME}} solo usa cookies propias y necesarias para entrar en tu cuenta y mantenerla segura. No usamos cookies de análisis ni de publicidad.
 
 **Para reservar una cita no instalamos ninguna cookie.**
 
@@ -16,11 +16,11 @@ Los nombres pueden empezar por "__Secure-" en conexiones seguras.
 - **better-auth.dont_remember:** recuerda que no has pedido mantener la sesión. Se borra al cerrar el navegador.
 - **better-auth.state:** protege el acceso con Google mientras se completa. Solo se usa si eliges esa opción y dura unos minutos.
 
-Las gestiona {{LEGAL_NAME}}, titular de Hueco.
+Las gestiona {{LEGAL_NAME}}, titular de {{PRODUCT_NAME}}.
 
 ## Modo oscuro
 
-Si tocas el interruptor "Modo oscuro", tu navegador guarda tu elección (claro u oscuro) en su almacenamiento local, con el nombre **hueco-theme**, para que la próxima vez veas Hueco igual. No es una cookie, no se envía a nuestros servidores y no dice nada de ti. Si no tocas el interruptor, no se guarda nada: Hueco sigue el modo de tu dispositivo. Se borra al borrar los datos del sitio en tu navegador.
+Si tocas el interruptor "Modo oscuro", tu navegador guarda tu elección (claro u oscuro) en su almacenamiento local, con el nombre **hueco-theme**, para que la próxima vez veas {{PRODUCT_NAME}} igual. No es una cookie, no se envía a nuestros servidores y no dice nada de ti. Si no tocas el interruptor, no se guarda nada: {{PRODUCT_NAME}} sigue el modo de tu dispositivo. Se borra al borrar los datos del sitio en tu navegador.
 
 ## Por qué no pedimos permiso
 

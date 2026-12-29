@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireBusiness, requireUser } from "@/auth/session";
+import { product } from "@/config/product";
 import { sendEmail } from "@/lib/email";
 import { type FormState, formValues } from "@/lib/form";
 import { contractFor, plainText } from "@/lib/legal-docs";
@@ -82,7 +83,7 @@ export async function acceptContractAction(
   after(() =>
     sendEmail({
       to: user.email,
-      subject: "Tu contrato con Hueco",
+      subject: `Tu contrato con ${product.name}`,
       lines: [
         "Hemos recibido tu aceptación. Esta es tu copia; también puedes descargarla en Marca y ajustes, Datos legales y privacidad.",
         ...plainText(text).split(/\n+/),

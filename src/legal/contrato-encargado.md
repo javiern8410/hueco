@@ -2,12 +2,12 @@
 
 Versión 0.2, borrador pendiente de revisión legal.
 
-Este contrato regula cómo trata Hueco los datos personales de los clientes de tu negocio. Cumple el artículo 28 del Reglamento General de Protección de Datos (RGPD) y el artículo 33 de la Ley Orgánica 3/2018 (LOPDGDD). Forma parte de las condiciones de uso de Hueco y, en materia de datos personales, prevalece sobre ellas.
+Este contrato regula cómo trata {{PRODUCT_NAME}} los datos personales de los clientes de tu negocio. Cumple el artículo 28 del Reglamento General de Protección de Datos (RGPD) y el artículo 33 de la Ley Orgánica 3/2018 (LOPDGDD). Forma parte de las condiciones de uso de {{PRODUCT_NAME}} y, en materia de datos personales, prevalece sobre ellas.
 
 ## 1. Quiénes lo firman
 
-- **El responsable:** el negocio cuya razón social o nombre, NIF y dirección constan en su cuenta de Hueco al aceptar.
-- **El encargado:** {{LEGAL_NAME}}, con NIF {{LEGAL_TAX_ID}} y domicilio en {{LEGAL_ADDRESS}}, que presta el servicio Hueco con el nombre comercial Expancube. Contacto: {{LEGAL_EMAIL}}.
+- **El responsable:** el negocio cuya razón social o nombre, NIF y dirección constan en su cuenta de {{PRODUCT_NAME}} al aceptar.
+- **El encargado:** {{LEGAL_NAME}}, con NIF {{LEGAL_TAX_ID}} y domicilio en {{LEGAL_ADDRESS}}, que presta el servicio {{PRODUCT_NAME}} con el nombre comercial Expancube. Contacto: {{LEGAL_EMAIL}}.
 
 Quien acepta declara que puede obligar al negocio. La aceptación se hace por vía electrónica. Guardamos la versión, el texto, la fecha y la persona, y enviamos una copia por correo.
 
@@ -57,8 +57,8 @@ Si una persona se dirige al encargado, este reenvía la petición al responsable
 
 ## 9. Conservación y bloqueo
 
-- El responsable decide el plazo de conservación en los ajustes de su cuenta. El valor que propone Hueco es solo una propuesta. Al cumplirse, Hueco suprime los datos de forma automática.
-- Al rectificar o suprimir datos, Hueco bloquea los anteriores por cuenta del responsable, según el artículo 32 de la LOPDGDD.
+- El responsable decide el plazo de conservación en los ajustes de su cuenta. El valor que propone {{PRODUCT_NAME}} es solo una propuesta. Al cumplirse, {{PRODUCT_NAME}} suprime los datos de forma automática.
+- Al rectificar o suprimir datos, {{PRODUCT_NAME}} bloquea los anteriores por cuenta del responsable, según el artículo 32 de la LOPDGDD.
 - El responsable da la instrucción de destruirlos a los 3 años del bloqueo, salvo que pida por escrito y de forma justificada otro plazo o suspender una destrucción.
 - Los datos bloqueados no se ven en el panel ni se usan para nada. Solo se entregan a jueces y tribunales, al Ministerio Fiscal o a las administraciones públicas competentes, para exigir posibles responsabilidades. Cada acceso queda registrado.
 
@@ -94,7 +94,7 @@ El negocio:
 - Mantiene al día sus datos legales y su correo de privacidad.
 - Elige un plazo de conservación que pueda justificar.
 - Atiende los derechos de las personas y custodia los archivos que descargue.
-- No introduce datos de salud ni otras categorías especiales del artículo 9 del RGPD, ni usa Hueco como historia clínica.
+- No introduce datos de salud ni otras categorías especiales del artículo 9 del RGPD, ni usa {{PRODUCT_NAME}} como historia clínica.
 - Da acceso solo a quien lo necesita y retira el de quien deje el negocio.
 
 ## 14. Fin del servicio
@@ -123,7 +123,7 @@ Los cambios relevantes de este contrato requieren una nueva aceptación. Se apli
   - Clientes y personas que reservan.
   - Personas que trabajan en el negocio o para él, tengan o no cuenta en el panel: en cuanto al nombre con el que figuran como profesionales o puestos, su horario, sus días libres y el registro de su actividad en el panel.
 - **Datos de los clientes:** nombre, correo, teléfono, zona horaria, servicio, fecha y estado de las citas, profesional o puesto asignado y si lo eligió el cliente, textos escritos por el cliente o el equipo, etiquetas, permiso comercial y su historial, y registro de actividad. Para evitar abusos, un código temporal calculado a partir de la dirección IP y del correo.
-- **Datos del equipo:** nombre con el que figura cada profesional (Hueco pide solo el nombre de pila o un alias), horario, días libres con su nota opcional y registro de actividad en el panel.
+- **Datos del equipo:** nombre con el que figura cada profesional ({{PRODUCT_NAME}} pide solo el nombre de pila o un alias), horario, días libres con su nota opcional y registro de actividad en el panel.
 - **Categorías especiales:** ninguna. Están excluidas del servicio.
 - **Duración:** la de este contrato y los plazos que fije el responsable.
 
@@ -151,7 +151,7 @@ Cada uno usa a su vez otros proveedores, cuya lista publica en su web.
 
 ## Anexo 3. Medidas de seguridad
 
-- Comunicaciones cifradas entre el navegador y Hueco.
+- Comunicaciones cifradas entre el navegador y {{PRODUCT_NAME}}.
 - Contraseñas guardadas solo como huella (hash), verificación del correo y recuperación segura de la cuenta.
 - Acceso al panel con sesión comprobada en cada página y acción, y permisos según la función de cada persona.
 - Separación de los datos de cada negocio en todas las consultas, con pruebas automáticas.

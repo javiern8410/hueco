@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { product } from "@/config/product";
 import { resourceInitials, resourceTone } from "@/lib/resource-tone";
 import { tenantContext } from "@/lib/tenant-context";
 import {
@@ -202,7 +203,8 @@ export default async function TeamPage({
                     <span className="hint block">
                       Se les pregunta «¿Con quién?», con «Me da igual» marcado,
                       y el nombre sale en su cita y en sus correos. Solo si hay
-                      más de un puesto que haga el servicio. Si lo quitas, Hueco
+                      más de un puesto que haga el servicio. Si lo quitas,{" "}
+                      {product.name}
                       reparte las citas y no dice nombres.
                     </span>
                     <span className="hint mt-1 block">
@@ -220,7 +222,7 @@ export default async function TeamPage({
               <p className="text-sm text-ink-soft">
                 {choosing
                   ? "Tus clientes eligen con quién al reservar."
-                  : "Hueco reparte las citas: tus clientes no eligen con quién."}
+                  : `${product.name} reparte las citas: tus clientes no eligen con quién.`}
               </p>
             )}
           </section>

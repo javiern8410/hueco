@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
+import { product } from "@/config/product";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmail } from "@/lib/email";
@@ -32,7 +33,7 @@ export const emailsOn = () => Boolean(process.env.RESEND_API_KEY);
 function createAuth() {
   const config = env();
   return betterAuth({
-    appName: "Hueco",
+    appName: product.name,
     baseURL: config.NEXT_PUBLIC_APP_URL,
     secret: config.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db(), {
@@ -71,7 +72,7 @@ function createAuth() {
         if (!(await withinMailLimit(user.email))) return;
         await sendEmail({
           to: user.email,
-          subject: "Cambia tu contraseña de Hueco",
+          subject: `Cambia tu contraseña de ${product.name}`,
           lines: [
             "Hemos recibido una petición para cambiar la contraseña de tu cuenta.",
             "El enlace caduca en una hora. Al cambiarla se cierran las sesiones abiertas.",
@@ -89,7 +90,7 @@ function createAuth() {
         if (!(await withinMailLimit(user.email))) return;
         await sendEmail({
           to: user.email,
-          subject: "Confirma tu correo para entrar en Hueco",
+          subject: `Confirma tu correo para entrar en ${product.name}`,
           lines: [
             "Confirma que este correo es tuyo para empezar a usar tu cuenta.",
             "El enlace caduca en una hora. Si no has creado una cuenta, no hagas nada.",

@@ -1,6 +1,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { product } from "@/config/product";
 
 // The legal texts live in src/legal/*.md, so each version is in git. Who we
 // are comes from the environment: it is never written in the repository.
@@ -25,11 +26,18 @@ const PENDING: Record<string, string> = {
   LEGAL_EMAIL: "[correo pendiente]",
 };
 
+// The product's own name and domain come from src/config/product.ts.
+const PRODUCT: Record<string, string> = {
+  PRODUCT_NAME: product.name,
+  PRODUCT_DOMAIN: product.domain,
+};
+
 /** Fills in who we are. Read from process.env so the pages build without it. */
 export const fillIn = (text: string) =>
   text.replace(
     /\{\{(\w+)\}\}/g,
-    (_, key: string) => process.env[key] || PENDING[key] || `[${key}]`,
+    (_, key: string) =>
+      PRODUCT[key] || process.env[key] || PENDING[key] || `[${key}]`,
   );
 
 export const legalText = (doc: LegalDoc) =>
@@ -47,7 +55,7 @@ export function contractFor(accepted: {
   retentionMonths: number;
 }) {
   return [
-    "# Contrato con Hueco",
+    `# Contrato con ${product.name}`,
     [
       `- Negocio: ${accepted.name}, NIF ${accepted.taxId}`,
       `- Domicilio: ${accepted.address}`,

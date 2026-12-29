@@ -83,10 +83,10 @@ Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo
 
 - **Cómo se activa:** `<html data-theme="dark">`. Lo pone un script en `layout.tsx` antes de pintar (sin parpadeo blanco): la elección guardada (`hueco-theme` en `localStorage`) o, si no hay, la del sistema. El interruptor (`ThemeToggle`, `role="switch"`) está en la cabecera de la landing, en el acceso, abajo en el menú del panel (en móvil, junto a la inicial) y al pie de las páginas del negocio.
 - **Mismos nombres, otros valores.** No se escriben colores para el modo oscuro en los componentes: los tokens cambian solos en `globals.css`. Para casos sueltos existe la variante `dark:` (por ejemplo, el subrayado del héroe).
-- **Superficies:** `canvas` pasa a `#0C1129` y las tarjetas, campos y menús usan `surface` (`#151C3C`). **No uses `bg-white` para una superficie: usa `bg-surface`.** `bg-white/5`, `/10`, `/15` siguen bien dentro de bloques oscuros.
+- **Superficies en gris carbón suave** (desde el 2026-12-29; antes, azul marino): `canvas` pasa a `#16171A`, las tarjetas, campos y menús usan `surface` (`#1F2024`) y las líneas `#313338`. El azul y el melocotón del logo quedan solo para los acentos: botón principal, enlaces, foco, estado activo y la pieza del logo. **No uses `bg-white` para una superficie: usa `bg-surface`.** `bg-white/5`, `/10`, `/15` siguen bien dentro de bloques oscuros.
 - **Pares de acento:** el fondo `X-100` pasa a un tinte oscuro y el texto `X-700` a un tono claro, así que "casilla 100 + icono 700" e insignias siguen funcionando. Los rellenos 400/500 no cambian.
 - **`primary` (`#3450B0`) no cambia:** es el relleno del botón principal y de los bloques con texto blanco. **Para rellenos usa `bg-primary`, no `bg-brand-700`**, porque `brand-700` se aclara en oscuro (es también color de texto y enlaces).
-- **Fijos en los dos modos:** `brand-900` (bloques oscuros, texto sobre rellenos de acento), `brand-200` y `peach-300` (texto sobre bloques oscuros), el melocotón del logo.
+- **Fijos en los dos modos:** `brand-200` y `peach-300` (texto sobre bloques oscuros), el melocotón del logo. `brand-900` pasa en oscuro a carbón elevado (`#27282D`): rellena los bloques oscuros y sigue siendo el texto sobre los rellenos de acento.
 - **Logo:** `HuecoSymbol` toma los azules claros en oscuro por sí solo; `inverted` los fuerza en los dos modos.
 - **Páginas del negocio:** también siguen el modo. El tinte del color del negocio va con `.tenant-tint` (12 % sobre blanco en claro, 24 % sobre `surface` en oscuro).
 - **Correos y documentos descargados:** siempre en claro.
@@ -238,17 +238,17 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 
 _Calculado con la fórmula de luminancia relativa de WCAG 2.1 el 2026-12-19._
 
-Modo oscuro (calculado igual el 2026-12-22):
+Modo oscuro en gris carbón (calculado igual el 2026-12-29):
 
 | Par                                                     | Contraste                   |
 | ------------------------------------------------------- | --------------------------- |
-| `ink` sobre `canvas` / `surface`                        | 16,4 / 14,6                 |
-| `ink-soft` sobre `canvas` / `surface`                   | 9,1 / 8,1                   |
+| `ink` sobre `canvas` / `surface`                        | 15,2 / 13,8                 |
+| `ink-soft` sobre `canvas` / `surface`                   | 7,9 / 7,2                   |
 | blanco sobre `primary`                                  | 7,2                         |
-| `brand-700` (claro) sobre `brand-100` / `surface`       | 7,4 / 8,9                   |
-| acento 700 sobre su 100 (mint, sun, grape, rose, peach) | 7,5 · 8,9 · 7,1 · 7,6 · 8,7 |
-| `danger` / `success` sobre `surface`                    | 7,3 / 8,5                   |
-| `focus` (`#FFA078`) sobre `canvas` / `brand-900`        | 9,4 / 7,7                   |
+| `brand-700` (claro) sobre `brand-100` / `surface`       | 7,6 / 8,7                   |
+| acento 700 sobre su 100 (mint, sun, grape, rose, peach) | 8,5 · 9,5 · 7,5 · 7,8 · 8,8 |
+| `danger` / `success` sobre `surface`                    | 7,1 / 8,3                   |
+| `focus` (`#FFA078`) sobre `canvas` / `brand-900`        | 9,0 / 7,4                   |
 
 - Foco visible siempre: anillo de 3 px `focus` con separación de 3 px. No se quita nunca.
 - Objetivos táctiles de 44 px como mínimo (salvo `.btn-sm` en barras de escritorio).

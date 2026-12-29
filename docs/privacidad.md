@@ -1,4 +1,6 @@
-# Comunicaciones y datos personales en Hueco
+# Comunicaciones y datos personales en Guardahora
+
+_El producto se llamaba Hueco hasta el 2026-12-29; el nombre visible sale de `src/config/product.ts`. Los correos dicen "Guardahora" en el remitente por defecto y en los asuntos de cuenta y contrato._
 
 _Agente: desarrollo · Creado: 2026-12-21 · Pedido por Javier. Última revisión: 2026-12-21, tras aplicar el dictamen del agente `legal`._
 _**Lo ha revisado el agente `legal`, no un abogado.** Dictamen, borradores y lista de pendientes en `cubecompany/docs/legal/hueco/`. Los textos que ven los usuarios están en `src/legal/`._

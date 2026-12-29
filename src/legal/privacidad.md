@@ -1,10 +1,10 @@
-# Política de privacidad de Hueco
+# Política de privacidad de {{PRODUCT_NAME}}
 
 Versión 0.1, borrador pendiente de revisión legal.
 
-Esta política es para quienes tienen una cuenta en Hueco, trabajan en un negocio que lo usa o visitan nuestras páginas.
+Esta política es para quienes tienen una cuenta en {{PRODUCT_NAME}}, trabajan en un negocio que lo usa o visitan nuestras páginas.
 
-**Si has reservado una cita,** el responsable de tus datos es el negocio. Consulta el enlace de privacidad de su página de reservas. Hueco trata esos datos por encargo suyo.
+**Si has reservado una cita,** el responsable de tus datos es el negocio. Consulta el enlace de privacidad de su página de reservas. {{PRODUCT_NAME}} trata esos datos por encargo suyo.
 
 ## Quién es el responsable
 

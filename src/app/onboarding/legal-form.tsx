@@ -4,6 +4,7 @@ import { type ReactNode, useActionState, useEffect, useId } from "react";
 import { LegalFields } from "@/components/legal-fields";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { product } from "@/config/product";
 import { acceptContractAction, type OnboardingState } from "./actions";
 
 const NEXT = "/panel/servicios?bienvenida=1";
@@ -85,7 +86,7 @@ export function AcceptContractForm({
           error={errors.notHealth}
         >
           Mi negocio no es un centro ni un profesional sanitario, y no guardaré
-          datos de salud en Hueco.
+          datos de salud en {product.name}.
         </Accept>
         <Accept name="terms" checked={v.terms === "on"} error={errors.terms}>
           Acepto las <Text doc="condiciones">condiciones de uso</Text>.

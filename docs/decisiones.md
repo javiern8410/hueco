@@ -5,6 +5,23 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-29
+
+### El producto se llama Guardahora
+
+- **Decisión de Javier:** el nombre visible pasa de Hueco a **Guardahora** (`guardahora.es`). El nombre y el dominio viven en un solo sitio, `src/config/product.ts`; los textos legales usan `{{PRODUCT_NAME}}`, que rellena `fillIn`. El repositorio, los paquetes, las tablas, el módulo, la clave `hueco-theme` y los correos de demo (`@hueco.test`) no cambian.
+- **Contrato:** sigue en la versión 0.2. Solo cambia el nombre comercial del servicio, ningún negocio real lo ha aceptado y las cuentas de prueba no tienen que aceptarlo otra vez.
+- **Logo:** de momento se queda la H; hay tres propuestas para Guardahora en `docs/marca/logo-guardahora.html`.
+- **Sin comprobar:** si el dominio está libre y si el nombre choca con una marca registrada (OEPM/EUIPO). Antes de publicar.
+
+### Precio de fundador: 6 meses
+
+- **Decisión de Javier:** el 50 % para los 3 primeros salones dura 6 meses, no 12.
+
+### Modo oscuro en gris carbón
+
+- **Decisión de Javier:** fondos en gris carbón suave (`#16171A`, `#1F2024`) en lugar de azul marino. El azul y el melocotón del logo, solo en los acentos. `brand-900` pasa en oscuro a carbón elevado (`#27282D`) para que los bloques oscuros no vuelvan a ser azul marino. Contrastes en `diseno.md`, apartado 10.
+
 ## 2026-12-26
 
 ### Nombres del equipo: revisión legal aplicada
@@ -44,7 +61,7 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 - **Decisión:** los planes de pago de Hueco se separan por número de puestos (sillones o profesionales con agenda propia). El precio es plano por negocio, en euros y sin comisiones por reserva.
 - **Motivo:** es la medida que crece con el negocio y que el cliente entiende; encaja con el plan de varios puestos (`docs/recursos.md`).
-- **Precios (aprobados por Javier el 2026-12-25):** Solo, 1 puesto, 15 €/mes; Salón, 2 a 5, 29 €; Salón grande, 6 a 12, 49 €; más IVA. Anual = 10 meses, prueba de 14 días y precio de fundador (50 % durante 12 meses) para los 3 primeros salones. Detalle y fuentes en `cubecompany/docs/productos/hueco/precios.md`. No se limita nada hasta que haya cobro (fase 3).
+- **Precios (aprobados por Javier el 2026-12-25):** Solo, 1 puesto, 15 €/mes; Salón, 2 a 5, 29 €; Salón grande, 6 a 12, 49 €; más IVA. Anual = 10 meses, prueba de 14 días y precio de fundador (50 % durante 6 meses; eran 12 hasta el 2026-12-29) para los 3 primeros salones. Detalle y fuentes en `cubecompany/docs/productos/hueco/precios.md`. No se limita nada hasta que haya cobro (fase 3).
 - **Quién:** Javier, 2026-12-25.
 
 ### Una cita, un servicio

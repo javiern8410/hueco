@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
+import { product } from "@/config/product";
 import { formatShortDateTime } from "@/lib/format";
 import {
   ACTIVITY_LABELS,
@@ -410,7 +411,7 @@ export default async function ContactPage({
                 La ley obliga a guardar una copia bloqueada y cifrada 3 años,
                 solo para jueces, fiscales y administraciones: no podrás verla.
                 No se puede deshacer. Borra también los correos y archivos que
-                tengas fuera de Hueco.
+                tengas fuera de {product.name}.
               </p>
               {pending > 0 ? (
                 <p

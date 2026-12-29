@@ -3,6 +3,7 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { TenantFooter, TenantHeader } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
+import { product } from "@/config/product";
 import { MANAGE_LINK_DAYS } from "@/modules/scheduling";
 import { tenantBySlug } from "../data";
 
@@ -86,9 +87,9 @@ async function Privacy({
 
         <Block title="Quién más los trata">
           <p>
-            Usamos Hueco, el servicio de agenda de Expancube, que los trata por
-            encargo nuestro con estos proveedores de Estados Unidos: Vercel
-            (aplicación), Databricks, por Neon (base de datos, alojada en
+            Usamos {product.name}, el servicio de agenda de Expancube, que los
+            trata por encargo nuestro con estos proveedores de Estados Unidos:
+            Vercel (aplicación), Databricks, por Neon (base de datos, alojada en
             Fráncfort) y Plus Five Five, por Resend (envío de correos). Pueden
             tratar datos en Estados Unidos con las garantías del RGPD: el Marco
             de Privacidad de Datos UE-EE. UU., cuando el proveedor está

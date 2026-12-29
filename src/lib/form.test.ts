@@ -20,8 +20,8 @@ describe("safeNext", () => {
     "",
   ])("sends %j to the fallback when it could leave the site", (value) => {
     const result = safeNext(value, "/panel");
-    expect(new URL(result, "https://hueco.expancube.es").origin).toBe(
-      "https://hueco.expancube.es",
+    expect(new URL(result, "https://guardahora.es").origin).toBe(
+      "https://guardahora.es",
     );
     if (value !== "/%0A") expect(result).toBe("/panel");
   });

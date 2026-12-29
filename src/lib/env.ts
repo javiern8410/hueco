@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { product } from "@/config/product";
 
 const optional = <T extends z.ZodType>(schema: T) =>
   z
@@ -26,7 +27,7 @@ export const envSchema = z.object({
   BLOCKED_DATA_KEY: optional(z.string().min(32)),
   /** Vercel sends it with the daily clean-up (src/app/api/cron/privacy). */
   CRON_SECRET: optional(z.string().min(16)),
-  /** The company behind Hueco, for its legal pages (LSSI-CE art. 10). */
+  /** The company behind the product, for its legal pages (LSSI-CE art. 10). */
   LEGAL_NAME: optional(z.string()),
   LEGAL_TAX_ID: optional(z.string()),
   LEGAL_ADDRESS: optional(z.string()),
@@ -34,7 +35,7 @@ export const envSchema = z.object({
   EMAIL_FROM: z
     .string()
     .optional()
-    .transform((value) => value || "Hueco <onboarding@resend.dev>"),
+    .transform((value) => value || `${product.name} <onboarding@resend.dev>`),
 });
 
 export type Env = z.infer<typeof envSchema>;

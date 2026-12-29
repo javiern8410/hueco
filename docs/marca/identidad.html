@@ -119,7 +119,7 @@
   .sig{font-size:14px;border-left:3px solid var(--line);padding-left:14px}
   footer{color:var(--ink-soft);font-size:14px;padding-top:32px;border-top:1px solid var(--line)}
   /* dark mode */
-  .dk{--ink:#EDF0FA;--ink-soft:#AAB4D6;--line:#2B355F;--surface:#151C3C;background:#0C1129;color:var(--ink);border-radius:20px;padding:22px;border:1px solid #2B355F}
+  .dk{--ink:#ECECEF;--ink-soft:#A9ACB4;--line:#313338;--surface:#1F2024;background:#16171A;color:var(--ink);border-radius:20px;padding:22px;border:1px solid #313338}
   .dk .card{background:var(--surface);border-color:var(--line)}
   .dk .muted{color:var(--ink-soft)}
   .dk .menu .on{background:var(--surface);outline-color:var(--line);box-shadow:none}
@@ -127,7 +127,7 @@
   .dk .btn-danger{background:var(--surface);border-color:#6B2A2A;color:#FF8A7E}
   .switch{display:inline-flex;align-items:center;gap:10px;font:500 14px var(--sans);color:var(--ink-soft)}
   .switch .track{width:44px;height:24px;border-radius:99px;background:#3450B0;position:relative;display:inline-block}
-  .switch .track i{position:absolute;top:2px;left:22px;width:20px;height:20px;border-radius:50%;background:#151C3C;outline:1px solid rgba(170,180,214,.4)}
+  .switch .track i{position:absolute;top:2px;left:22px;width:20px;height:20px;border-radius:50%;background:#1F2024;outline:1px solid rgba(170,180,214,.4)}
   .switch.off .track{background:#fff;outline:1px solid rgba(61,71,112,.7);outline-offset:-1px}
   .switch.off .track i{left:2px;background:#fff}
   .pair{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -143,7 +143,7 @@
     <span class="eyebrow"><span class="dot"></span>Hueco, de Expancube</span>
     <h1>Identidad y diseño de <span class="hl">marca</span></h1>
     <p class="lead">Cómo se ve, cómo suena y cómo se construye Hueco: la agenda online donde los clientes de un pequeño negocio reservan solos, a cualquier hora.</p>
-    <p class="small muted">Versión 1.1 · 23 de diciembre de 2026 · Logo elegido por Javier (opción A) · Con modo oscuro.<br>Las reglas de código están en <code>docs/diseno.md</code>; si algo no coincide, manda esa guía.</p>
+    <p class="small muted">Versión 1.2 · 29 de diciembre de 2026 · Logo elegido por Javier (opción A) · Modo oscuro en gris carbón. El producto pasa a llamarse Guardahora: logo nuevo pendiente de elegir en <code>logo-guardahora.html</code>.<br>Las reglas de código están en <code>docs/diseno.md</code>; si algo no coincide, manda esa guía.</p>
   </div>
   <div class="art">
     <div class="blob" style="width:260px;height:260px;background:var(--p400);top:-60px;right:-60px"></div>
@@ -476,16 +476,16 @@
     <div>
       <h3>Base en oscuro</h3>
       <div class="grid3" style="gap:12px;margin-bottom:18px">
-        <div class="sw"><div class="chip" style="background:#0C1129;height:60px"></div><div class="meta"><b>Lienzo</b>#0C1129 · <code>canvas</code></div></div>
-        <div class="sw"><div class="chip" style="background:#151C3C;height:60px"></div><div class="meta"><b>Superficie</b>#151C3C · <code>surface</code></div></div>
-        <div class="sw"><div class="chip" style="background:#2B355F;height:60px"></div><div class="meta"><b>Línea</b>#2B355F · <code>line</code></div></div>
-        <div class="sw"><div class="chip" style="background:#EDF0FA;height:60px;border-bottom:1px solid var(--line)"></div><div class="meta"><b>Texto</b>#EDF0FA · <code>ink</code></div></div>
-        <div class="sw"><div class="chip" style="background:#AAB4D6;height:60px"></div><div class="meta"><b>Texto suave</b>#AAB4D6 · <code>ink-soft</code></div></div>
+        <div class="sw"><div class="chip" style="background:#16171A;height:60px"></div><div class="meta"><b>Lienzo</b>#16171A · <code>canvas</code></div></div>
+        <div class="sw"><div class="chip" style="background:#1F2024;height:60px"></div><div class="meta"><b>Superficie</b>#1F2024 · <code>surface</code></div></div>
+        <div class="sw"><div class="chip" style="background:#313338;height:60px"></div><div class="meta"><b>Línea</b>#313338 · <code>line</code></div></div>
+        <div class="sw"><div class="chip" style="background:#ECECEF;height:60px;border-bottom:1px solid var(--line)"></div><div class="meta"><b>Texto</b>#ECECEF · <code>ink</code></div></div>
+        <div class="sw"><div class="chip" style="background:#A9ACB4;height:60px"></div><div class="meta"><b>Texto suave</b>#A9ACB4 · <code>ink-soft</code></div></div>
         <div class="sw"><div class="chip" style="background:#3450B0;height:60px"></div><div class="meta"><b>Azul Hueco</b>#3450B0 · <code>primary</code>, igual en los dos</div></div>
       </div>
       <div class="card">
         <p><b>Los pares 100 + 700 se dan la vuelta:</b> el fondo pasa a un tinte oscuro y el texto a un tono claro. Casillas de icono e insignias funcionan sin tocarlas.</p>
-        <p><b>No cambian:</b> el botón principal (<code>primary</code>), los rellenos 400/500, el azul noche de los bloques oscuros y el melocotón del logo.</p>
+        <p><b>Fondos en gris carbón suave</b>, no azul marino (desde el 29 de diciembre de 2026). El azul y el melocotón del logo quedan para los acentos. <b>No cambian:</b> el botón principal (<code>primary</code>), los rellenos 400/500 y el melocotón del logo. Los bloques oscuros pasan a carbón elevado (#27282D).</p>
         <p><b>Logo:</b> en oscuro se usa la versión de azules claros, sola. "Hueco" en blanco.</p>
         <p style="margin:0"><b>Páginas del negocio:</b> también cambian; el color del negocio sigue en sus cinco sitios. Los correos van siempre en claro.</p>
       </div>
@@ -493,7 +493,7 @@
   </div>
   <div class="grid3" style="margin-top:20px">
     <div class="card"><h3>El interruptor</h3><div style="display:flex;gap:18px;margin:10px 0"><div class="switch off"><span class="track"><i></i></span>Claro</div><div class="switch"><span class="track"><i></i></span>Oscuro</div></div><p class="small muted" style="margin:0">Arriba en la portada y el acceso, abajo en el menú del panel y al pie de las páginas de reserva. Es un interruptor (<code>role="switch"</code>) con su nombre, "Modo oscuro".</p></div>
-    <div class="card"><h3>Contraste en oscuro</h3><div class="pair"><span>Texto sobre lienzo</span><b>16,4 : 1</b></div><div class="pair"><span>Texto suave sobre superficie</span><b>8,1 : 1</b></div><div class="pair"><span>Acentos 700 sobre su 100</span><b>7,1 a 8,9 : 1</b></div><div class="pair" style="border:0"><span>Foco melocotón sobre lienzo</span><b>9,4 : 1</b></div></div>
+    <div class="card"><h3>Contraste en oscuro</h3><div class="pair"><span>Texto sobre lienzo</span><b>15,2 : 1</b></div><div class="pair"><span>Texto suave sobre superficie</span><b>7,2 : 1</b></div><div class="pair"><span>Acentos 700 sobre su 100</span><b>7,5 a 9,5 : 1</b></div><div class="pair" style="border:0"><span>Foco melocotón sobre lienzo</span><b>9,0 : 1</b></div></div>
     <div class="card"><h3>Qué no hacemos</h3><p class="muted" style="margin:0">Negro puro de fondo (cansa y hace brillar el texto), invertir los colores a lo bruto, colores escritos a mano para el modo oscuro en una pantalla o texto en el color del negocio sobre el fondo.</p></div>
   </div>
 </section>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guardahora · propuestas de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@700;800&family=Funnel+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#F7F8FC;color:#17224F;font-family:"Funnel Sans",system-ui,sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:40px 24px}
+  h1{font-family:"Funnel Display",sans-serif;font-size:34px;margin:0 0 6px}
+  p.lead{color:#3D4770;margin:0 0 28px;max-width:70ch}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:#fff;border:1px solid #E3E7F3;border-radius:18px;padding:22px}
+  .card h2{font-family:"Funnel Display",sans-serif;font-size:20px;margin:0 0 4px}
+  .card p{color:#3D4770;font-size:14px;line-height:1.45;margin:0 0 16px;min-height:80px}
+  .big{display:grid;place-items:center;height:170px;background:#F7F8FC;border-radius:14px}
+  .big svg{width:120px;height:120px}
+  .lock{display:flex;align-items:center;gap:10px;margin:18px 0 6px}
+  .lock svg{width:34px;height:34px}
+  .lock span{font-family:"Funnel Display",sans-serif;font-weight:800;font-size:28px;letter-spacing:-.02em}
+  .lock small{font:600 12px "Funnel Sans",sans-serif;color:#3D4770;margin-left:4px;align-self:flex-end;padding-bottom:6px}
+  .dark{background:#1F2024;border-radius:12px;padding:12px 14px;margin-top:10px}
+  .dark .lock{margin:0}.dark .lock span{color:#fff}.dark .lock small{color:#CAD7FF}
+  .sizes{display:flex;align-items:end;gap:14px;margin-top:14px}
+  .sizes svg{display:block}
+  .tag{display:inline-block;background:#FFE8DB;color:#8C3D18;font:600 12px "Funnel Sans",sans-serif;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+  .ref{display:flex;align-items:center;gap:10px;margin-bottom:26px;color:#3D4770;font-size:14px}
+  .ref svg{width:28px;height:28px}
+</style>
+</head>
+<body>
+<main>
+<h1>Guardahora · propuestas de logo</h1>
+<p class="lead">El producto deja de llamarse Hueco y la H ya no es su inicial. Las tres propuestas siguen hechas con las piezas de esquinas redondeadas de Expancube, sus azules y la pieza melocotón, que siempre es la hora que se guarda. Debajo de cada una: el logotipo, la versión sobre el gris carbón del modo oscuro y los tamaños pequeños (64, 32 y 16 px; el de 16 es el favicon). Ninguna se ha comprobado aún frente a marcas registradas.</p>
+<div class="ref"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="29" height="88" rx="9" fill="#3450B0"/><rect x="65" y="6" width="29" height="88" rx="9" fill="#6681DB"/><rect x="39" y="55" width="22" height="18" rx="6" fill="#A8BDF7"/><rect x="39" y="17" width="22" height="22" rx="6" fill="#FFA078"/></svg> Referencia: el símbolo actual (la H de Hueco), que sigue en la aplicación hasta que elijas uno.</div>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+const options = [
+  {
+    name: "A · La G que guarda",
+    text: "Una G hecha con piezas: un palo, la barra de arriba, la de abajo y el codo que sube por la derecha. Dentro, en el sitio de la barra de la G, la pieza melocotón: la hora guardada. Es la inicial del nombre, como lo era la H, y aguanta en 16 px.",
+    svg: (dark) => `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="6" y="6" width="27" height="88" rx="9" fill="${dark ? "#A8BDF7" : "#3450B0"}"/>
+      <rect x="37" y="6" width="57" height="24" rx="8" fill="${dark ? "#CAD7FF" : "#6681DB"}"/>
+      <rect x="37" y="70" width="29" height="24" rx="8" fill="${dark ? "#CAD7FF" : "#6681DB"}"/>
+      <rect x="70" y="44" width="24" height="50" rx="8" fill="${dark ? "#86A0EC" : "#A8BDF7"}"/>
+      <rect x="44" y="44" width="22" height="22" rx="7" fill="#FFA078"/>
+    </svg>`
+  },
+  {
+    name: "B · La hora apartada",
+    text: "Una agenda de 3 × 3 piezas. Una, en melocotón y con las agujas de un reloj, está apartada: es la hora que el cliente se ha guardado. Cuenta el producto de un vistazo; en 16 px las agujas se pierden, pero el cuadro melocotón se ve.",
+    svg: (dark) => {
+      const c = dark ? ["#CAD7FF","#A8BDF7","#86A0EC","#E4EBFF"] : ["#3450B0","#6681DB","#86A0EC","#A8BDF7"];
+      const fill = [c[0],c[1],c[3],c[1],c[2],"P",c[3],c[0],c[2]];
+      let s = "";
+      fill.forEach((f,i)=>{const x=6+(i%3)*31,y=6+Math.floor(i/3)*31;
+        s += f === "P"
+          ? `<rect x="${x}" y="${y}" width="26" height="26" rx="7" fill="#FFA078"/><path d="M${x+13} ${y+7}v6h5" stroke="${dark ? "#1F2024" : "#17224F"}" stroke-width="3" stroke-linecap="round" fill="none"/>`
+          : `<rect x="${x}" y="${y}" width="26" height="26" rx="7" fill="${f}"/>`;});
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+    }
+  },
+  {
+    name: "C · El marcapáginas",
+    text: "Guardar es marcar: un marcapáginas azul con una esfera melocotón donde las agujas marcan la hora. Es el gesto de «guardar» que ya conoce todo el mundo. Es la más distinta de Expancube y la más fácil de recordar, pero dice menos de agenda.",
+    svg: (dark) => `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M26 4h48a10 10 0 0 1 10 10v80L50 74 16 94V14A10 10 0 0 1 26 4z" fill="${dark ? "#A8BDF7" : "#3450B0"}"/>
+      <circle cx="50" cy="38" r="20" fill="#FFA078"/>
+      <path d="M50 27v11h8" stroke="${dark ? "#1F2024" : "#17224F"}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>`
+  }
+];
+const grid = document.getElementById("grid");
+for (const o of options) {
+  const lock = (dark) => `<div class="lock">${o.svg(dark)}<span>Guardahora</span></div>`;
+  grid.insertAdjacentHTML("beforeend", `<section class="card">
+    <h2>${o.name}</h2><p>${o.text}</p>
+    <div class="big">${o.svg(false)}</div>
+    ${lock(false)}
+    <div class="dark">${lock(true)}</div>
+    <div class="sizes">${o.svg(false).replace("<svg", '<svg width="64" height="64"')}${o.svg(false).replace("<svg", '<svg width="32" height="32"')}${o.svg(false).replace("<svg", '<svg width="16" height="16"')}</div>
+  </section>`);
+}
+</script>
+</body>
+</html>

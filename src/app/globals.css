@@ -85,35 +85,38 @@
 
 /* ─── Dark mode tokens ────────────────────────────────────────────────────────
    Same names, other values: every pair "X-100 background + X-700 text" turns into
-   "dark tint + light tone" and keeps its meaning. Fills (400/500), brand-900 and
-   primary do not change. Contrast checked in docs/diseno.md (section 10). */
+   "dark tint + light tone" and keeps its meaning. Backgrounds are soft charcoal
+   greys; the logo's blue and peach stay for accents only (primary button, links,
+   focus, active states). brand-900 becomes raised charcoal: it fills the dark
+   blocks and is the text on accent fills. Contrast in docs/diseno.md (section 10). */
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-canvas: #0c1129;
-  --color-surface: #151c3c;
-  --color-line: #2b355f;
-  --color-ink: #edf0fa;
-  --color-ink-soft: #aab4d6;
+  --color-canvas: #16171a;
+  --color-surface: #1f2024;
+  --color-line: #313338;
+  --color-ink: #ececef;
+  --color-ink-soft: #a9acb4;
   --color-focus: #ffa078;
   --color-danger: #ff8a7e;
-  --color-danger-line: #6b2a2a;
-  --color-danger-soft: #2e1620;
+  --color-danger-line: #5c2b2b;
+  --color-danger-soft: #2b1d1e;
   --color-success: #4fd08f;
 
-  --color-brand-50: #18204a;
-  --color-brand-100: #1d295c;
+  --color-brand-50: #20232e;
+  --color-brand-100: #272b3a;
   --color-brand-700: #a8bdf7;
-  --color-peach-50: #2a1a14;
-  --color-peach-100: #42230f;
-  --color-peach-200: #5a3018;
+  --color-brand-900: #27282d;
+  --color-peach-50: #2a221d;
+  --color-peach-100: #33271e;
+  --color-peach-200: #4a3426;
   --color-peach-800: #ffbb97;
-  --color-mint-100: #0f3a36;
+  --color-mint-100: #16302c;
   --color-mint-700: #5fddc8;
-  --color-sun-100: #3a2e0b;
+  --color-sun-100: #322a14;
   --color-sun-700: #f4cf65;
-  --color-grape-100: #2a2163;
+  --color-grape-100: #29253f;
   --color-grape-700: #bdaeff;
-  --color-rose-100: #44182b;
+  --color-rose-100: #391d27;
   --color-rose-700: #ff9eb1;
 }
 

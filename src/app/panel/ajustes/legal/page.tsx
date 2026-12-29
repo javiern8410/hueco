@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { requireMembership } from "@/auth/session";
+import { product } from "@/config/product";
 import { formatShortDateTime } from "@/lib/format";
 import { fillIn } from "@/lib/legal-docs";
 import { BUSINESS_ACTIVITY_LABELS, contacts } from "@/modules/scheduling";
@@ -157,7 +158,7 @@ export default async function LegalSettingsPage() {
             </section>
           ) : null}
           <section className="card p-5">
-            <h2 className="text-lg">Dejar Hueco</h2>
+            <h2 className="text-lg">Dejar {product.name}</h2>
             <p className="mt-2 text-sm text-ink-soft">
               Escríbenos a {fillIn("{{LEGAL_EMAIL}}")}. Tendrás 30 días para
               descargar tus datos y en los 30 siguientes los eliminamos. Los
