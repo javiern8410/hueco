@@ -1,6 +1,8 @@
-# Hueco
+# Guardahora
 
-Agenda y reservas online multiempresa de Expancube (`hueco.expancube.es`). Primer producto interno que se venderá
+> El producto se llamaba Hueco hasta el 2026-12-29. El repositorio (`javiern8410/hueco`), su carpeta y la carpeta de documentos de la empresa (`cubecompany/docs/productos/hueco/`) conservan ese nombre.
+
+Agenda y reservas online multiempresa de Expancube (`guardahora.es`). Primer producto interno que se venderá
 como SaaS a pequeños negocios. Mismo stack que `expancube-web` (aprobado el 2026-12-12, ver `cubecompany/memoria/decisiones.md`).
 Plan, alcance y fases: `cubecompany/docs/productos/hueco/`.
 

@@ -22,7 +22,7 @@ export async function GET() {
   ]);
   await contacts.recordExport(tenant.id, actorOf(user), "business");
   const body = {
-    formato: "hueco-1",
+    formato: "guardahora-1",
     exportado: new Date(),
     negocio: tenant,
     equipo: team.map(({ userId: _id, ...person }) => person),
@@ -32,7 +32,7 @@ export async function GET() {
   };
   return download(
     JSON.stringify(body, null, 2),
-    `hueco-${tenant.slug}-${new Date().toISOString().slice(0, 10)}.json`,
+    `guardahora-${tenant.slug}-${new Date().toISOString().slice(0, 10)}.json`,
     "application/json",
   );
 }

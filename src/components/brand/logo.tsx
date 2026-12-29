@@ -6,9 +6,9 @@ import { product } from "@/config/product";
  * bar, bottom bar and the elbow rising on the right). The peach piece sits
  * where the G's crossbar goes: the hour kept for you. Same family of pieces
  * as Expancube, own drawing. Drawn in docs/marca/logo-guardahora.html
- * (option A). The component keeps its internal name.
+ * (option A).
  */
-export function HuecoSymbol({
+export function ProductSymbol({
   className,
   inverted = false,
 }: {
@@ -38,7 +38,7 @@ export function HuecoSymbol({
 export function ProductLogo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5">
-      <HuecoSymbol className="size-7" />
+      <ProductSymbol className="size-7" />
       <span className="font-display text-xl font-bold tracking-tight text-ink">
         {product.name}
       </span>

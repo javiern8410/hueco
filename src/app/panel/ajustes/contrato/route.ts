@@ -8,5 +8,5 @@ export async function GET() {
   const { membership } = await requireMembership();
   const text = await tenants.contractOf(membership.tenant.id);
   if (!text) return new Response("Not found", { status: 404 });
-  return download(plainText(text), "contrato-hueco.txt");
+  return download(plainText(text), "contrato-guardahora.txt");
 }

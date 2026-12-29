@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "@/components/icons";
 import { THEME_KEY, type Theme } from "@/lib/theme";
 
-const CHANGE = "hueco-theme-change";
+const CHANGE = "guardahora-theme-change";
 
 function current(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";

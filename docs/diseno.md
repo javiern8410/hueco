@@ -1,26 +1,26 @@
-# Reglas visuales de Hueco
+# Reglas visuales de Guardahora
 
 _Agente: diseñador · Fecha: 2026-12-19 · Base: el rediseño de la landing, el acceso y el panel que aprobó Javier el 2026-12-19._
 _Tokens en `src/app/globals.css`. Si una regla y el código no coinciden, manda esta guía: se corrige el código._
 
 ## 1. La idea
 
-**Una agenda que se llena sola.** Hueco enseña citas llegando: bloques de color que aparecen en una semana, un aviso que entra, un número que sube. El color sirve para ordenar (cada tipo de cosa tiene el suyo) y el movimiento cuenta lo que hace el producto.
+**Una agenda que se llena sola.** Guardahora enseña citas llegando: bloques de color que aparecen en una semana, un aviso que entra, un número que sube. El color sirve para ordenar (cada tipo de cosa tiene el suyo) y el movimiento cuenta lo que hace el producto.
 
 Tres principios:
 
 1. **Colorido con orden.** Muchos colores, pero cada uno con un significado fijo (sección 3.3). Nunca un color "porque queda bonito".
 2. **Sobre fondo tranquilo.** El color va en piezas pequeñas (iconos, chips, bloques de cita) sobre fondo claro y tarjetas blancas. Las superficies grandes son neutras o azul noche.
-3. **La marca del negocio manda en sus páginas.** En la página pública de cada negocio desaparecen los colores de Hueco y solo queda el color del negocio (sección 9).
+3. **La marca del negocio manda en sus páginas.** En la página pública de cada negocio desaparecen los colores de Guardahora y solo queda el color del negocio (sección 9).
 
 ## 2. Dos territorios
 
-| Territorio  | Pantallas                                                                                         | Carácter                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Hueco**   | Landing (`/`), registro, entrada, onboarding, panel (`/panel/*`)                                  | Colorido, con la escena animada y los acentos de categoría                                        |
-| **Negocio** | Página pública (`/[tenant]`), reserva (`/[tenant]/[event]`), gestión de la cita (`/reserva/[id]`) | Sobrio: neutros de Hueco + `--tenant`. Sin acentos de categoría, sin manchas de color, sin escena |
+| Territorio     | Pantallas                                                                                         | Carácter                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Guardahora** | Landing (`/`), registro, entrada, onboarding, panel (`/panel/*`)                                  | Colorido, con la escena animada y los acentos de categoría                                             |
+| **Negocio**    | Página pública (`/[tenant]`), reserva (`/[tenant]/[event]`), gestión de la cita (`/reserva/[id]`) | Sobrio: neutros de Guardahora + `--tenant`. Sin acentos de categoría, sin manchas de color, sin escena |
 
-Dentro de Hueco, la intensidad baja según se trabaja: **la landing es la más viva, el acceso la sigue y el panel es el más calmado** (color en iconos y cifras, sin manchas difuminadas ni animaciones en bucle).
+Dentro de Guardahora, la intensidad baja según se trabaja: **la landing es la más viva, el acceso la sigue y el panel es el más calmado** (color en iconos y cifras, sin manchas difuminadas ni animaciones en bucle).
 
 ## 3. Color
 
@@ -81,13 +81,13 @@ Las listas sin significado propio (chips de tipos de negocio, bloques de ejemplo
 
 ### 3.5 Modo oscuro
 
-- **Cómo se activa:** `<html data-theme="dark">`. Lo pone un script en `layout.tsx` antes de pintar (sin parpadeo blanco): la elección guardada (`hueco-theme` en `localStorage`) o, si no hay, la del sistema. El interruptor (`ThemeToggle`, `role="switch"`) está en la cabecera de la landing, en el acceso, abajo en el menú del panel (en móvil, junto a la inicial) y al pie de las páginas del negocio.
+- **Cómo se activa:** `<html data-theme="dark">`. Lo pone un script en `layout.tsx` antes de pintar (sin parpadeo blanco): la elección guardada (`guardahora-theme` en `localStorage`) o, si no hay, la del sistema. El interruptor (`ThemeToggle`, `role="switch"`) está en la cabecera de la landing, en el acceso, abajo en el menú del panel (en móvil, junto a la inicial) y al pie de las páginas del negocio.
 - **Mismos nombres, otros valores.** No se escriben colores para el modo oscuro en los componentes: los tokens cambian solos en `globals.css`. Para casos sueltos existe la variante `dark:` (por ejemplo, el subrayado del héroe).
 - **Superficies en gris carbón suave** (desde el 2026-12-29; antes, azul marino): `canvas` pasa a `#16171A`, las tarjetas, campos y menús usan `surface` (`#1F2024`) y las líneas `#313338`. El azul y el melocotón del logo quedan solo para los acentos: botón principal, enlaces, foco, estado activo y la pieza del logo. **No uses `bg-white` para una superficie: usa `bg-surface`.** `bg-white/5`, `/10`, `/15` siguen bien dentro de bloques oscuros.
 - **Pares de acento:** el fondo `X-100` pasa a un tinte oscuro y el texto `X-700` a un tono claro, así que "casilla 100 + icono 700" e insignias siguen funcionando. Los rellenos 400/500 no cambian.
 - **`primary` (`#3450B0`) no cambia:** es el relleno del botón principal y de los bloques con texto blanco. **Para rellenos usa `bg-primary`, no `bg-brand-700`**, porque `brand-700` se aclara en oscuro (es también color de texto y enlaces).
 - **Fijos en los dos modos:** `brand-200` y `peach-300` (texto sobre bloques oscuros), el melocotón del logo. `brand-900` pasa en oscuro a carbón elevado (`#27282D`): rellena los bloques oscuros y sigue siendo el texto sobre los rellenos de acento.
-- **Logo:** `HuecoSymbol` toma los azules claros en oscuro por sí solo; `inverted` los fuerza en los dos modos.
+- **Logo:** `ProductSymbol` toma los azules claros en oscuro por sí solo; `inverted` los fuerza en los dos modos.
 - **Páginas del negocio:** también siguen el modo. El tinte del color del negocio va con `.tenant-tint` (12 % sobre blanco en claro, 24 % sobre `surface` en oscuro).
 - **Correos y documentos descargados:** siempre en claro.
 
@@ -112,9 +112,9 @@ Titulares en minúscula de frase. Una palabra clave por titular como mucho lleva
 
 ### Logotipo
 
-- **Símbolo:** una G hecha con las piezas redondeadas de Expancube (palo, barra de arriba, barra de abajo y codo a la derecha). En el sitio de la barra de la G entra la pieza melocotón: la hora guardada. Es un producto propio de la misma familia: mismas piezas y mismos colores, dibujo distinto. Componente `HuecoSymbol` (`src/components/brand/logo.tsx`, conserva el nombre interno) y favicon `src/app/icon.svg`.
+- **Símbolo:** una G hecha con las piezas redondeadas de Expancube (palo, barra de arriba, barra de abajo y codo a la derecha). En el sitio de la barra de la G entra la pieza melocotón: la hora guardada. Es un producto propio de la misma familia: mismas piezas y mismos colores, dibujo distinto. Componente `ProductSymbol` (`src/components/brand/logo.tsx`) y favicon `src/app/icon.svg`.
 - **Logotipo:** símbolo + nombre del producto (`product.name`, hoy "Guardahora") en Funnel Display 700, `brand-900` (`ProductLogo`). "de Expancube" no va junto al logotipo: va en el pie de página y en los textos legales.
-- **Sobre oscuro:** `HuecoSymbol inverted` (azules claros; la pieza melocotón no cambia) y texto blanco.
+- **Sobre oscuro:** `ProductSymbol inverted` (azules claros; la pieza melocotón no cambia) y texto blanco.
 - **No hacer:** cambiar los colores de las piezas, girar el símbolo, quitar la pieza melocotón o ponerle sombra.
 - **Una tinta** (sin color): todo `brand-900` y la pieza en blanco con borde.
 - Propuestas en `docs/marca/logo-guardahora.html` (la G es la opción A; las de la H, de cuando se llamaba Hueco, en `logo-propuestas.html`). Manual de marca completo, para enseñar: `docs/marca/identidad.html`.
@@ -217,9 +217,9 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 ## 9. Páginas del negocio
 
 - El negocio elige su color (`brand_color`). `TenantTheme` lo pone en `--tenant` y calcula `--tenant-text` (blanco o casi negro) con `textOnBrand()`, para que el botón siempre se lea.
-- `--tenant` solo va en: la franja superior de 8 px, el botón principal, el hueco elegido, el borde al pasar por un servicio y la flecha. El resto, neutros de Hueco (`canvas`, blanco, `ink`, `line`).
+- `--tenant` solo va en: la franja superior de 8 px, el botón principal, el hueco elegido, el borde al pasar por un servicio y la flecha. El resto, neutros de Guardahora (`canvas`, blanco, `ink`, `line`).
 - **Nunca texto en `--tenant` sobre blanco**: no sabemos si su color tiene contraste. Para texto de color, `--tenant` como fondo con `--tenant-text` encima.
-- Logo del negocio o inicial en una casilla con su color (`TenantMark`). Firma discreta "Reservas con Hueco" al pie (`PoweredBy`).
+- Logo del negocio o inicial en una casilla con su color (`TenantMark`). Firma discreta "Reservas con Guardahora" al pie (`PoweredBy`).
 
 ## 10. Accesibilidad (mínimos)
 
@@ -259,13 +259,13 @@ Modo oscuro en gris carbón (calculado igual el 2026-12-29):
 
 - Degradados de color en superficies, texto con degradado o brillos.
 - Sombras negras o en tarjetas normales del panel.
-- Fotos de stock e ilustraciones de personas. La ilustración de Hueco es la propia interfaz (agenda, avisos, tarjetas de servicio).
+- Fotos de stock e ilustraciones de personas. La ilustración de Guardahora es la propia interfaz (agenda, avisos, tarjetas de servicio).
 - Emojis como iconos. Los iconos salen de `icons.tsx`.
 - Colores fuera de los tokens. Si hace falta uno nuevo, se añade a `@theme` y a esta guía.
 
 ## 12. Lista para una pantalla nueva
 
-1. ¿Territorio Hueco o Negocio? Aplica su paleta.
+1. ¿Territorio Guardahora o Negocio? Aplica su paleta.
 2. Usa `PageHeader`, `.card`, `.btn`, `Field`; no estilos sueltos que repitan lo que ya existe.
 3. Si la pantalla tiene sección propia, usa el color de la tabla 3.3 en su icono.
 4. Una acción principal y, como mucho, un bloque oscuro o destacado.

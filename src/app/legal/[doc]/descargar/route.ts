@@ -7,5 +7,5 @@ export async function GET(
 ) {
   const { doc } = await params;
   if (!isLegalDoc(doc)) return new Response("Not found", { status: 404 });
-  return download(plainText(legalText(doc)), `hueco-${doc}.txt`);
+  return download(plainText(legalText(doc)), `guardahora-${doc}.txt`);
 }

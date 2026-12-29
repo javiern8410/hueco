@@ -100,7 +100,7 @@ test("nothing about clients opens before the contract is accepted", async ({
   // Everything, in one structured file.
   const all = await page.request.get("/panel/ajustes/exportar");
   expect(await all.json()).toMatchObject({
-    formato: "hueco-1",
+    formato: "guardahora-1",
     negocio: { retentionMonths: 12, legal: { taxId: "B12345674" } },
     clientes: [],
   });

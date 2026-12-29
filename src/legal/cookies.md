@@ -20,7 +20,7 @@ Las gestiona {{LEGAL_NAME}}, titular de {{PRODUCT_NAME}}.
 
 ## Modo oscuro
 
-Si tocas el interruptor "Modo oscuro", tu navegador guarda tu elección (claro u oscuro) en su almacenamiento local, con el nombre **hueco-theme**, para que la próxima vez veas {{PRODUCT_NAME}} igual. No es una cookie, no se envía a nuestros servidores y no dice nada de ti. Si no tocas el interruptor, no se guarda nada: {{PRODUCT_NAME}} sigue el modo de tu dispositivo. Se borra al borrar los datos del sitio en tu navegador.
+Si tocas el interruptor "Modo oscuro", tu navegador guarda tu elección (claro u oscuro) en su almacenamiento local, con el nombre **guardahora-theme**, para que la próxima vez veas {{PRODUCT_NAME}} igual. No es una cookie, no se envía a nuestros servidores y no dice nada de ti. Si no tocas el interruptor, no se guarda nada: {{PRODUCT_NAME}} sigue el modo de tu dispositivo. Se borra al borrar los datos del sitio en tu navegador.
 
 ## Por qué no pedimos permiso
 

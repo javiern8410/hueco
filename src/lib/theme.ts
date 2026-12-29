@@ -2,7 +2,7 @@
 // (localStorage, no cookie, nothing sent to the server); without a choice,
 // the page follows the system setting.
 
-export const THEME_KEY = "hueco-theme";
+export const THEME_KEY = "guardahora-theme";
 export type Theme = "light" | "dark";
 
 /**

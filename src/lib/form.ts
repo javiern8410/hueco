@@ -28,7 +28,7 @@ export function safeNext(
   // biome-ignore lint/suspicious/noControlCharactersInRegex: that is the point
   if (!path.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(path))
     return fallback;
-  const base = "https://hueco.invalid";
+  const base = "https://guardahora.invalid";
   const url = new URL(path, base);
   return url.origin === base
     ? `${url.pathname}${url.search}${url.hash}`

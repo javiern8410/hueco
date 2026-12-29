@@ -1,4 +1,4 @@
-// Demo for showing Hueco to a dog grooming salon: an invented business with
+// Demo for showing Guardahora to a dog grooming salon: an invented business with
 // its services and prices, opening hours, closed days, clients with their
 // dogs, online bookings, past visits with notes, a no-show and a cancellation.
 //
@@ -17,7 +17,7 @@ delete process.env.RESEND_API_KEY;
 
 const DEMO = {
   name: "Laura Demo",
-  email: "canina@hueco.test",
+  email: "canina@guardahora.test",
   password: "peludos-demo-2027",
   business: "Pelusa, peluquería canina (demo)",
   slug: "pelusa-canina",
@@ -75,7 +75,7 @@ async function main() {
     legalName: "Negocio de Prueba, S. L.",
     taxId: "B12345674",
     legalAddress: ADDRESS.replace("Valencia", "46006 Valencia"),
-    privacyEmail: "privacidad@hueco.test",
+    privacyEmail: "privacidad@guardahora.test",
     legalExtra: "",
     dpoContact: "",
     retentionMonths: "24",

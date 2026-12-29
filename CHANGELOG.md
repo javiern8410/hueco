@@ -15,6 +15,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 - El producto se llama **Guardahora** (`guardahora.es`) en todo lo visible: cabeceras, pie de las páginas de reserva, correos, textos legales y política de privacidad de cada negocio. El nombre y el dominio están solo en `src/config/product.ts`; los textos legales los toman con `{{PRODUCT_NAME}}`. El repositorio y los nombres internos siguen siendo `hueco`.
 - Modo oscuro en gris carbón suave en lugar de azul marino; el azul y el melocotón del logo quedan para los acentos.
+- Ya no queda rastro de Hueco: nombres de los archivos que se descargan (textos legales, contrato y exportación), formato de la exportación (`guardahora-1`), archivo de calendario, clave del modo oscuro (`guardahora-theme`; quien lo tenía elegido vuelve una vez al modo del sistema), cuentas de demo (`@guardahora.test`) y documentos.
 - Logo nuevo: una G hecha con las piezas de Expancube y la pieza melocotón dentro, en la cabecera y en el icono de la pestaña. Sustituye a la H de Hueco.
 
 - Avisos en "Equipo y puestos" para que el negocio informe a su equipo de que su nombre sale en la página de reservas: en la casilla "Tus clientes eligen con quién", en el campo Nombre y al añadir el segundo puesto.

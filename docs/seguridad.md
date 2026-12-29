@@ -1,4 +1,4 @@
-# Seguridad de Hueco
+# Seguridad de Guardahora
 
 Auditoría del código y lo que se ha hecho con cada hallazgo. La más reciente arriba.
 
@@ -15,7 +15,7 @@ Encargo de Javier: auditoría completa con la skill `security-audit` antes de pu
 5. **Búsqueda de variantes:** para cada hallazgo de gravedad media, otros sitios del código con la misma causa.
 6. **Librerías:** se consultó OSV (base pública de fallos conocidos) con los nombres y versiones del `pnpm-lock.yaml`. Javier aprobó enviar esos datos. Para el único aviso encontrado se comprobó si el código lo alcanza.
 
-En total, unos 60 agentes. Ninguno ejecutó el código de Hueco: todo es lectura del código fuente.
+En total, unos 60 agentes. Ninguno ejecutó el código de Guardahora: todo es lectura del código fuente.
 
 ### Límites de esta auditoría
 
@@ -38,7 +38,7 @@ En total, unos 60 agentes. Ninguno ejecutó el código de Hueco: todo es lectura
 | 5   | La dirección interna de inicio de sesión solo contaba por visitante (variante del 2)                                                                                  | Baja     | Arreglado con el 2                                                  |
 | 6   | La dirección interna para cambiar la contraseña no tenía el límite de 3 correos por hora a una dirección                                                              | Baja     | Arreglado: el límite se cuenta al enviar                            |
 | 7   | Los límites volvían a cero a medianoche (UTC) y con la limpieza de las 03:15                                                                                          | Baja     | Arreglado                                                           |
-| 8   | Los límites de reservas eran por negocio: se podía llenar un buzón reservando en muchos negocios                                                                      | Baja     | Arreglado: 10 al día por buzón en todo Hueco                        |
+| 8   | Los límites de reservas eran por negocio: se podía llenar un buzón reservando en muchos negocios                                                                      | Baja     | Arreglado: 10 al día por buzón en todo Guardahora                   |
 | 9   | La reserva online seguía usando una ficha con el uso limitado (RGPD art. 18)                                                                                          | Baja     | Arreglado: se pide contactar con el negocio                         |
 | 10  | Un administrador que guardaba la marca o el logo podía deshacer el plazo de conservación que eligió el propietario                                                    | Baja     | Arreglado                                                           |
 | 11  | Dos envíos a la vez del alta creaban dos negocios para una persona                                                                                                    | Baja     | Arreglado con un índice único (migración `0008`)                    |

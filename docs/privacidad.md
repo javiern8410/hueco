@@ -56,7 +56,7 @@ No se guardan los tokens de Google. En los campos libres se pide no escribir dat
 
 ### Permiso comercial
 
-- **Hoy Hueco no envía publicidad.** Solo guarda el permiso.
+- **Hoy Guardahora no envía publicidad.** Solo guarda el permiso.
 - Marcar la casilla, o decírselo al equipo, es solo una **petición**. Vale cuando el cliente pulsa el botón de la página que abre el correo de confirmación. Abrir el enlace no basta. La petición caduca a los 7 días.
 - Vale para un correo concreto: si cambia el correo, deja de valer.
 - La baja se hace desde esa misma página, sin iniciar sesión, o la registra el equipo.
@@ -101,9 +101,9 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 - **Separación entre negocios:** cada consulta filtra por negocio y los tests lo comprueban en memoria y en Postgres.
 - **Acceso al panel:** cada página y acción comprueba la sesión y el contrato (`e2e/panel-access.spec.ts`, `e2e/legal.spec.ts`).
 - **Cuentas:** correo confirmado antes de entrar, recuperación que no revela si el correo existe y que cierra las sesiones abiertas, y límites de intentos por visitante y por cuenta (50 por hora). Como mucho 3 correos de cambio de contraseña o de confirmación por hora a una dirección. Entrar con Google no une una cuenta que ya tiene contraseña.
-- **Reservas:** 10 por hora e IP en cada negocio, 5 al día por correo en cada negocio y 10 al día por buzón en todo Hueco (`ana+x@` o, en Gmail, `a.na@` cuentan como `ana@`). Reservar con el correo de otro no cambia su ficha. Si la ficha de ese correo tiene el uso limitado, no se reserva online: se pide contactar con el negocio.
+- **Reservas:** 10 por hora e IP en cada negocio, 5 al día por correo en cada negocio y 10 al día por buzón en todo Guardahora (`ana+x@` o, en Gmail, `a.na@` cuentan como `ana@`). Reservar con el correo de otro no cambia su ficha. Si la ficha de ese correo tiene el uso limitado, no se reserva online: se pide contactar con el negocio.
 - **Permisos:** exportar, fusionar, eliminar y limitar, solo propietarios y administradores. El contrato, solo el propietario.
-- **Cookies:** solo la de sesión. Las páginas de reserva no usan ninguna. El interruptor de modo oscuro guarda `hueco-theme` (claro u oscuro) en el almacenamiento local del navegador solo si se toca; no es una cookie, no sale del navegador y no identifica a nadie (exento de consentimiento por art. 22.2 LSSI: lo pide el usuario). Explicado en la política de cookies. Sin analítica ni recursos de terceros: el logo se sube a Hueco.
+- **Cookies:** solo la de sesión. Las páginas de reserva no usan ninguna. El interruptor de modo oscuro guarda `guardahora-theme` (claro u oscuro) en el almacenamiento local del navegador solo si se toca; no es una cookie, no sale del navegador y no identifica a nadie (exento de consentimiento por art. 22.2 LSSI: lo pide el usuario). Explicado en la política de cookies. Sin analítica ni recursos de terceros: el logo se sube a Guardahora.
 - **Producción cerrada por defecto:** en Vercel (producción y versiones de prueba) el registro no se abre hasta que estén los datos del titular, el correo, `BLOCKED_DATA_KEY` y `CRON_SECRET` (`missingForLaunch`).
 - **Auditoría de seguridad:** resultados y arreglos en `docs/seguridad.md`.
 
@@ -134,7 +134,7 @@ Los atiende el negocio desde la ficha, en "Datos y privacidad". Tiene un mes par
 12. En este documento, viñeta bajo "Avisos de la cita": el correo de cambio de puesto no dice quién atendía antes ni por qué; el motivo de cancelación sí llega al cliente.
 13. Campo "Motivo (se envía al cliente)" al cancelar, en `panel/page.tsx` y `panel/citas/[id]/page.tsx`: ayuda "No pongas datos de salud ni motivos personales de tu equipo." (evita un "Lucía está de baja médica", dato de salud de una trabajadora).
 14. Política de privacidad de cada negocio (`src/app/[tenant]/privacidad/page.tsx`): en el párrafo "El nombre y el correo son obligatorios…", decir que elegir con quién es opcional y que, si eligen a alguien, se guarda con la cita para respetarlo.
-15. Para el abogado: si la base para publicar el nombre de pila es el interés legítimo o el contrato de trabajo; si Hueco debe dar al negocio un texto modelo para informar a su equipo; y el anexo 1 entero al fijar la versión 1.0. No hay resolución de la AEPD que lo resuelva expresamente.
+15. Para el abogado: si la base para publicar el nombre de pila es el interés legítimo o el contrato de trabajo; si Guardahora debe dar al negocio un texto modelo para informar a su equipo; y el anexo 1 entero al fijar la versión 1.0. No hay resolución de la AEPD que lo resuelva expresamente.
 
 ### Sin comprobar
 

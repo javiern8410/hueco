@@ -1,6 +1,6 @@
 // Product identity in one place: the visible name, the domain and the company
-// behind it. Visible name changed from "Hueco" to "Guardahora" on 2026-12-29;
-// the repository, packages and internal names keep "hueco".
+// behind it. The product was called "Hueco" until 2026-12-29; the repository
+// and its folder keep that name.
 export const product = {
   name: "Guardahora",
   domain: "guardahora.es",

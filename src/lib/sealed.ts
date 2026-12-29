@@ -10,6 +10,8 @@ import {
 // booking limits. The secret is BLOCKED_DATA_KEY: losing it makes what is
 // blocked unreadable, so it must not change while there is blocked data.
 
+// The "hueco" salt is a fixed key-derivation constant from before the rename to
+// Guardahora. It is never shown; changing it would make blocked data unreadable.
 const derive = (secret: string, use: string) =>
   Buffer.from(hkdfSync("sha256", secret, "hueco", use, 32));
 

@@ -54,7 +54,7 @@ const booking: Booking = {
 function setup() {
   const mails: (EmailMessage & { text: string })[] = [];
   const notifier = createEmailBookingNotifier({
-    appUrl: "https://hueco.test",
+    appUrl: "https://guardahora.test",
     send: async (message) => {
       mails.push({ ...message, ...renderEmail(message) });
     },
@@ -76,7 +76,7 @@ describe("booking emails for the team's own actions", () => {
     expect(mail.subject).toBe("Nueva cita");
     expect(mail.text).toContain("Se ha creado desde el panel");
     expect(mail.text).toContain("No hemos enviado confirmación al cliente.");
-    expect(mail.text).toContain("https://hueco.test/panel/citas/b1");
+    expect(mail.text).toContain("https://guardahora.test/panel/citas/b1");
     expect(mail.text).not.toContain("Llamó");
   });
 
@@ -166,7 +166,9 @@ describe("booking emails for the team's own actions", () => {
     const client = sent().filter((m) => m.to === "c@x.test");
     for (const mail of client) {
       expect(mail.subject).not.toContain("Sesión");
-      expect(mail.text).toContain("https://hueco.test/fisio-turia/privacidad");
+      expect(mail.text).toContain(
+        "https://guardahora.test/fisio-turia/privacidad",
+      );
       expect(mail.text).not.toContain("operan");
     }
   });
@@ -217,7 +219,7 @@ describe("booking emails for the team's own actions", () => {
     expect(reminder.subject).toBe(
       "Recordatorio: tu cita de mañana con Fisio Turia",
     );
-    expect(reminder.text).toContain("https://hueco.test/reserva/b1?t=tok");
+    expect(reminder.text).toContain("https://guardahora.test/reserva/b1?t=tok");
     expect(reminder.text).toContain("cambia la hora o cancela");
     expect(reminder.text).not.toContain("operan");
     // Nobody to remind without an address.

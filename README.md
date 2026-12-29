@@ -1,7 +1,7 @@
-# Hueco
+# Guardahora
 
 Agenda y reservas online para pequeños negocios, multiempresa y con la marca de cada negocio.
-Producto de Expancube. Se publicará en `hueco.expancube.es` cuando tengamos el dominio.
+Producto de Expancube. Se publicará en `guardahora.es` cuando tengamos el dominio. Se llamaba Hueco hasta el 2026-12-29; el repositorio conserva ese nombre.
 
 Mismo stack que `expancube-web`: Next.js 16 (Cache Components), React 19, TypeScript, PostgreSQL con Drizzle,
 Better Auth, Zod, Tailwind 4, Biome, Vitest y Playwright.
@@ -49,7 +49,7 @@ Con Docker, en lugar de `pnpm db:local`: `docker compose up -d`.
 
 `pnpm db:seed` crea (solo contra una base de datos local) un usuario de demo que es propietario de "Estudio Lúa (demo)", con página pública en `/estudio-lua` (las demos creadas antes conservan su nombre, "Fisio Turia"). El correo y la contraseña están en `scripts/seed-demo.ts` (constante `DEMO`). Si el usuario ya existe, solo añade las novedades que le falten.
 
-`pnpm db:seed:grooming` crea otra demo, para enseñar Hueco a una peluquería canina: "Pelusa, peluquería canina (demo)" en `/pelusa-canina`, con servicios por tamaño del perro, horario partido de martes a sábado, festivos y vacaciones, clientes con sus perros, reservas, visitas pasadas con notas, una ausencia y una cancelación. Todo es inventado. Credenciales en `scripts/seed-dog-grooming.ts` (constante `DEMO`). Si el usuario ya existe, no hace nada.
+`pnpm db:seed:grooming` crea otra demo, para enseñar Guardahora a una peluquería canina: "Pelusa, peluquería canina (demo)" en `/pelusa-canina`, con servicios por tamaño del perro, horario partido de martes a sábado, festivos y vacaciones, clientes con sus perros, reservas, visitas pasadas con notas, una ausencia y una cancelación. Todo es inventado. Credenciales en `scripts/seed-dog-grooming.ts` (constante `DEMO`). Si el usuario ya existe, no hace nada.
 
 Los datos se guardan en `.local-db/` entre reinicios. Para empezar de cero: para `pnpm db:local`, arráncalo con `pnpm db:local --reset` y vuelve a ejecutar `pnpm db:migrate` y `pnpm db:seed`.
 
@@ -61,15 +61,15 @@ Recorrido: entra con el usuario de demo, o `/registro` → alta del negocio → 
 
 El botón "Continuar con Google" aparece solo si están `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Para conseguirlas:
 
-1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto (por ejemplo, "Hueco").
-2. **APIs y servicios > Pantalla de consentimiento de OAuth** (Google Auth Platform): tipo **Externo**, nombre "Hueco",
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto (por ejemplo, "Guardahora").
+2. **APIs y servicios > Pantalla de consentimiento de OAuth** (Google Auth Platform): tipo **Externo**, nombre "Guardahora",
    correo de soporte y dominio autorizado (`expancube.es` cuando lo tengamos). Permisos: `openid`, `email` y `profile`
    (no hace falta verificación de Google para estos). Mientras esté en modo **Prueba**, solo entran los correos que añadas
    como usuarios de prueba; para abrirlo a todos, pásala a **En producción**.
 3. **Credenciales > Crear credenciales > ID de cliente de OAuth**, tipo **Aplicación web**:
-   - Orígenes autorizados: `http://localhost:3000` y `https://hueco.expancube.es`.
+   - Orígenes autorizados: `http://localhost:3000` y `https://guardahora.es`.
    - URI de redirección autorizados: `http://localhost:3000/api/auth/callback/google` y
-     `https://hueco.expancube.es/api/auth/callback/google`.
+     `https://guardahora.es/api/auth/callback/google`.
 4. Copia el ID y el secreto en `.env.local` (y en Vercel al publicar) y reinicia la app.
 
 Quien entra con Google por primera vez pasa al alta del negocio. Si ya tenía cuenta con el mismo correo, se une a esa cuenta.
@@ -123,7 +123,7 @@ No está publicado. Cuando se decida:
 
 1. Repositorio privado en GitHub y proyecto en Vercel (región `fra1`, ver `vercel.json`).
 2. Base de datos en Neon (Frankfurt). Las migraciones se aplican solas en el build de producción.
-3. Variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL=https://hueco.expancube.es`,
+3. Variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL=https://guardahora.es`,
    `RESEND_API_KEY` y `EMAIL_FROM` con el dominio verificado.
-4. Dominio: comprar `expancube.es` y añadir `hueco.expancube.es` como dominio del proyecto en Vercel (registro CNAME).
+4. Dominio: comprar `guardahora.es` y añadirlo como dominio del proyecto en Vercel. Antes, comprobar que el nombre no choca con marcas registradas (OEPM y EUIPO).
 5. Ojo: el plan Hobby de Vercel es solo para uso no comercial. Para cobrar a clientes hace falta Vercel Pro.

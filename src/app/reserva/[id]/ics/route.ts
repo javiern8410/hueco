@@ -13,7 +13,7 @@ export async function GET(
     token,
   );
   const body = buildIcs({
-    uid: `${booking.id}@hueco`,
+    uid: `${booking.id}@guardahora.es`,
     start: booking.startsAt,
     end: booking.endsAt,
     summary: withWhom ? `${eventType.title} ${withWhom}` : eventType.title,

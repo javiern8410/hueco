@@ -1,4 +1,4 @@
-# CRM y backoffice de Hueco: plan
+# CRM y backoffice de Guardahora: plan
 
 _Agente: desarrollo · Inicio: 2026-12-19 · Pedido por Javier: "comienza a desarrollar la parte del CRM, planifica las tareas y comencemos a implementar features del backoffice"._
 _Datos personales y comunicaciones: `docs/privacidad.md`._
@@ -6,13 +6,13 @@ _Cambios hechos: `CHANGELOG.md`. Decisiones y su porqué: `docs/decisiones.md`._
 
 ## Para quién y qué problema resuelve
 
-El negocio de barrio (fisio, peluquería, academia) tiene hoy a sus clientes repartidos entre el móvil, WhatsApp y una libreta. El CRM de Hueco tiene que ser **la libreta, pero ordenada**: saber quién es cada cliente, cuándo vino, cuándo vuelve, qué hay que recordar de él y poder escribirle. Nada de embudos de ventas ni oportunidades: eso es de otro tipo de CRM (Zeeg, HubSpot) y aquí sobra.
+El negocio de barrio (fisio, peluquería, academia) tiene hoy a sus clientes repartidos entre el móvil, WhatsApp y una libreta. El CRM de Guardahora tiene que ser **la libreta, pero ordenada**: saber quién es cada cliente, cuándo vino, cuándo vuelve, qué hay que recordar de él y poder escribirle. Nada de embudos de ventas ni oportunidades: eso es de otro tipo de CRM (Zeeg, HubSpot) y aquí sobra.
 
 Principios:
 
 1. **Se rellena solo.** Cada reserva crea o actualiza la ficha. Lo manual es la excepción (clientes que llaman por teléfono).
 2. **Una pantalla, una tarea.** Buscar un cliente, ver su ficha, apuntar algo. Sin configuraciones previas.
-3. **RGPD desde el principio.** El negocio es responsable y Hueco encargado: exportar, rectificar y suprimir datos tienen que ser botones, no peticiones a soporte.
+3. **RGPD desde el principio.** El negocio es responsable y Guardahora encargado: exportar, rectificar y suprimir datos tienen que ser botones, no peticiones a soporte.
 4. **Medible.** Cada iteración deja algo que se puede enseñar a un piloto y preguntar si lo usaría.
 
 ## Iteraciones
@@ -58,7 +58,7 @@ La 2.8 se hizo el 2026-12-22, junto con el recordatorio por correo el día antes
 | 3.6 | Revisión por el agente `legal` y cambios aplicados: bloqueo, plazos, permiso confirmado, contrato, privacidad (falta un abogado)                                                             | Hecho    |
 | 3.7 | Baja sin iniciar sesión desde el enlace del correo (hecha). Falta incluirla en cada correo comercial cuando se envíen                                                                        | A medias |
 
-La 3.7 va con el primer envío de correos comerciales: hoy Hueco no envía ninguno, solo guarda el permiso.
+La 3.7 va con el primer envío de correos comerciales: hoy Guardahora no envía ninguno, solo guarda el permiso.
 
 ### Iteración 4 · Vista del negocio (2-3 días)
 

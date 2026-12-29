@@ -1,4 +1,4 @@
-// Demo data for trying Hueco locally: a test user who owns a business with
+// Demo data for trying Guardahora locally: a test user who owns a business with
 // services, opening hours, clients (with tags and notes) and bookings.
 //
 //   pnpm db:seed
@@ -16,8 +16,8 @@ delete process.env.RESEND_API_KEY;
 
 const DEMO = {
   name: "Javier Demo",
-  email: "demo@hueco.test",
-  password: "hueco-demo-2026",
+  email: "demo@guardahora.test",
+  password: "guardahora-demo-2026",
   business: "Estudio Lúa (demo)",
   slug: "estudio-lua",
 };
@@ -155,7 +155,7 @@ async function main() {
         legalName: "Negocio de Prueba, S. L.",
         taxId: "B12345674",
         legalAddress: "Calle de la Prueba 1, 46001 Valencia",
-        privacyEmail: "privacidad@hueco.test",
+        privacyEmail: "privacidad@guardahora.test",
         legalExtra: "",
         dpoContact: "",
         retentionMonths: "36",
