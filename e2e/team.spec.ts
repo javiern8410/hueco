@@ -132,7 +132,7 @@ test("a client picks who attends them and the team can stop asking", async ({
   await expect(client.getByText("Reserva confirmada")).toBeVisible();
   // The booking page may stay mounted, hidden: only what is on screen.
   await expect(
-    client.getByText("Con Lucía").filter({ visible: true }),
+    client.getByRole("article").getByText("Lucía", { exact: true }),
   ).toBeVisible();
 
   // The team sees it in Lucía's column.

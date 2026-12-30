@@ -13,6 +13,10 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 - Las páginas de reserva y de la cita se pueden insertar en otra web. El resto (panel, acceso, legales, portada) sigue sin poder ir dentro de otra web.
 - Propuestas de logo para Guardahora en `docs/marca/logo-guardahora.html`.
 
+### Corregido (2026-12-30)
+
+- El cartel del QR se imprimía en dos hojas: el resto de la página, aunque oculto, seguía ocupando sitio. Ahora se imprime solo el cartel, en una hoja A4 (`e2e/share.spec.ts` lo comprueba).
+
 ### Cambiado (2026-12-30, páginas de la cita)
 
 - La página de la cita y la de cambiar la hora usan el estilo nuevo de las páginas de reserva: franja del color del negocio, la marca de confirmada que aparece una vez, la cita como un billete con la hora en grande, "Añadir a mi calendario" como botón principal, días en fichas que se deslizan y horas por mañana, tarde y noche.

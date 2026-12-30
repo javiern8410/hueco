@@ -57,6 +57,9 @@ test("the owner shares the booking page: link, message, QR and code for the web"
   expect(text).toContain(`/${slug}`);
 
   await expect(page.getByRole("img", { name: /Código QR/ })).toBeVisible();
+  // "Imprimir cartel" prints the poster alone, on one sheet.
+  const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Descargar QR" }).click();
   expect((await download).suggestedFilename()).toBe(`qr-${slug}.png`);

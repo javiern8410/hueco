@@ -509,20 +509,22 @@
   display: none;
 }
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    size: A4;
+    margin: 1.5cm;
   }
-  .print-area,
-  .print-area * {
-    visibility: visible;
+  /* Hiding the rest is not enough: it would still take its height and print
+     blank pages. Everything that is not the poster or around it goes. */
+  body *:not(:has(.print-area)):not(.print-area):not(.print-area *) {
+    display: none !important;
   }
   .print-area {
     position: fixed;
     inset: 0;
-    background: #fff;
-    color: #111827;
     justify-content: center;
     gap: 1.5rem;
+    background: #fff;
+    color: #111827;
   }
   .print-only {
     display: block;
