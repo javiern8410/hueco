@@ -15,6 +15,7 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Corregido (2026-12-30)
 
+- "Compartir tu página" no tenía su propia pantalla de carga, como el resto de páginas del panel: al abrirla se esperaba a comprobar la sesión y Next.js lo avisaba en desarrollo. Una prueba exige ahora `loading.tsx` en cada página del panel.
 - El cartel del QR se imprimía en dos hojas: el resto de la página, aunque oculto, seguía ocupando sitio. Ahora se imprime solo el cartel, en una hoja A4 (`e2e/share.spec.ts` lo comprueba).
 
 ### Cambiado (2026-12-30, páginas de la cita)
