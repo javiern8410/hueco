@@ -43,6 +43,8 @@ async function main() {
     await import("@/modules/scheduling");
   const { db } = await import("@/db");
   const { bookings, user } = await import("@/db/schema");
+  const { renameLegacyDemo } = await import("./legacy-demo");
+  await renameLegacyDemo();
   const { eq } = await import("drizzle-orm");
 
   const [existing] = await db()

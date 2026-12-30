@@ -17,6 +17,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Corregido (2026-12-30)
 
+- Las bases de datos locales creadas antes del cambio de nombre seguían mostrando `hueco.test` en las cuentas de demo y en el correo de privacidad, y "Contrato con Hueco" en la copia del contrato. `pnpm db:seed` y `pnpm db:seed:grooming` lo pasan ahora a Guardahora sin borrar nada.
+
 - "Compartir tu página" no tenía su propia pantalla de carga, como el resto de páginas del panel: al abrirla se esperaba a comprobar la sesión y Next.js lo avisaba en desarrollo. Una prueba exige ahora `loading.tsx` en cada página del panel.
 - El cartel del QR se imprimía en dos hojas: el resto de la página, aunque oculto, seguía ocupando sitio. Ahora se imprime solo el cartel, en una hoja A4 (`e2e/share.spec.ts` lo comprueba).
 

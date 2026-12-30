@@ -7,6 +7,12 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-30
 
+### Datos de demo antiguos, renombrados al sembrar
+
+- **Encargo de Javier:** que no quede rastro de Hueco en la aplicación. El código ya no lo tenía; lo que se veía eran datos guardados en bases locales antes del cambio de nombre (cuentas `@hueco.test`, correo de privacidad y copias del contrato).
+- **Decisión:** los dos scripts de demo corrigen esos datos al empezar (`scripts/legacy-demo.ts`): cambian el dominio y el nombre del producto en las copias del contrato, solo en negocios de demo con el dominio antiguo. Si ya existe la cuenta con el correo nuevo, no se fusionan. Descartado: borrar la base y sembrar de nuevo (se pierde lo que Javier haya probado).
+- **Se mantiene, sin verse en ningún sitio:** la constante con la que se derivan las claves de los datos bloqueados (`src/lib/sealed.ts`). Cambiarla dejaría ilegibles los datos ya cifrados.
+
 ### Invitar al equipo al panel
 
 - **Decisión de Javier:** seguir con invitar al equipo.
