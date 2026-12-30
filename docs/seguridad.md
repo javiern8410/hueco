@@ -2,6 +2,10 @@
 
 Auditoría del código y lo que se ha hecho con cada hallazgo. La más reciente arriba.
 
+## Cambio del 30 de diciembre de 2026: páginas que se pueden insertar
+
+Las páginas de reserva de cada negocio y la de la cita admiten ir dentro de otra web https (`Content-Security-Policy: frame-ancestors https:`), para que el negocio las ponga en la suya. Las del panel, el acceso, los textos legales, la portada y cualquier ruta nueva siguen con `frame-ancestors 'none'` y `X-Frame-Options: DENY` (lista sacada de `src/app` en `next.config.ts`). Lo comprueba `e2e/share.spec.ts`. Motivo y riesgos en `docs/decisiones.md`.
+
 ## Auditoría del 22 de diciembre de 2026
 
 Encargo de Javier: auditoría completa con la skill `security-audit` antes de publicar. Código revisado: el commit `c849872` (todo `src/`, `scripts/`, `drizzle/`, `e2e/` y la configuración), unos 200 ficheros.

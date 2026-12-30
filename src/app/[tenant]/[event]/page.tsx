@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowRightIcon, ClockIcon, UsersIcon } from "@/components/icons";
-import { TenantFooter, TenantMark } from "@/components/tenant-header";
+import { TenantBand, TenantFooter } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
 import {
   durationLabel,
@@ -11,6 +11,7 @@ import {
   formatLongDate,
   formatMonth,
 } from "@/lib/format";
+import { partsOfDay } from "@/lib/parts-of-day";
 import { tenantContext } from "@/lib/tenant-context";
 import {
   addDays,
@@ -124,68 +125,37 @@ async function Booker({
   const monthLabel = formatMonth(startOfDay(`${month}-15`, tz), tz);
   const location = describeLocation(eventType);
 
-  // Times grouped as people say them: morning, afternoon, evening.
-  const parts = [
-    { label: "Mañana", until: 14 * 60 },
-    { label: "Tarde", until: 21 * 60 },
-    { label: "Noche", until: 24 * 60 },
-  ]
-    .map((part, i, all) => ({
-      label: part.label,
-      slots: daySlots.filter((slot) => {
-        const minutes = zonedParts(slot, tz).minutes;
-        return minutes < part.until && (i === 0 || minutes >= all[i - 1].until);
-      }),
-    }))
-    .filter((part) => part.slots.length > 0);
+  const parts = partsOfDay(daySlots, tz);
   const step = chosen ? 2 : 1;
 
   return (
     <>
-      <header className="tenant-hero relative overflow-hidden rounded-b-[2rem] px-5 pt-5 pb-16 md:pt-8 md:pb-20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-16 size-60 rounded-full border-[30px] border-current opacity-10"
-        />
-        <div className="relative mx-auto max-w-3xl">
-          <Link
-            href={`/${tenant.slug}`}
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-full pr-3 font-semibold"
-          >
-            <span className="rounded-xl bg-surface p-0.5">
-              <TenantMark tenant={tenant} />
-            </span>
-            <span>
-              <span className="sr-only">Volver a </span>
-              {tenant.name}
-            </span>
-          </Link>
-          <h1 className="animate-enter mt-5 text-4xl md:text-5xl">
-            {eventType.title}
-          </h1>
-          <ul
-            className="animate-enter mt-4 flex flex-wrap gap-2"
-            style={{ animationDelay: "0.06s" }}
-          >
-            <li className="tenant-chip">
-              <ClockIcon className="size-4" />
-              {durationLabel(eventType.durationMinutes)}
-            </li>
-            <li className="tenant-chip">{eventType.price}</li>
-            {location && !chosen ? (
-              <li className="tenant-chip">{location}</li>
-            ) : null}
-          </ul>
-          {eventType.description && !chosen ? (
-            <p
-              className="animate-enter mt-4 max-w-xl whitespace-pre-line"
-              style={{ animationDelay: "0.12s" }}
-            >
-              {eventType.description}
-            </p>
+      <TenantBand tenant={tenant}>
+        <h1 className="animate-enter mt-5 text-4xl md:text-5xl">
+          {eventType.title}
+        </h1>
+        <ul
+          className="animate-enter mt-4 flex flex-wrap gap-2"
+          style={{ animationDelay: "0.06s" }}
+        >
+          <li className="tenant-chip">
+            <ClockIcon className="size-4" />
+            {durationLabel(eventType.durationMinutes)}
+          </li>
+          <li className="tenant-chip">{eventType.price}</li>
+          {location && !chosen ? (
+            <li className="tenant-chip">{location}</li>
           ) : null}
-        </div>
-      </header>
+        </ul>
+        {eventType.description && !chosen ? (
+          <p
+            className="animate-enter mt-4 max-w-xl whitespace-pre-line"
+            style={{ animationDelay: "0.12s" }}
+          >
+            {eventType.description}
+          </p>
+        ) : null}
+      </TenantBand>
 
       <div className="relative mx-auto -mt-10 w-full max-w-3xl px-3 md:px-6">
         <ol

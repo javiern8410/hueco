@@ -60,6 +60,7 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 8s ease-in-out infinite;
   --animate-marquee: marquee 40s linear infinite;
+  --animate-pop: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 
   @keyframes marquee {
     to {
@@ -79,6 +80,13 @@
     from {
       opacity: 0;
       transform: translateY(14px);
+    }
+  }
+  /* "Done": the check of a booking just made pops in once. */
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
     }
   }
 }
@@ -492,6 +500,32 @@
     100% {
       box-shadow: 0 0 0 10px rgb(20 184 166 / 0);
     }
+  }
+}
+
+/* The QR poster (/panel/compartir): on screen only its QR shows; on paper,
+   only the poster, centred on the page. */
+.print-only {
+  display: none;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    color: #111827;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+  .print-only {
+    display: block;
   }
 }
 

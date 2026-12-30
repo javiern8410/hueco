@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { product } from "@/config/product";
 import type { Tenant } from "@/modules/tenancy";
@@ -26,6 +27,45 @@ export function TenantMark({
     >
       {tenant.name.charAt(0).toUpperCase()}
     </span>
+  );
+}
+
+/**
+ * The band in the business color at the top of its pages (docs/diseno.md,
+ * section 9): a link back to the business and whatever the page puts below.
+ * The content after it overlaps the band by 40 px (-mt-10).
+ */
+export function TenantBand({
+  tenant,
+  children,
+  width = "max-w-3xl",
+}: {
+  tenant: Tenant;
+  children: ReactNode;
+  width?: string;
+}) {
+  return (
+    <header className="tenant-hero relative overflow-hidden rounded-b-[2rem] px-5 pt-5 pb-16 md:pt-8 md:pb-20">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -right-16 size-60 rounded-full border-[30px] border-current opacity-10"
+      />
+      <div className={`relative mx-auto ${width}`}>
+        <Link
+          href={`/${tenant.slug}`}
+          className="inline-flex min-h-11 items-center gap-2.5 rounded-full pr-3 font-semibold"
+        >
+          <span className="rounded-xl bg-surface p-0.5">
+            <TenantMark tenant={tenant} />
+          </span>
+          <span>
+            <span className="sr-only">Volver a </span>
+            {tenant.name}
+          </span>
+        </Link>
+        {children}
+      </div>
+    </header>
   );
 }
 
@@ -64,11 +104,19 @@ export function TenantFooter({ tenant }: { tenant: Tenant }) {
       ) : null}
       <p>
         Reservas con{" "}
-        <Link href="/" className="font-semibold hover:underline">
+        <Link
+          href="/"
+          target="_blank"
+          className="font-semibold hover:underline"
+        >
           {product.name}
         </Link>{" "}
         ·{" "}
-        <Link href="/legal/aviso-legal" className="hover:underline">
+        <Link
+          href="/legal/aviso-legal"
+          target="_blank"
+          className="hover:underline"
+        >
           Aviso legal de {product.name}
         </Link>
       </p>

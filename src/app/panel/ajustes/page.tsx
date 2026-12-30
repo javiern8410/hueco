@@ -28,6 +28,10 @@ export default async function SettingsPage() {
             Tu página de reservas:{" "}
             <Link href={`/${t.slug}`} className="link" target="_blank">
               {publicUrl}
+            </Link>{" "}
+            ·{" "}
+            <Link href="/panel/compartir" className="link">
+              Compartir
             </Link>
           </>
         }

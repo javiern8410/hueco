@@ -28,13 +28,18 @@ export function ConfirmChange({
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="start" value={start} />
-      <p className="tenant-tint rounded-lg p-3 font-semibold">
-        Nueva hora:{" "}
-        <span className="inline-block first-letter:uppercase">{label}</span>
-      </p>
+      <div className="tenant-tint rounded-2xl p-4">
+        <p className="text-sm">Nueva hora</p>
+        <p className="font-display text-xl font-bold first-letter:uppercase">
+          {label}
+        </p>
+      </div>
       <FormMessage status={state.status} message={state.message} />
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pendingLabel="Cambiando…">
+        <SubmitButton
+          className="btn btn-primary w-full sm:w-auto"
+          pendingLabel="Cambiando…"
+        >
           Cambiar a esta hora
         </SubmitButton>
         <Link href={otherHref} className="link text-sm">

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { TenantFooter, TenantHeader } from "@/components/tenant-header";
+import { TenantBand, TenantFooter } from "@/components/tenant-header";
 import { TenantTheme } from "@/components/tenant-theme";
-import { formatClock, formatLongDate, formatShortDay } from "@/lib/format";
+import { dayChip, formatClock, formatLongDate } from "@/lib/format";
+import { partsOfDay } from "@/lib/parts-of-day";
 import {
   addDays,
   attendeeCanChange,
@@ -47,8 +48,8 @@ async function ChangeTime({
   let body: React.ReactNode;
   if (!changeable) {
     body = (
-      <div className="card space-y-3 p-6">
-        <h1 className="text-2xl">Ya no se puede cambiar online</h1>
+      <div className="card space-y-3 p-5 shadow-md md:p-6">
+        <h2 className="text-2xl">Ya no se puede cambiar online</h2>
         <p>Para cambiar esta cita, escribe o llama a {tenant.name}.</p>
         <Link href={back} className="btn btn-secondary self-start">
           Volver a la cita
@@ -86,18 +87,9 @@ async function ChangeTime({
       return `/reserva/${booking.id}/cambiar?${next.toString()}`;
     };
 
+    const parts = partsOfDay(times, tz);
     body = (
-      <div className="card space-y-5 p-5 sm:p-6">
-        <div>
-          <h1 className="text-2xl">Cambiar la hora</h1>
-          <p className="mt-1 text-ink-soft">
-            {eventType.title}. Ahora:{" "}
-            <span className="inline-block first-letter:uppercase">
-              {formatLongDate(booking.startsAt, tz)}
-            </span>
-            , a las {formatClock(booking.startsAt, tz)}.
-          </p>
-        </div>
+      <div className="card space-y-6 p-4 shadow-md md:p-6">
         {chosen ? (
           <ConfirmChange
             id={booking.id}
@@ -114,30 +106,29 @@ async function ChangeTime({
         ) : (
           <>
             <section aria-labelledby="dias">
-              <h2 id="dias" className="mb-2 text-sm font-semibold">
+              <h2 id="dias" className="mb-3 font-display text-lg font-bold">
                 Elige el día
               </h2>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
                 {shown.map((date) => {
                   const first = byDate.get(date)?.[0] ?? now;
+                  const picked = date === day;
+                  const chip = dayChip(first, tz);
                   return (
-                    <li key={date}>
+                    <li key={date} className="shrink-0">
                       <Link
                         href={href({ dia: date, hora: undefined })}
-                        aria-current={date === day ? "date" : undefined}
-                        className="btn btn-secondary btn-sm first-letter:uppercase"
-                        style={
-                          date === day
-                            ? {
-                                background: "var(--tenant)",
-                                borderColor: "var(--tenant)",
-                                color: "var(--tenant-text)",
-                              }
-                            : undefined
-                        }
+                        aria-current={picked ? "date" : undefined}
+                        className={`relative flex h-16 w-14 flex-col items-center justify-center rounded-2xl text-sm transition ${picked ? "tenant-picked" : "border border-line bg-surface hover:border-[var(--tenant)]"}`}
                       >
-                        <span aria-hidden="true">
-                          {formatShortDay(first, tz)}
+                        <span aria-hidden="true" className="capitalize">
+                          {chip.weekday}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="font-display text-xl font-bold tabular-nums"
+                        >
+                          {chip.day}
                         </span>
                         <span className="sr-only">
                           {formatLongDate(first, tz)}
@@ -160,23 +151,30 @@ async function ChangeTime({
                 </Link>
               ) : null}
             </section>
-            <section aria-labelledby="horas">
-              <h2 id="horas" className="mb-2 text-sm font-semibold">
+            <section aria-labelledby="horas" className="space-y-4">
+              <h2 id="horas" className="font-display text-lg font-bold">
                 Elige la hora
               </h2>
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {times.map((slot) => (
-                  <li key={slot.toISOString()}>
-                    <Link
-                      href={href({ hora: slot.toISOString() })}
-                      className="btn btn-secondary w-full tabular-nums hover:border-[var(--tenant)]"
-                    >
-                      {formatClock(slot, tz)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="hint mt-2">Horas en hora peninsular.</p>
+              {parts.map((part) => (
+                <div key={part.label}>
+                  <h3 className="mb-2 text-sm font-semibold text-ink-soft">
+                    {part.label}
+                  </h3>
+                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {part.slots.map((slot) => (
+                      <li key={slot.toISOString()}>
+                        <Link
+                          href={href({ hora: slot.toISOString() })}
+                          className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface font-semibold tabular-nums transition hover:border-[var(--tenant)] hover:bg-[color-mix(in_srgb,var(--tenant)_8%,transparent)]"
+                        >
+                          {formatClock(slot, tz)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <p className="hint">Horas en hora peninsular.</p>
             </section>
           </>
         )}
@@ -191,11 +189,19 @@ async function ChangeTime({
 
   return (
     <TenantTheme color={tenant.brandColor} className="flex flex-1 flex-col">
-      <div className="h-2" style={{ background: "var(--tenant)" }} />
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
-        <div className="mb-6">
-          <TenantHeader tenant={tenant} />
-        </div>
+      <TenantBand tenant={tenant} width="max-w-xl">
+        <h1 className="animate-enter mt-5 text-3xl md:text-4xl">
+          Cambiar la hora
+        </h1>
+        <p className="animate-enter mt-3" style={{ animationDelay: "0.06s" }}>
+          {eventType.title}. Ahora:{" "}
+          <span className="inline-block font-semibold first-letter:uppercase">
+            {formatLongDate(booking.startsAt, tz)}, a las{" "}
+            {formatClock(booking.startsAt, tz)}
+          </span>
+        </p>
+      </TenantBand>
+      <main className="relative mx-auto -mt-10 w-full max-w-xl flex-1 px-3 pb-10 md:px-6">
         {body}
       </main>
       <TenantFooter tenant={tenant} />

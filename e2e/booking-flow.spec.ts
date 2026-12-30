@@ -71,7 +71,7 @@ test("a business signs up and a client books and cancels an appointment", async 
 
   await expect(client.getByText("Reserva confirmada")).toBeVisible();
   await expect(
-    client.getByText(`de ${time} a`, { exact: false }),
+    client.getByRole("article").getByText(time ?? "", { exact: true }),
   ).toBeVisible();
   const manageUrl = client.url();
   expect(await client.context().cookies()).toEqual([]);

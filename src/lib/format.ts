@@ -27,6 +27,12 @@ export const formatShortDay = (date: Date, timeZone: string) =>
     date,
   );
 
+/** For a day chip: { weekday: "lun", day: "5" } */
+export const dayChip = (date: Date, timeZone: string) => ({
+  weekday: fmt(timeZone, { weekday: "short" }).format(date).replace(".", ""),
+  day: fmt(timeZone, { day: "numeric" }).format(date),
+});
+
 /** "09:30" */
 export const formatClock = (date: Date, timeZone: string) =>
   fmt(timeZone, {

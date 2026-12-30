@@ -196,13 +196,14 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 
 ### 8.1 Tokens
 
-| Token                                         | Uso                                                            |
-| --------------------------------------------- | -------------------------------------------------------------- |
-| `animate-enter` (0,7 s, sube 14 px y aparece) | Entrada del héroe, escalonada de 0,08 s en 0,08 s              |
-| `animate-float` / `float-slow` (6-8 s)        | Tarjetas de ejemplo flotando, con retrasos negativos distintos |
-| `animate-marquee` (40 s)                      | Cinta de tipos de negocio; se para al pasar el ratón           |
-| `.scene-*` (bucle de 9 s)                     | Escena de la agenda: cursor, clic, cita, aviso, contador       |
-| `scene-pulse` (2 s)                           | Punto "en directo"                                             |
+| Token                                          | Uso                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| `animate-enter` (0,7 s, sube 14 px y aparece)  | Entrada del héroe, escalonada de 0,08 s en 0,08 s              |
+| `animate-float` / `float-slow` (6-8 s)         | Tarjetas de ejemplo flotando, con retrasos negativos distintos |
+| `animate-marquee` (40 s)                       | Cinta de tipos de negocio; se para al pasar el ratón           |
+| `.scene-*` (bucle de 9 s)                      | Escena de la agenda: cursor, clic, cita, aviso, contador       |
+| `scene-pulse` (2 s)                            | Punto "en directo"                                             |
+| `animate-pop` (0,5 s, crece y se pasa un poco) | Marca de "Reserva confirmada" o "Hora cambiada", una vez       |
 
 ### 8.2 Reglas
 
@@ -229,7 +230,10 @@ Las clases base están en `globals.css`; no se reinventan con utilidades sueltas
 - **Hora elegida:** tarjeta del color del negocio con la hora en grande, la fecha, con quién y "Cambiar hora". La franja se acorta (sin descripción ni dirección) para que el formulario quede cerca.
 - `--tenant` va en: la franja, el botón principal, los días y horas elegidos, los puntos de los días libres, el borde al pasar por un servicio y las flechas. El resto, neutros de Guardahora (`canvas`, `surface`, `ink`, `line`). Sin acentos de categoría de Guardahora.
 - **Nunca texto en `--tenant` sobre blanco**: no sabemos si su color tiene contraste. Para texto de color, `--tenant` como fondo con `--tenant-text` encima.
-- Logo del negocio o inicial en una casilla con su color (`TenantMark`). Firma discreta "Reservas con Guardahora" al pie (`PoweredBy`).
+- Logo del negocio o inicial en una casilla con su color (`TenantMark`). Firma discreta "Reservas con Guardahora" al pie (`PoweredBy`); sus enlaces abren otra pestaña, porque la página puede ir dentro de la web del negocio.
+- **Todas las páginas del cliente usan la misma franja** (`TenantBand`): la del negocio, la del servicio, la de la cita y la de cambiar la hora. Las horas se agrupan igual en todas (`partsOfDay`).
+- **Cita (`/reserva/[id]`):** en la franja, una marca en un círculo (verde si está confirmada, roja si se canceló; `animate-pop` solo al llegar de reservar o cambiar) y el estado. Debajo, un "billete": servicio, la hora en grande, la fecha, y tras una línea discontinua quién atiende, dónde y a nombre de quién. Las acciones en otra tarjeta: "Añadir a mi calendario" (principal), "Cambiar la hora" y cancelar.
+- **Cambiar la hora:** la hora actual en la franja; días en fichas (día de la semana y número) que se deslizan en el móvil, horas por partes del día y la hora nueva en `tenant-tint` antes de confirmar.
 
 ## 10. Accesibilidad (mínimos)
 

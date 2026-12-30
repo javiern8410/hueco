@@ -7,6 +7,15 @@ Formato: fecha · decisión · motivo · alternativas descartadas · quién deci
 
 ## 2026-12-29
 
+### Compartir la página y dejar insertarla en otras webs (2026-12-30)
+
+- **Decisión de Javier:** primero compartir la página de reservas (enlace, QR, WhatsApp y web) y rematar el estilo de las páginas de la cita.
+- **QR generado en Guardahora** con la librería `qrcode` (MIT, sin dependencias de pago ni servicios externos): un servicio externo de QR vería la dirección de cada negocio y podría caerse. Descargable en PNG de 1200 px (`/panel/compartir/qr`) y como cartel para imprimir (la misma página con estilos de impresión).
+- **WhatsApp con `wa.me/?text=`**: abre WhatsApp con el mensaje escrito y el negocio elige el chat. Sin la API de WhatsApp Business (de pago y con alta propia).
+- **Para la web, HTML sin script**: un enlace con forma de botón y un `iframe`. Un script nuestro en webs ajenas sería más cómodo (altura automática, ventana emergente) pero es más superficie y más soporte; el `iframe` tiene una altura mínima fija.
+- **Qué se puede insertar:** solo las páginas del negocio y la de la cita (`frame-ancestors https:`; en local también `http://localhost`). Todo lo demás sigue con `frame-ancestors 'none'` y `X-Frame-Options: DENY`. La lista sale de las carpetas de `src/app` en `next.config.ts`, así que una ruta nueva nace sin poder insertarse. Se deja cualquier web https porque no sabemos el dominio de cada negocio; el riesgo de que una web engañe a alguien para reservar es bajo y no hay nada que pagar. La página de la cita exige su enlace secreto, así que otra web no puede mostrar la cita de nadie. `e2e/share.spec.ts` lo comprueba.
+- **Componentes compartidos:** `TenantBand` (franja) y `partsOfDay` (mañana, tarde, noche) para que las cuatro páginas del cliente no se separen.
+
 ### Siempre hora peninsular
 
 - **Decisión de Javier:** se quita la zona horaria; la referencia es siempre la hora peninsular (`Europe/Madrid`, con su cambio de hora de verano e invierno).

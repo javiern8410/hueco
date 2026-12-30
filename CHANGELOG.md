@@ -9,7 +9,13 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Compartir tu página** (`/panel/compartir`, desde la tarjeta del inicio del panel y desde "Marca y ajustes"): el enlace con "Copiar" y "Compartir" (el menú del móvil), dónde ponerlo en Instagram, WhatsApp Business y Google, un mensaje para los clientes con "Enviar por WhatsApp", el código QR para descargar en PNG o imprimir como cartel, y el código para la web del negocio: un botón "Reservar cita" con su color o la página de reservas dentro de su web.
+- Las páginas de reserva y de la cita se pueden insertar en otra web. El resto (panel, acceso, legales, portada) sigue sin poder ir dentro de otra web.
 - Propuestas de logo para Guardahora en `docs/marca/logo-guardahora.html`.
+
+### Cambiado (2026-12-30, páginas de la cita)
+
+- La página de la cita y la de cambiar la hora usan el estilo nuevo de las páginas de reserva: franja del color del negocio, la marca de confirmada que aparece una vez, la cita como un billete con la hora en grande, "Añadir a mi calendario" como botón principal, días en fichas que se deslizan y horas por mañana, tarde y noche.
 
 ### Cambiado (2026-12-29, hora peninsular)
 

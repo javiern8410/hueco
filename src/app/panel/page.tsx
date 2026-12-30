@@ -170,17 +170,16 @@ export default async function BookingsPage({
           </div>
         ))}
         <Link
-          href={`/${membership.tenant.slug}`}
-          target="_blank"
+          href="/panel/compartir"
           className="group col-span-3 flex items-center gap-4 rounded-2xl bg-primary p-4 text-white transition-colors hover:bg-brand-900 xl:col-span-1"
         >
           <span className="grid size-11 place-items-center rounded-xl bg-white/15">
             <LinkIcon className="size-5" />
           </span>
           <span className="min-w-0">
-            <span className="block font-semibold">Tu página de reservas</span>
+            <span className="block font-semibold">Compartir tu página</span>
             <span className="block truncate text-sm text-brand-200">
-              /{membership.tenant.slug}
+              Enlace, QR y botón para tu web
             </span>
           </span>
         </Link>
@@ -246,8 +245,10 @@ export default async function BookingsPage({
           </p>
           {scope === "upcoming" && !picked ? (
             <p className="mt-1 text-ink-soft">
-              Comparte el enlace de tu página para que tus clientes reserven, o
-              revisa tus{" "}
+              <Link href="/panel/compartir" className="link">
+                Comparte tu página
+              </Link>{" "}
+              para que tus clientes reserven, o revisa tus{" "}
               <Link href="/panel/servicios" className="link">
                 servicios
               </Link>
