@@ -5,6 +5,20 @@ Las decisiones de empresa (nombre, stack común, publicaciones) siguen en `cubec
 
 Formato: fecha · decisión · motivo · alternativas descartadas · quién decide. "Javier" si la tomó o aprobó él; "desarrollo" o "diseñador" si la tomó un agente dentro de lo que Javier pidió (se puede revisar).
 
+## 2026-12-30
+
+### Invitar al equipo al panel
+
+- **Decisión de Javier:** seguir con invitar al equipo.
+- **Por correo, con enlace y cuenta propia:** nada de contraseñas compartidas ni de cuentas creadas por el negocio. La persona crea su cuenta (o entra) y se une. Así cada acción del panel lleva su nombre y quitar el acceso no obliga a cambiar contraseñas. Descartado: crear la cuenta desde el panel con una contraseña temporal (más datos en manos del negocio y una contraseña que viaja).
+- **Solo el correo invitado, confirmado:** quien acepta debe tener ese mismo correo y haberlo confirmado; si no, un enlace reenviado le daría el panel a otro. Sin correos configurados (en local) cuenta como confirmado.
+- **Una cuenta, un negocio:** se mantiene (índice único de `memberships`). Quien ya tiene negocio no puede aceptar y se le dice. Trabajar en varios negocios con una cuenta queda para más adelante si lo piden.
+- **Roles:** se invita como miembro o administrador, nunca propietario. Solo el propietario cambia roles. Un administrador quita miembros, no a otros administradores; nadie se quita a sí mismo ni al propietario. Descartado de momento: transferir la propiedad (toca el contrato).
+- **Enlace:** 256 bits aleatorios; solo se guarda su SHA-256 y se compara en tiempo constante. Caduca a los 7 días, sirve una vez y "Reenviar" da un enlace nuevo (el viejo deja de valer). Invitar otra vez al mismo correo sustituye la invitación. La página pide `no-referrer` y no se indexa.
+- **Límites:** 20 invitaciones pendientes por negocio y 50 correos de invitación al día por negocio, para que una cuenta robada no sirva para mandar correo masivo con nuestro dominio.
+- **Al quitar el acceso** se borra la pertenencia, no la cuenta ni lo hecho: el registro y la actividad conservan el nombre. La persona vuelve a la pantalla de alta.
+- Quién decide: Javier (seguir con esto); desarrollo (el diseño).
+
 ## 2026-12-29
 
 ### Compartir la página y dejar insertarla en otras webs (2026-12-30)

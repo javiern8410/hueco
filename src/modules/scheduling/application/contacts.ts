@@ -3,6 +3,7 @@ import { addMonths, type BlockReason, dropsText } from "../domain/blocking";
 import {
   BUSINESS_ACTIVITY_YEARS,
   type BusinessAction,
+  type TeamAction,
 } from "../domain/business-activity";
 import {
   type Contact,
@@ -425,6 +426,14 @@ export function makeContacts(deps: {
         actor,
         what === "clients" ? "clients_exported" : "business_exported",
       ),
+
+    /** Who gave or took away access to the panel. */
+    recordTeamChange: (
+      tenantId: string,
+      actor: Actor,
+      action: TeamAction,
+      detail: string | null,
+    ) => logBusiness(tenantId, actor, action, detail),
 
     /** What was erased or exported, and by whom. Newest first. */
     businessLog: (tenantId: string, limit = 50) =>

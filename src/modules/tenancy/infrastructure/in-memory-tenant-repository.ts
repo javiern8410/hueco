@@ -1,4 +1,5 @@
 import type { TenantRepository } from "../application/ports";
+import type { Invitation } from "../domain/invitation";
 import type { Role, Tenant } from "../domain/tenant";
 
 type User = { id: string; name: string; email: string };
@@ -13,6 +14,7 @@ export function createInMemoryTenantRepository(
   const userList = [...users];
   const contracts = new Map<string, string>();
   const logos = new Map<string, { mime: string; data: Uint8Array }>();
+  let invitations: Invitation[] = [];
 
   return {
     addUser: (user) => userList.push(user),
@@ -84,6 +86,61 @@ export function createInMemoryTenantRepository(
               ]
             : [];
         });
+    },
+    async removeMember(tenantId, userId) {
+      const i = members.findIndex(
+        (m) => m.tenantId === tenantId && m.userId === userId,
+      );
+      if (i >= 0) members.splice(i, 1);
+    },
+    async setMemberRole(tenantId, userId, role) {
+      const member = members.find(
+        (m) =>
+          m.tenantId === tenantId && m.userId === userId && m.role !== "owner",
+      );
+      if (member) member.role = role;
+    },
+    async saveInvitation(invitation) {
+      invitations = invitations
+        .filter(
+          (i) =>
+            !(
+              i.tenantId === invitation.tenantId && i.email === invitation.email
+            ),
+        )
+        .concat(invitation);
+    },
+    findInvitation: async (id) => invitations.find((i) => i.id === id) ?? null,
+    listInvitations: async (tenantId) =>
+      invitations
+        .filter((i) => i.tenantId === tenantId)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+    listInvitationsForEmail: async (email) =>
+      invitations.filter((i) => i.email === email),
+    async deleteInvitation(tenantId, id) {
+      invitations = invitations.filter(
+        (i) => !(i.tenantId === tenantId && i.id === id),
+      );
+    },
+    async acceptInvitation(invitation, userId, at) {
+      if (members.some((m) => m.userId === userId))
+        throw new Error("duplicate member");
+      if (!invitations.some((i) => i.id === invitation.id))
+        throw new Error("invitation gone");
+      invitations = invitations.filter((i) => i.id !== invitation.id);
+      members.push({
+        tenantId: invitation.tenantId,
+        userId,
+        role: invitation.role,
+        at,
+      });
+    },
+    async deleteExpiredInvitations(now) {
+      const before = invitations.length;
+      invitations = invitations.filter(
+        (i) => i.expiresAt.getTime() > now.getTime(),
+      );
+      return before - invitations.length;
     },
   };
 }

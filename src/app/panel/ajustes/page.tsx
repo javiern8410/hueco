@@ -76,9 +76,9 @@ export default async function SettingsPage() {
           El panel anota quién crea, cambia o descarga los datos de un cliente.
           Informa de ello a tu equipo.
         </p>
-        <p className="hint mt-1">
-          Invitar a otras personas llegará en la próxima versión.
-        </p>
+        <Link href="/panel/equipo/acceso" className="btn btn-secondary mt-3">
+          Invitar y gestionar el acceso
+        </Link>
       </section>
     </>
   );

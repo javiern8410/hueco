@@ -150,6 +150,34 @@ export const memberships = pgTable(
 );
 
 /**
+ * People a business asked to join its panel. Deleted when accepted or
+ * cancelled, and by the daily clean-up once expired. The link's secret is
+ * stored only as a SHA-256 hash.
+ */
+export const tenantInvitations = pgTable(
+  "tenant_invitations",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role", { enum: ["admin", "member"] }).notNull(),
+    tokenHash: text("token_hash").notNull(),
+    invitedByName: text("invited_by_name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("tenant_invitations_tenant_email_key").on(
+      table.tenantId,
+      table.email,
+    ),
+    index("tenant_invitations_email_idx").on(table.email),
+  ],
+);
+
+/**
  * Proof of each contract acceptance (RGPD art. 28) and history of the legal
  * data and retention period. Append-only.
  */

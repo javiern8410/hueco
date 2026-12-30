@@ -153,6 +153,7 @@ export const RESERVED_SLUGS = new Set([
   "panel",
   "onboarding",
   "reserva",
+  "invitacion",
   "precios",
   "ayuda",
   "soporte",

@@ -113,6 +113,13 @@
       "when": 1798547172450,
       "tag": "0015_peninsular_time_zone",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798666132568,
+      "tag": "0016_tenant_invitations",
+      "breakpoints": true
     }
   ]
 }

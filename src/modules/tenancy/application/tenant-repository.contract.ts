@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Invitation } from "../domain/invitation";
 import type { Tenant } from "../domain/tenant";
 import type { TenantRepository } from "./ports";
 
@@ -150,6 +151,153 @@ export function tenantRepositoryContract(
       expect([...(found?.data ?? [])]).toEqual([1, 2, 3]);
       await repository.saveLogo(value.id, null);
       expect(await repository.findLogo(value.id)).toBeNull();
+    });
+
+    const invitation = (tenantId: string, email: string): Invitation => ({
+      id: unique(),
+      tenantId,
+      email,
+      role: "member",
+      tokenHash: "a".repeat(64),
+      invitedByName: "Ana",
+      createdAt: new Date("2026-12-30T10:00:00Z"),
+      expiresAt: new Date("2027-01-06T10:00:00Z"),
+    });
+
+    it("keeps one invitation per business and address, and each business its own", async () => {
+      const { repository, createUser } = await setup();
+      const a = tenant();
+      const b = tenant();
+      await repository.createWithOwner(
+        a,
+        await createUser(`${unique()}@example.com`),
+        new Date(),
+      );
+      await repository.createWithOwner(
+        b,
+        await createUser(`${unique()}@example.com`),
+        new Date(),
+      );
+      const email = `${unique()}@example.com`;
+      const first = invitation(a.id, email);
+      await repository.saveInvitation(first);
+      const second = { ...invitation(a.id, email), role: "admin" as const };
+      await repository.saveInvitation(second);
+      const other = invitation(b.id, email);
+      await repository.saveInvitation(other);
+
+      expect(await repository.listInvitations(a.id)).toEqual([second]);
+      expect(await repository.findInvitation(first.id)).toBeNull();
+      expect(await repository.findInvitation(second.id)).toEqual(second);
+      expect(await repository.listInvitationsForEmail(email)).toHaveLength(2);
+
+      // Another business's id does nothing.
+      await repository.deleteInvitation(b.id, second.id);
+      expect(await repository.findInvitation(second.id)).toEqual(second);
+      await repository.deleteInvitation(a.id, second.id);
+      expect(await repository.listInvitations(a.id)).toEqual([]);
+      expect(await repository.listInvitations(b.id)).toEqual([other]);
+    });
+
+    it("accepts an invitation once, and never into a second business", async () => {
+      const { repository, createUser } = await setup();
+      const a = tenant();
+      const owner = await createUser(`${unique()}@example.com`);
+      await repository.createWithOwner(a, owner, new Date());
+      const email = `${unique()}@example.com`;
+      const userId = await createUser(email);
+      const invited = { ...invitation(a.id, email), role: "admin" as const };
+      await repository.saveInvitation(invited);
+
+      const results = await Promise.allSettled([
+        repository.acceptInvitation(invited, userId, new Date()),
+        repository.acceptInvitation(invited, userId, new Date()),
+      ]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect((await repository.findMembershipByUser(userId))?.role).toBe(
+        "admin",
+      );
+      expect(await repository.findInvitation(invited.id)).toBeNull();
+
+      const b = tenant();
+      await repository.createWithOwner(
+        b,
+        await createUser(`${unique()}@example.com`),
+        new Date(),
+      );
+      const again = invitation(b.id, email);
+      await repository.saveInvitation(again);
+      await expect(
+        repository.acceptInvitation(again, userId, new Date()),
+      ).rejects.toThrow();
+      expect((await repository.findMembershipByUser(userId))?.tenant.id).toBe(
+        a.id,
+      );
+      // Refused, the invitation is still there.
+      expect(await repository.findInvitation(again.id)).toEqual(again);
+    });
+
+    it("changes and removes members of one business only, never its owner", async () => {
+      const { repository, createUser } = await setup();
+      const a = tenant();
+      const b = tenant();
+      const owner = await createUser(`${unique()}@example.com`);
+      await repository.createWithOwner(a, owner, new Date());
+      await repository.createWithOwner(
+        b,
+        await createUser(`${unique()}@example.com`),
+        new Date(),
+      );
+      const email = `${unique()}@example.com`;
+      const userId = await createUser(email);
+      const invited = invitation(a.id, email);
+      await repository.saveInvitation(invited);
+      await repository.acceptInvitation(invited, userId, new Date());
+
+      await repository.setMemberRole(b.id, userId, "admin");
+      await repository.removeMember(b.id, userId);
+      expect((await repository.findMembershipByUser(userId))?.role).toBe(
+        "member",
+      );
+      await repository.setMemberRole(a.id, userId, "admin");
+      expect((await repository.findMembershipByUser(userId))?.role).toBe(
+        "admin",
+      );
+      await repository.setMemberRole(a.id, owner, "member");
+      expect((await repository.findMembershipByUser(owner))?.role).toBe(
+        "owner",
+      );
+      await repository.removeMember(a.id, userId);
+      expect(await repository.findMembershipByUser(userId)).toBeNull();
+      expect((await repository.listMembers(a.id)).map((m) => m.userId)).toEqual(
+        [owner],
+      );
+    });
+
+    it("deletes expired invitations only", async () => {
+      const { repository, createUser } = await setup();
+      const a = tenant();
+      await repository.createWithOwner(
+        a,
+        await createUser(`${unique()}@example.com`),
+        new Date(),
+      );
+      const old = {
+        ...invitation(a.id, `${unique()}@example.com`),
+        expiresAt: new Date("2000-01-01T00:00:00Z"),
+      };
+      const fresh = {
+        ...invitation(a.id, `${unique()}@example.com`),
+        expiresAt: new Date("2999-01-01T00:00:00Z"),
+      };
+      await repository.saveInvitation(old);
+      await repository.saveInvitation(fresh);
+      expect(
+        await repository.deleteExpiredInvitations(
+          new Date("2026-12-30T10:00:00Z"),
+        ),
+      ).toBeGreaterThanOrEqual(1);
+      expect(await repository.listInvitations(a.id)).toEqual([fresh]);
     });
   });
 }

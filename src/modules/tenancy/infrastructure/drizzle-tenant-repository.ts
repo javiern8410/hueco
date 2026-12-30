@@ -1,16 +1,22 @@
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, lte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   memberships,
   tenantContracts,
+  tenantInvitations,
   tenantLogos,
   tenants,
   user,
 } from "@/db/schema";
 import type { TenantRepository } from "../application/ports";
+import type { Invitation } from "../domain/invitation";
 import type { Tenant } from "../domain/tenant";
 
 type Row = typeof tenants.$inferSelect;
+
+const toInvitation = (
+  row: typeof tenantInvitations.$inferSelect,
+): Invitation => ({ ...row });
 
 const toTenant = (row: Row): Tenant => ({
   id: row.id,
@@ -213,5 +219,100 @@ export const drizzleTenantRepository: TenantRepository = {
       .innerJoin(user, eq(user.id, memberships.userId))
       .where(eq(memberships.tenantId, tenantId))
       .orderBy(asc(memberships.createdAt));
+  },
+
+  async removeMember(tenantId, userId) {
+    await db()
+      .delete(memberships)
+      .where(
+        and(eq(memberships.tenantId, tenantId), eq(memberships.userId, userId)),
+      );
+  },
+
+  async setMemberRole(tenantId, userId, role) {
+    await db()
+      .update(memberships)
+      .set({ role })
+      .where(
+        and(
+          eq(memberships.tenantId, tenantId),
+          eq(memberships.userId, userId),
+          ne(memberships.role, "owner"),
+        ),
+      );
+  },
+
+  async saveInvitation(invitation) {
+    const { tenantId: _tenantId, email: _email, ...rest } = invitation;
+    await db()
+      .insert(tenantInvitations)
+      .values(invitation)
+      .onConflictDoUpdate({
+        target: [tenantInvitations.tenantId, tenantInvitations.email],
+        set: rest,
+      });
+  },
+
+  async findInvitation(id) {
+    const [row] = await db()
+      .select()
+      .from(tenantInvitations)
+      .where(eq(tenantInvitations.id, id))
+      .limit(1);
+    return row ? toInvitation(row) : null;
+  },
+
+  async listInvitations(tenantId) {
+    const rows = await db()
+      .select()
+      .from(tenantInvitations)
+      .where(eq(tenantInvitations.tenantId, tenantId))
+      .orderBy(asc(tenantInvitations.createdAt));
+    return rows.map(toInvitation);
+  },
+
+  async listInvitationsForEmail(email) {
+    const rows = await db()
+      .select()
+      .from(tenantInvitations)
+      .where(eq(tenantInvitations.email, email))
+      .orderBy(asc(tenantInvitations.createdAt));
+    return rows.map(toInvitation);
+  },
+
+  async deleteInvitation(tenantId, id) {
+    await db()
+      .delete(tenantInvitations)
+      .where(
+        and(
+          eq(tenantInvitations.tenantId, tenantId),
+          eq(tenantInvitations.id, id),
+        ),
+      );
+  },
+
+  async acceptInvitation(invitation, userId, at) {
+    await db().transaction(async (tx) => {
+      const gone = await tx
+        .delete(tenantInvitations)
+        .where(eq(tenantInvitations.id, invitation.id))
+        .returning({ id: tenantInvitations.id });
+      if (gone.length === 0) throw new Error("Invitation gone");
+      // The unique index on user_id refuses a second business.
+      await tx.insert(memberships).values({
+        tenantId: invitation.tenantId,
+        userId,
+        role: invitation.role,
+        createdAt: at,
+      });
+    });
+  },
+
+  async deleteExpiredInvitations(now) {
+    const rows = await db()
+      .delete(tenantInvitations)
+      .where(lte(tenantInvitations.expiresAt, now))
+      .returning({ id: tenantInvitations.id });
+    return rows.length;
   },
 };

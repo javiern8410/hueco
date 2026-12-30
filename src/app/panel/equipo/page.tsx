@@ -12,7 +12,7 @@ import {
   type ResourceView,
   resources,
 } from "@/modules/scheduling";
-import { canManage } from "@/modules/tenancy";
+import { canManage, team } from "@/modules/tenancy";
 import { PageHeader } from "../page-header";
 import {
   createResourceAction,
@@ -42,9 +42,10 @@ export default async function TeamPage({
   const tenant = await tenantContext(membership.tenant);
   const { eliminado, eleccion } = await searchParams;
   const choosing = membership.tenant.clientsChooseResource;
-  const [list, services] = await Promise.all([
+  const [list, services, people] = await Promise.all([
     resources.list(tenant),
     eventTypes.list(tenant.id),
+    team.members(tenant.id),
   ]);
   const titles = new Map(services.map((s) => [s.id, s.title]));
   const manager = canManage(membership.role);
@@ -185,6 +186,28 @@ export default async function TeamPage({
         </section>
 
         <div className="space-y-6 self-start">
+          <Link
+            href="/panel/equipo/acceso"
+            className="card group flex items-center gap-4 p-5 transition-colors hover:border-[var(--color-brand-300)]"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-peach-100 font-display text-lg font-bold text-peach-800">
+              {people.length}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Acceso al panel</span>
+              <span className="block text-sm text-ink-soft">
+                {people.length === 1
+                  ? "Solo tú. Invita a tu equipo para que entre con su cuenta."
+                  : `${people.length} personas entran con su cuenta. Invitar, roles y quitar acceso.`}
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-xl transition-transform group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+          </Link>
           <section className="card p-5" aria-labelledby="client-choice">
             <h2 id="client-choice" className="mb-1 text-lg">
               En tu página de reservas

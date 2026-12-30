@@ -9,6 +9,8 @@ Cómo se escribe: una línea por cambio, en castellano y pensando en quien usa H
 
 ### Añadido
 
+- **Invitar al equipo** (`/panel/equipo/acceso`, desde "Equipo y puestos" y desde "Marca y ajustes"): propietarios y administradores invitan por correo como miembro o administrador. La persona entra o crea su cuenta con ese correo y se une con un botón, desde el enlace o al entrar. Se ven las invitaciones pendientes con "Reenviar" y "Anular", y cada persona del equipo con su rol. El propietario cambia roles y se puede quitar el acceso al momento. Las invitaciones caducan a los 7 días y todo queda en el registro del negocio.
+
 - **Compartir tu página** (`/panel/compartir`, desde la tarjeta del inicio del panel y desde "Marca y ajustes"): el enlace con "Copiar" y "Compartir" (el menú del móvil), dónde ponerlo en Instagram, WhatsApp Business y Google, un mensaje para los clientes con "Enviar por WhatsApp", el código QR para descargar en PNG o imprimir como cartel, y el código para la web del negocio: un botón "Reservar cita" con su color o la página de reservas dentro de su web.
 - Las páginas de reserva y de la cita se pueden insertar en otra web. El resto (panel, acceso, legales, portada) sigue sin poder ir dentro de otra web.
 - Propuestas de logo para Guardahora en `docs/marca/logo-guardahora.html`.

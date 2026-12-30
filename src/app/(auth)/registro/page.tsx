@@ -27,7 +27,8 @@ async function SignUp() {
   return (
     <>
       <p className="mb-6 text-ink-soft">
-        En el siguiente paso das de alta tu negocio.
+        En el siguiente paso das de alta tu negocio o, si te han invitado,
+        entras en el suyo.
       </p>
       {googleEnabled() ? (
         <>

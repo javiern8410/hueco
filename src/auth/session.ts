@@ -9,20 +9,22 @@ import {
   type TenantLegal,
   tenants,
 } from "@/modules/tenancy";
-import { auth } from "./server";
+import { auth, emailsOn } from "./server";
 
 export interface CurrentUser {
   id: string;
   name: string;
   email: string;
+  /** Confirmed by the link in the email, or by Google. */
+  emailVerified: boolean;
 }
 
 /** The signed-in user, or null. Deduplicated per request. */
 export const currentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth().api.getSession({ headers: await headers() });
   if (!session) return null;
-  const { id, name, email } = session.user;
-  return { id, name, email };
+  const { id, name, email, emailVerified } = session.user;
+  return { id, name, email, emailVerified };
 });
 
 /** For pages behind login. Sends visitors to the sign-in page. */
@@ -57,3 +59,13 @@ export const requireMembership = cache(
     return { user, membership: { ...membership, tenant } };
   },
 );
+
+/**
+ * The account as someone who may accept an invitation. Without emails (local
+ * development) addresses cannot be confirmed, so they count as confirmed.
+ */
+export const asInvitee = (user: CurrentUser) => ({
+  id: user.id,
+  email: user.email,
+  emailVerified: user.emailVerified || !emailsOn(),
+});

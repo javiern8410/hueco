@@ -1,4 +1,6 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
+import { makeTeam } from "./application/team";
 import { makeTenants } from "./application/tenants";
 import { drizzleTenantRepository } from "./infrastructure/drizzle-tenant-repository";
 
@@ -9,6 +11,27 @@ export const tenants = makeTenants({
   ids: { next: () => crypto.randomUUID() },
 });
 
+export const team = makeTeam({
+  tenants: drizzleTenantRepository,
+  clock: { now: () => new Date() },
+  ids: { next: () => crypto.randomUUID() },
+  // 256 random bits, like the links of each booking.
+  tokens: { next: () => randomBytes(32).toString("base64url") },
+});
+
+export type { Invitee, Member, TeamActor } from "./application/team";
+export {
+  INVITATION_DAYS,
+  InvalidInvitationError,
+  type InvitableRole,
+  type Invitation,
+  InvitationEmailMismatchError,
+  type InvitationField,
+  InvitationNotFoundError,
+  MAX_PENDING_INVITATIONS,
+  maskEmail,
+  ROLE_LABELS,
+} from "./domain/invitation";
 export {
   AlreadyMemberError,
   type BrandingInput,
